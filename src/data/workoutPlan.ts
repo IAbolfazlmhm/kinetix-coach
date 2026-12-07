@@ -1,0 +1,317 @@
+import { DayId, Exercise, LocalizedText, MuscleId } from '../types/workout';
+import { DAY1_EXERCISES } from './exercisesDay1';
+import { DAY2_EXERCISES } from './exercisesDay2';
+import { DAY3_EXERCISES } from './exercisesDay3';
+
+export const ALL_EXERCISES: Exercise[] = [
+  ...DAY1_EXERCISES,
+  ...DAY2_EXERCISES,
+  ...DAY3_EXERCISES,
+];
+
+export const EXERCISES_BY_ID: Record<string, Exercise> = Object.fromEntries(
+  ALL_EXERCISES.map((ex) => [ex.id, ex])
+);
+
+export interface WarmupItem {
+  id: string;
+  phase: 'general' | 'mobility' | 'specific';
+  title: LocalizedText;
+  durationOrReps: LocalizedText;
+  detail: LocalizedText;
+}
+
+export interface WorkoutDayPlan {
+  id: DayId;
+  dayNumber: number;
+  title: LocalizedText;
+  subtitle: LocalizedText;
+  estimatedMinutes: number;
+  focusMuscles: MuscleId[];
+  exercises: Exercise[];
+  warmupRoutine: WarmupItem[];
+  dayCoachNote: LocalizedText;
+}
+
+export const WORKOUT_DAYS: WorkoutDayPlan[] = [
+  {
+    id: 'day1',
+    dayNumber: 1,
+    title: { fa: 'روز ۱ — سینه، جلو بازو و شکم', en: 'Day 1 — Chest, Biceps & Abs' },
+    subtitle: { fa: '۱۱ حرکت · ۳۳ ست کاری', en: '11 Exercises · 33 Working Sets' },
+    estimatedMinutes: 75,
+    focusMuscles: ['chest', 'upper_chest', 'biceps', 'forearms', 'abs'],
+    exercises: DAY1_EXERCISES,
+    dayCoachNote: {
+      fa: 'حجم پرس سینه در این روز بالاست (۶ حرکت / ۱۸ ست کاری). در حرکات ابتدایی (شنا و پرس هالتر) حتماً ۲ تا ۳ تکرار ذخیره نگه دارید تا تا حرکت ششم کیفیت تکنیک و سلامت شانه حفظ شود.',
+      en: 'Pressing volume is high today (6 chest lifts / 18 working sets). Keep a strict 2–3 RIR on early exercises so shoulder stability and form stay sharp through exercise 6.',
+    },
+    warmupRoutine: [
+      {
+        id: 'd1-w1',
+        phase: 'general',
+        title: { fa: 'گرم‌کردن عمومی قلبی (تردمیل یا دوچرخه سبک)', en: 'General Cardio Warm-Up (Brisk Walk / Light Bike)' },
+        durationOrReps: { fa: '۵ دقیقه', en: '5 min' },
+        detail: { fa: 'شدت سبک تا گرم شدن بدن و افزایش ملایم ضربان قلب، بدون خستگی.', en: 'Easy conversational pace to raise core temperature without fatigue.' },
+      },
+      {
+        id: 'd1-w2',
+        phase: 'mobility',
+        title: { fa: 'موبیلیتی شانه و قفسه سینه (چرخش بازو + بازکردن سینه با کش)', en: 'Shoulder & Thoracic Mobility (Arm Circles + Band Pull-Aparts)' },
+        durationOrReps: { fa: '۲ × ۱۲ تکرار', en: '2 × 12 reps' },
+        detail: { fa: 'چرخش نرم شانه‌ها، باز کردن کش جلوی سینه (Band Pull-Apart) و چرخش خارجی شانه برای فعال‌سازی روتاتورکاف.', en: 'Arm circles, light band pull-aparts, and external rotations to wake up the rotator cuff.' },
+      },
+      {
+        id: 'd1-w3',
+        phase: 'specific',
+        title: { fa: 'ست‌های گرم‌کردن اختصاصی پرس تخت هالتر', en: 'Specific Warm-Up Sets for Barbell Bench Press' },
+        durationOrReps: { fa: 'میله خالی × ۱۰، ۵۰٪ × ۶، ۷۵٪ × ۳', en: 'Empty bar × 10, 50% × 6, 75% × 3' },
+        detail: { fa: 'این ست‌ها جزو ۳ ست اصلی محسوب نمی‌شوند؛ هدف هماهنگی عصبی و تست ثبات کتف‌هاست.', en: 'Not counted toward working sets; groove bar path and scapular setup before loading up.' },
+      },
+    ],
+  },
+  {
+    id: 'day2',
+    dayNumber: 2,
+    title: { fa: 'روز ۲ — پشت و پشت بازو', en: 'Day 2 — Back & Triceps' },
+    subtitle: { fa: '۹ حرکت · ۲۷ ست کاری', en: '9 Exercises · 27 Working Sets' },
+    estimatedMinutes: 65,
+    focusMuscles: ['lats', 'mid_back', 'lower_back', 'triceps'],
+    exercises: DAY2_EXERCISES,
+    dayCoachNote: {
+      fa: 'قبل از شروع، نوع دستگاه «اچ جفت» و «پشت بازو سوئیسی» موجود در باشگاه را تأیید کنید. در «دیپ رو نیمکت» از زاویه ۹۰ درجه آرنج پایین‌تر نروید و در «فیله کمر» در خط صاف توقف کنید.',
+      en: 'Confirm your exact gym machines for "H-Row (اچ جفت)" and "Overhead Triceps (پشت بازو سوئیسی)". Cap Bench Dips at 90° elbow bend and stop Back Extensions at a neutral straight line.',
+    },
+    warmupRoutine: [
+      {
+        id: 'd2-w1',
+        phase: 'general',
+        title: { fa: 'گرم‌کردن عمومی (روئینگ سبک یا پیاده‌روی سریع)', en: 'General Warm-Up (Light Rower or Brisk Walk)' },
+        durationOrReps: { fa: '۵ دقیقه', en: '5 min' },
+        detail: { fa: 'افزایش گردش خون در بالاتنه و مفاصل آرنج و شانه.', en: 'Gentle cardio to warm upper-back, shoulder, and elbow joints.' },
+      },
+      {
+        id: 'd2-w2',
+        phase: 'mobility',
+        title: { fa: 'موبیلیتی کتف و ستون فقرات (Cat-Cow + آویزان فعال کتف)', en: 'Scapular & Spine Mobility (Cat-Cow + Scapular Pull-Ups)' },
+        durationOrReps: { fa: '۸ تا ۱۰ تکرار', en: '8–10 reps' },
+        detail: { fa: '۸ تکرار گربه-گاو برای کمر و ۸ تکرار بالا و پایین بردن کتف روی میله بارفیکس با آرنج صاف.', en: 'Cat-Cow spinal mobility plus 8 straight-arm scapular depressions on the pull-up bar.' },
+      },
+      {
+        id: 'd2-w3',
+        phase: 'specific',
+        title: { fa: 'ست‌های گرم‌کردن اختصاصی کشش و آرنج', en: 'Specific Pulling & Elbow Prep Sets' },
+        durationOrReps: { fa: 'لت سبک ۴۰٪ × ۱۰ + پشت بازو سبک × ۱۰', en: 'Light Lat Pulldown 40% × 10 + Light Triceps × 10' },
+        detail: { fa: 'پیش از بارفیکس و همچنین پیش از اولین حرکت پشت بازو، یک ست سبک بدون خستگی انجام دهید (جدا از ست‌های کاری).', en: 'Do 1 light feeler set before heavy pulling and before your first triceps lift (separate from working sets).' },
+      },
+    ],
+  },
+  {
+    id: 'day3',
+    dayNumber: 3,
+    title: { fa: 'روز ۳ — پا، سرشانه و شکم', en: 'Day 3 — Legs, Shoulders & Abs' },
+    subtitle: { fa: '۱۰ حرکت · ۳۰ ست کاری', en: '10 Exercises · 30 Working Sets' },
+    estimatedMinutes: 70,
+    focusMuscles: ['quads', 'hamstrings', 'glutes', 'calves', 'front_delts', 'side_delts', 'rear_delts', 'traps', 'abs'],
+    exercises: DAY3_EXERCISES,
+    dayCoachNote: {
+      fa: 'بعد از حرکات پا و قبل از «پرس سرشونه دمبل»، ۲ دقیقه برای گرم‌کردن اختصاصی شانه‌ها وقت بگذارید. بین روز ۱ (پرس سینه زیاد) و روز ۳ حداقل ۴۸ ساعت ریکاوری داشته باشید.',
+      en: 'Take 2 minutes to warm up shoulders before switching from legs to Dumbbell Shoulder Press. Space Day 3 at least 48 hours away from Day 1 heavy pressing.',
+    },
+    warmupRoutine: [
+      {
+        id: 'd3-w1',
+        phase: 'general',
+        title: { fa: 'گرم‌کردن عمومی پایین‌تنه (دوچرخه ثابت یا پیاده‌روی)', en: 'General Lower-Body Warm-Up (Stationary Bike / Walk)' },
+        durationOrReps: { fa: '۵ دقیقه', en: '5 min' },
+        detail: { fa: 'گرم کردن زانوها، لگن و مچ پا قبل از بارگذاری پاها.', en: 'Lubricate knees, hips, and ankles before leg exercises.' },
+      },
+      {
+        id: 'd3-w2',
+        phase: 'mobility',
+        title: { fa: 'موبیلیتی لگن، مچ پا و زانو (تاب پا + اسکوات آرام)', en: 'Hip, Ankle & Knee Mobility (Leg Swings + Slow Squats)' },
+        durationOrReps: { fa: '۱۰ تکرار هر پا + ۶ اسکوات آرام', en: '10 swings/leg + 6 slow squats' },
+        detail: { fa: 'تاب ملایم پا به جلو/عقب و پهلو، خم‌شدن نرم مچ پا و ۶ اسکوات بسیار آرام با مکث.', en: 'Front/side leg swings, ankle rocks, and 6 slow bodyweight squats.' },
+      },
+      {
+        id: 'd3-w3',
+        phase: 'specific',
+        title: { fa: 'گرم‌کردن اختصاصی دو مرحله‌ای (پا + قبل از پرس سرشانه)', en: 'Two-Stage Specific Prep (Legs, then Shoulders)' },
+        durationOrReps: { fa: 'جلو پا ۴۰٪ × ۱۲ · پرس شانه ۵۰٪ × ۸', en: 'Leg Ext 40% × 12 · Shoulder Press 50% × 8' },
+        detail: { fa: 'پیش از جلو پا و پیش از شروع بخش سرشانه (حرکت پنجم) حتماً ست گرم‌کردن جداگانه بزنید.', en: 'Use light non-working prep sets before starting legs and again before starting shoulders at exercise 5.' },
+      },
+    ],
+  },
+];
+
+export const WORKOUT_DAYS_BY_ID: Record<DayId, WorkoutDayPlan> = {
+  day1: WORKOUT_DAYS[0],
+  day2: WORKOUT_DAYS[1],
+  day3: WORKOUT_DAYS[2],
+};
+
+export const MUSCLE_LABELS: Record<MuscleId, LocalizedText> = {
+  chest: { fa: 'سینه (پکتورالیس)', en: 'Chest (Pectoralis Major)' },
+  upper_chest: { fa: 'بالاسینه', en: 'Upper Chest (Clavicular)' },
+  front_delts: { fa: 'سرشانه قدامی (جلو)', en: 'Front Delts (Anterior)' },
+  side_delts: { fa: 'سرشانه میانی (جانبی)', en: 'Side Delts (Lateral)' },
+  rear_delts: { fa: 'سرشانه خلفی (پشت)', en: 'Rear Delts (Posterior)' },
+  traps: { fa: 'کول (ذوزنقه)', en: 'Trapezius (Upper/Mid)' },
+  lats: { fa: 'زیربغل (لاتیسیموس)', en: 'Lats (Latissimus Dorsi)' },
+  mid_back: { fa: 'میان‌پشت (رومبوئید)', en: 'Mid-Back (Rhomboids/Mid-Traps)' },
+  lower_back: { fa: 'فیله کمر', en: 'Lower Back (Erectors)' },
+  biceps: { fa: 'جلو بازو (بایسپس)', en: 'Biceps Brachii' },
+  brachialis: { fa: 'براکیالیس (بازویی)', en: 'Brachialis' },
+  forearms: { fa: 'ساعد و مچ', en: 'Forearms & Grip' },
+  triceps: { fa: 'پشت بازو (ترایسپس)', en: 'Triceps Brachii' },
+  quads: { fa: 'چهارسر ران (جلو پا)', en: 'Quadriceps' },
+  hamstrings: { fa: 'همسترینگ (پشت پا)', en: 'Hamstrings' },
+  glutes: { fa: 'باسن (سرینی)', en: 'Glutes' },
+  calves: { fa: 'ساق پا', en: 'Calves (Soleus / Gastroc)' },
+  abs: { fa: 'شکم (راست شکمی)', en: 'Abs (Rectus Abdominis)' },
+  hip_flexors: { fa: 'خم‌کننده ران', en: 'Hip Flexors' },
+};
+
+export interface ProgramCritiqueItem {
+  id: string;
+  severity: 'caution' | 'info';
+  dayScope: LocalizedText;
+  title: LocalizedText;
+  observation: LocalizedText;
+  practicalSuggestion: LocalizedText;
+}
+
+/**
+ * Honest professional assessment of the user's exact 3-day split.
+ * Preserves the user's prescribed routine 100% untouched while transparently
+ * explaining volume, overlap, recovery, and joint-safety considerations.
+ */
+export const COACH_PROGRAM_ASSESSMENT: ProgramCritiqueItem[] = [
+  {
+    id: 'critique-day1-chest-volume',
+    severity: 'caution',
+    dayScope: { fa: 'روز ۱ — حجم و همپوشانی پرس سینه', en: 'Day 1 — Pressing Volume & Overlap' },
+    title: {
+      fa: 'حجم بسیار بالای سینه (۱۸ ست کاری در یک جلسه) و ۴ پرس تخت مشابه',
+      en: 'Very High Single-Session Chest Volume (18 Sets) & Pressing Overlap',
+    },
+    observation: {
+      fa: 'روز ۱ شامل ۶ حرکت سینه (شنا، پرس تخت هالتر، پرس تخت دمبل، فلای، پرس بالا دمبل، پرس سینه مکانیک) یعنی ۱۸ ست کاری در یک جلسه است. به ویژه شنا، پرس تخت هالتر، پرس تخت دمبل و پرس مکانیک الگوی مکانیکی بسیار نزدیکی دارند و تا حرکت پنجم و ششم خستگی جلوی شانه و پشت بازو می‌تواند باعث افت کیفیت اجرا شود. همچنین کل روز ۱ شامل ۳۳ ست کاری (حدود ۷۵ تا ۹۰ دقیقه) است.',
+      en: 'Day 1 prescribes 6 chest exercises (18 working sets), including four flat horizontal presses (Push-ups, Barbell Bench, Dumbbell Bench, Machine Chest Press). By sets 13–18, front-delt and triceps fatigue often degrades form, and 33 total sets can push session duration to 75–90+ minutes.',
+    },
+    practicalSuggestion: {
+      fa: 'برنامه شما عیناً حفظ شده است، اما در اجرا: (۱) هیچ ست را در حرکات اول تا ناتوانی نبرید (RIR 2–3)، (۲) اگر پس از چند هفته حس کردید ریکاوری شانه کم است یا ست‌های آخر فقط «حجم بی‌کیفیت» هستند، می‌توانید در آینده از هر حرکت ۲ ست باکیفیت‌تر بزنید یا یکی از پرس‌های تخت تکراری را حذف کنید.',
+      en: 'Your exact plan is preserved unchanged. In practice: keep 2–3 RIR on early presses so form holds up, and if you notice shoulder fatigue or junk volume over several weeks, consider trimming duplicate flat presses or running 2 high-quality sets on later accessory lifts.',
+    },
+  },
+  {
+    id: 'critique-day1-biceps-overlap',
+    severity: 'info',
+    dayScope: { fa: 'روز ۱ — همپوشانی جلو بازو', en: 'Day 1 — Biceps Overlap' },
+    title: {
+      fa: 'دو حرکت دستگاهی مشابه برای جلو بازو پشت سر هم',
+      en: 'Back-to-Back Machine Biceps Curls (9 Total Biceps Sets)',
+    },
+    observation: {
+      fa: 'اجرای «جلو بازو ماشین» و بلافاصله «جلو بازو لای دستگاه» و سپس «جلو بازو دمبل تناوبی» (۹ ست مستقیم + ۳ ست مچ) فشار زیادی به تاندون آرنج و ساعد می‌آورد، به ویژه برای افراد مبتدی یا متوسط.',
+      en: 'Stacking Machine Biceps Curl, Preacher/Machine Curl, and Alternating Dumbbell Curl (9 direct biceps sets + 3 wrist curl sets) can tax the distal biceps tendon and elbow flexors.',
+    },
+    practicalSuggestion: {
+      fa: 'وزنه‌ها را کنترل‌شده انتخاب کنید، در «جلو بازو لای دستگاه» در پایین ضربه نزنید، و در صورت ناراحتی ساعد/آرنج، یکی از دو دستگاه را با تمرکز بر زاویه متفاوت (مثل دمبل چکشی) اجرا کنید.',
+      en: 'Keep loads strictly controlled—never bounce out of the bottom of Preacher curls—and watch for elbow tendon soreness.',
+    },
+  },
+  {
+    id: 'critique-day2-volume-dips',
+    severity: 'caution',
+    dayScope: { fa: 'روز ۲ — ریسک شانه در دیپ نیمکت و خستگی پنجه', en: 'Day 2 — Bench Dips Shoulder Safety & Grip Fatigue' },
+    title: {
+      fa: 'فشار کپسول شانه در دیپ نیمکت و ۱۵ ست کشش پشت',
+      en: 'Anterior Shoulder Stress in Bench Dips & 15 Pulling Sets',
+    },
+    observation: {
+      fa: '۵ حرکت پشت (۱۵ ست کشش) پنجه و ساعد را (مخصوصاً اگر روز قبل روز ۱ را تمرین کرده باشید) شدیداً خسته می‌کند. همچنین «دیپ رو نیمکت» وقتی خسته هستید و شانه به جلو می‌چرخد می‌تواند باعث درد جلوی مفصل شانه شود.',
+      en: 'Five pulling lifts (15 sets) heavily tax grip—especially if Day 2 follows Day 1 without a rest day. Additionally, Bench Dips place shoulders into internal rotation + extension, which irritates many lifters if done too deep.',
+    },
+    practicalSuggestion: {
+      fa: 'حتماً بین روز ۱ و روز ۲ حداقل یک روز استراحت بگذارید (مثلاً شنبه، دوشنبه، چهارشنبه). در دیپ نیمکت دقیقاً در زاویه ۹۰ درجه آرنج توقف کنید و در صورت ناراحتی شانه از دستگاه دیپ نشسته استفاده کنید.',
+      en: 'Place at least 1 rest day between Day 1 and Day 2 (e.g., Sat / Mon / Wed). Stop Bench Dips strictly at 90° elbow bend or use a Seated Dip Machine if shoulders complain.',
+    },
+  },
+  {
+    id: 'critique-day3-balance',
+    severity: 'info',
+    dayScope: { fa: 'روز ۳ — تعادل پایین‌تنه و سرشانه قدامی', en: 'Day 3 — Leg Loading vs. Front-Delt Overlap' },
+    title: {
+      fa: 'حجم پایین‌تر پا نسبت به بالاتنه و همپوشانی نشر جلو',
+      en: 'Lighter Leg Loading Compared to Upper Body & Front-Delt Overlap',
+    },
+    observation: {
+      fa: 'در کل برنامه هفتگی، ۱۸ ست سینه، ۱۵ ست پشت و ۱۵ ست سرشانه/کول دارید، در حالی که برای پایین‌تنه فقط ۱۲ ست (که ۳ ست آن اسکوات بدون وزنه و ۳ ست ساق است) در نظر گرفته شده و حرکت لولای لگن وزنه‌دار (مثل ددلیفت رومانیایی) وجود ندارد. همچنین «نشر جلو دمبل» عضله‌ای را تمرین می‌دهد که پیش‌تر در ۱۸ ست سینه روز ۱ و ۳ ست پرس شانه روز ۳ بسیار کار کرده است.',
+      en: 'Weekly volume has 18 chest sets, 15 back sets, and 15 shoulder/trap sets versus 12 lower-body sets (including unweighted Bodyweight Squats and Calves, with no loaded hip hinge). Meanwhile, Front Raises hit anterior delts already heavily trained by Day 1 pressing and Day 3 Shoulder Press.',
+    },
+    practicalSuggestion: {
+      fa: 'اسکوات نرمشی را با تمپوی بسیار آهسته (۳ ثانیه پایین، ۱ ثانیه مکث) اجرا کنید تا حداکثر بازده را بگیرید و وقتی فرم آن عالی شد، با مربی برای پیشرفت به «گابلت اسکوات دمبل» مشورت کنید. همچنین در نشر جلو وزنه سبک و کنترل‌شده بزنید تا سرشانه قدامی دچار بیش‌تمرینی نشود.',
+      en: 'Perform Bodyweight Squats with a 3s slow lowering + 1s pause (and consider progressing to Goblet Squats once mastered). Keep Front Raises light and high-control so front delts recover cleanly.',
+    },
+  },
+];
+
+export interface RecoveryTopic {
+  id: string;
+  title: LocalizedText;
+  summary: LocalizedText;
+  bullets: LocalizedText[];
+}
+
+export const RECOVERY_EDUCATION: RecoveryTopic[] = [
+  {
+    id: 'rest-days',
+    title: { fa: 'فاصله بین روزهای تمرین (برنامه انعطاف‌پذیر ۳ روزه)', en: 'Spacing Your 3 Weekly Training Days' },
+    summary: {
+      fa: 'چون این برنامه ۳ روزه است، بهترین حالت قرار دادن حداقل ۱ روز استراحت بین جلسات است (مثلاً شنبه / دوشنبه / چهارشنبه، یا یکشنبه / سه‌شنبه / پنج‌شنبه). نیازی نیست به روز خاصی قفل شوید؛ مهم فاصله ریکاوری عضلات و مفاصل است.',
+      en: 'With a 3-day weekly split, spacing workouts with at least 1 rest day between sessions (e.g., Mon / Wed / Fri or Sat / Mon / Wed) optimizes recovery—without locking you to rigid weekdays.',
+    },
+    bullets: [
+      { fa: 'حداقل ۴۸ ساعت بین روز ۱ (پرس سینه زیاد) و روز ۳ (پرس سرشانه) فاصله بگذارید.', en: 'Leave at least 48 hours between Day 1 (heavy pressing) and Day 3 (shoulder pressing).' },
+      { fa: 'در روزهای غیرتمرینی پیاده‌روی سبک ۲۰ تا ۳۰ دقیقه‌ای به کاهش کوفتگی کمک می‌کند.', en: 'Light 20–30 minute walking on rest days supports blood flow and soreness relief.' },
+    ],
+  },
+  {
+    id: 'sleep',
+    title: { fa: 'خواب باکیفیت (ستون اصلی ریکاوری)', en: 'Sleep Quality (Primary Recovery Driver)' },
+    summary: {
+      fa: 'ترمیم بافت عضلانی، بازیابی سیستم عصبی و تثبیت یادگیری حرکتی عمدتاً در طول خواب عمیق اتفاق می‌افتد. کم‌خوابی مستقیماً قدرت و تمرکز روی تکنیک را کاهش می‌دهد.',
+      en: 'Muscle tissue repair, nervous system recovery, and motor-skill consolidation occur largely during sleep. Poor sleep directly reduces strength and technical focus.',
+    },
+    bullets: [
+      { fa: 'هدف واقع‌بینانه برای اکثر بزرگسالان فعال: ۷ تا ۹ ساعت خواب منظم در شبانه‌روز.', en: 'Target 7–9 hours of consistent sleep per night for most active adults.' },
+      { fa: 'اگر زیر ۵–۶ ساعت خوابیده‌اید، جلسه تمرین را با تمرکز بر تکنیک و وزنه‌های ثابت (بدون رکوردزنی) انجام دهید.', en: 'After a short night (<6h), focus on clean technique rather than chasing heavy PRs.' },
+    ],
+  },
+  {
+    id: 'hydration-nutrition',
+    title: { fa: 'آب‌رسانی، پروتئین و تغذیه پایه', en: 'Hydration, Protein & Practical Nutrition' },
+    summary: {
+      fa: 'بدن برای بازسازی عضلات و حفظ توان در جلسات ۶۰ تا ۷۵ دقیقه‌ای به آب کافی، کربوهیدرات پیش از تمرین و پروتئین روزانه منظم نیاز دارد.',
+      en: 'Sustaining 60–75 minute workouts and supporting tissue repair requires steady hydration, pre-session energy, and consistent daily protein.',
+    },
+    bullets: [
+      { fa: 'در طول تمرین جرعه‌جرعه آب بنوشید؛ حتی کم‌آبی خفیف توان عضلانی و تمرکز را کم می‌کند.', en: 'Sip water regularly during sessions; even mild dehydration reduces power and focus.' },
+      { fa: 'پروتئین کافی را در ۳ تا ۴ وعده روزانه تقسیم کنید (تخم‌مرغ، مرغ، ماهی، لبنیات، حبوبات) و ۱ تا ۲ ساعت قبل از تمرین یک وعده سبک با کربوهیدرات قابل هضم بخورید.', en: 'Spread protein across 3–4 daily meals and eat a light carbohydrate-rich snack 1–2 hours before training.' },
+    ],
+  },
+  {
+    id: 'fatigue-signals',
+    title: { fa: 'نشانه‌های ریکاوری ناکافی و تفاوت فشار عضله با درد مفصل', en: 'Signs of Under-Recovery & Muscle Fatigue vs. Joint Pain' },
+    summary: {
+      fa: 'مربی خوب به شما یاد می‌دهد چه زمانی فشار بیاورید و چه زمانی یک قدم هوشمندانه عقب بروید. هرگز از روی «درد تیز مفصلی» تمرین نکنید.',
+      en: 'Smart lifters know when to push and when to dial back. Never train through sharp joint pain.',
+    },
+    bullets: [
+      { fa: 'فشار طبیعی عضلانی: سوزش ملایم در شکم عضله، خستگی متقارن و کوفتگی خفیف ۲۴ تا ۴۸ ساعته که با گرم‌کردن بهتر می‌شود.', en: 'Normal muscular effort: local muscle burn, symmetrical fatigue, and mild soreness that eases with warm-up.' },
+      { fa: 'هشدار جدی (توقف فوری): درد تیز، تیرکشنده، سوزنی، بی‌حسی/گزگز، یا درد داخل مفصل شانه/آرنج/زانو/مهره‌های کمر. در صورت تداوم، ارزیابی پزشک یا فیزیوتراپیست ضروری است.', en: 'Warning signs (STOP): sharp, shooting, pinching pain inside a joint, numbness/tingling, or sudden asymmetric pain—seek medical/physio evaluation if persistent.' },
+      { fa: 'زمان کاهش شدت (Deload): اگر در ۲ جلسه متوالی عملکردتان افت کرده، انگیزه و کیفیت خواب پایین آمده یا مفاصل خشکی مداوم دارند، یک هفته وزنه‌ها را ۱۵ تا ۲۰٪ سبک‌تر با RIR 4 بزنید.', en: 'When to deload: if performance drops for 2 consecutive sessions alongside poor sleep or lingering joint aches, run 1 lighter week (~15–20% lighter, RIR 4).' },
+    ],
+  },
+];
