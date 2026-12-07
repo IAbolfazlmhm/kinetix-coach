@@ -3,9 +3,12 @@ import {
   AlertTriangle,
   CalendarCheck2,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Flame,
+  Footprints,
   Info,
   Play,
   Trophy,
@@ -25,7 +28,6 @@ import {
   calculateWeeklyStats,
   generateSmartInsights,
 } from '../utils/coachingEngine';
-import { DayCoverGraphic } from './DayCoverGraphic';
 
 interface DashboardViewProps {
   lang: Language;
@@ -36,6 +38,7 @@ interface DashboardViewProps {
   onStartWorkout: (dayId: DayId) => void;
   onResumeDraft: () => void;
   onOpenPlanDay: (dayId: DayId) => void;
+  onOpenWarmup: (dayId: DayId) => void;
   onOpenExercise: (exerciseId: string) => void;
   onQuickLogCompletedDay: (dayId: DayId, dateISO: string) => void;
 }
@@ -49,6 +52,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onStartWorkout,
   onResumeDraft,
   onOpenPlanDay,
+  onOpenWarmup,
   onOpenExercise,
   onQuickLogCompletedDay,
 }) => {
@@ -56,13 +60,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [quickLogDate, setQuickLogDate] = useState<string>(
     new Date().toISOString().slice(0, 10)
   );
+  const [showAllInsights, setShowAllInsights] = useState(false);
 
   const weekly = calculateWeeklyStats(sessions);
   const insights = generateSmartInsights(sessions, ALL_EXERCISES, calibrations, profile);
+  const visibleInsights = showAllInsights ? insights : insights.slice(0, 1);
   const nextPlan = WORKOUT_DAYS_BY_ID[weekly.nextPlannedDay];
   const ChevronIcon = lang === 'fa' ? ChevronLeft : ChevronRight;
 
-  // Gather real PRs from recent sessions (never fabricated)
   const recentPrs = React.useMemo(() => {
     const sortedAsc = [...sessions].sort(
       (a, b) => new Date(a.completedAt).getTime() - new Date(b.completedAt).getTime()
@@ -103,110 +108,140 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   };
 
   return (
-    <div className="space-y-6 pb-8">
-      {/* Active Draft Resume Banner (if user refreshed/closed mid-workout) */}
+    <div className="mx-auto max-w-5xl space-y-5 pb-8">
+      {/* Unfinished Workout Resume Banner */}
       {activeDraft && (
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#C8F135]/40 bg-[#C8F135]/10 p-4">
-          <div>
-            <div className="text-xs font-bold text-[#C8F135]">
-              {lang === 'fa' ? 'جلسه تمرینی ذخیره‌شده دارید' : 'Unfinished Workout Saved'}
+        <section className="flex items-center justify-between gap-3 rounded-2xl border border-[#C8F135]/40 bg-[#C8F135]/10 p-4">
+          <div className="min-w-0">
+            <div className="text-[11px] font-bold text-[#C8F135]">
+              {lang === 'fa' ? 'جلسه ناتمام ذخیره شده' : 'Workout in Progress'}
             </div>
-            <p className="mt-0.5 text-sm font-semibold text-white">
+            <p className="mt-0.5 truncate text-sm font-bold text-white">
               {WORKOUT_DAYS_BY_ID[activeDraft.dayId].title[lang]}
             </p>
           </div>
           <button
             type="button"
             onClick={onResumeDraft}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#C8F135] px-4 py-2 text-sm font-bold text-[#0A0B0E] transition hover:brightness-105"
+            className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl bg-[#C8F135] px-4 py-2 text-xs font-bold text-[#0A0B0E] transition hover:brightness-105"
           >
-            <Play className="h-4 w-4 fill-current" />
+            <Play className="h-3.5 w-3.5 fill-current" />
             <span>{t(UI_TEXT.common.resumeWorkout, lang)}</span>
           </button>
         </section>
       )}
 
-      {/* Primary Hero Focal Anchor: Next Planned Workout */}
-      <section className="overflow-hidden rounded-2xl border border-white/10 bg-[#13161E]">
-        <div className="grid grid-cols-1 lg:grid-cols-12 lg:items-stretch">
-          <div className="flex flex-col justify-between p-5 sm:p-6 lg:col-span-7">
-            <div className="space-y-2">
-              <p className="text-xs font-medium text-zinc-400">
-                {profile.name
-                  ? lang === 'fa'
-                    ? `سلام ${profile.name} · ${t(UI_TEXT.dashboard.greeting, lang)}`
-                    : `Welcome back, ${profile.name} · ${t(UI_TEXT.dashboard.greeting, lang)}`
-                  : t(UI_TEXT.dashboard.greeting, lang)}
-              </p>
-              <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                {nextPlan.title[lang]}
-              </h1>
-              <p className="text-sm text-zinc-400">
-                {t(UI_TEXT.dashboard.nextPlanned, lang)} · {nextPlan.subtitle[lang]} · ~
-                <span className="font-num">{nextPlan.estimatedMinutes}</span>{' '}
-                {t(UI_TEXT.common.minutes, lang)}
-              </p>
-              <p className="pt-1 text-xs leading-relaxed text-zinc-300">
-                {nextPlan.dayCoachNote[lang]}
-              </p>
-            </div>
+      {/* Clean Mobile-First Focal Hero Card */}
+      <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#171C28] via-[#121620] to-[#0D1017] p-5 sm:p-6">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-20 -end-20 h-52 w-52 rounded-full bg-[#C8F135]/10 blur-3xl"
+        />
 
-            <div className="mt-5 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => onStartWorkout(nextPlan.id)}
-                className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-[#C8F135] px-6 py-3 text-sm font-bold text-[#0A0B0E] transition hover:brightness-105 whitespace-nowrap"
-              >
-                <Play className="h-4 w-4 fill-current" />
-                <span>
-                  {t(UI_TEXT.common.startWorkout, lang)} (
-                  {lang === 'fa' ? `روز ${nextPlan.dayNumber}` : `Day ${nextPlan.dayNumber}`})
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onOpenPlanDay(nextPlan.id)}
-                className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-white/12 bg-[#1A1E29] px-4 py-3 text-sm font-semibold text-zinc-200 transition hover:bg-[#232837] whitespace-nowrap"
-              >
-                <span>{lang === 'fa' ? 'مرور حرکات و گرم‌کردن' : 'Review Moves & Warm-Up'}</span>
-                <ChevronIcon className="h-4 w-4" />
-              </button>
-            </div>
+        <div className="relative space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#C8F135]">
+              <span className="h-2 w-2 rounded-full bg-[#C8F135]" />
+              {profile.name
+                ? lang === 'fa'
+                  ? `سلام ${profile.name} · ${t(UI_TEXT.dashboard.nextPlanned, lang)}`
+                  : `Hi ${profile.name} · ${t(UI_TEXT.dashboard.nextPlanned, lang)}`
+                : t(UI_TEXT.dashboard.nextPlanned, lang)}
+            </span>
+            <span className="rounded-lg bg-white/6 px-2.5 py-1 text-xs font-bold text-zinc-300">
+              <span className="font-num">~{nextPlan.estimatedMinutes}</span>{' '}
+              {t(UI_TEXT.common.minutes, lang)}
+            </span>
           </div>
 
-          <div className="relative hidden lg:col-span-5 lg:block">
-            <DayCoverGraphic dayId={nextPlan.id} className="h-full w-full" />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#13161E]/85 via-transparent to-transparent" />
+          <div>
+            <h1 className="text-xl font-extrabold tracking-tight text-white sm:text-2xl">
+              {nextPlan.title[lang]}
+            </h1>
+            <p className="mt-1 text-xs font-medium text-zinc-400">{nextPlan.subtitle[lang]}</p>
+          </div>
+
+          <div className="grid grid-cols-1 gap-2.5 sm:flex sm:items-center">
+            <button
+              type="button"
+              onClick={() => onStartWorkout(nextPlan.id)}
+              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#C8F135] px-6 py-3 text-sm font-extrabold text-[#0A0B0E] transition hover:brightness-105 active:scale-[0.99]"
+            >
+              <Play className="h-4 w-4 fill-current" />
+              <span>
+                {lang === 'fa'
+                  ? `شروع تمرین روز ${nextPlan.dayNumber}`
+                  : `Start Day ${nextPlan.dayNumber} Workout`}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onOpenPlanDay(nextPlan.id)}
+              className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.04] px-4 py-2.5 text-xs font-semibold text-zinc-200 transition hover:bg-white/[0.08]"
+            >
+              <span>{lang === 'fa' ? 'مرور حرکات' : 'Review Moves'}</span>
+              <ChevronIcon className="h-4 w-4" />
+            </button>
           </div>
         </div>
       </section>
 
-      {/* 4-Column Full-Width KPI Strip */}
+      {/* Dedicated Warm-Up Entry Card (1–2 km walk tailored) */}
+      <button
+        type="button"
+        onClick={() => onOpenWarmup(nextPlan.id)}
+        className="group flex w-full items-center gap-3.5 rounded-2xl border border-emerald-500/25 bg-gradient-to-r from-[#0F1A16] to-[#131720] p-4 text-start transition hover:border-emerald-400/45 active:scale-[0.99]"
+      >
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400">
+          <Footprints className="h-5 w-5" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-white">
+            <span>
+              {lang === 'fa'
+                ? `گرم‌کردن روز ${nextPlan.dayNumber} (۳–۵ دقیقه)`
+                : `Day ${nextPlan.dayNumber} Warm-Up (3–5 min)`}
+            </span>
+          </div>
+          <p className="mt-0.5 truncate text-[11px] text-emerald-300/90">
+            {lang === 'fa'
+              ? 'پیاده‌روی ۱–۲ کیلومتری کافیست — بدون نیاز به تردمیل'
+              : 'Your 1–2 km walk covers cardio — skip the treadmill'}
+          </p>
+        </div>
+        <ChevronIcon className="h-4 w-4 shrink-0 text-emerald-400 transition group-hover:translate-x-0.5" />
+      </button>
+
+      {/* Clean 2x2 / 4-Column KPI Strip (Proper RTL typography — .font-num strictly on digits!) */}
       <section
         aria-label={lang === 'fa' ? 'خلاصه هفتگی' : 'Weekly summary metrics'}
-        className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+        className="grid grid-cols-2 gap-2.5 lg:grid-cols-4"
       >
-        <div className="rounded-2xl border border-white/8 bg-[#13161E] p-4">
-          <div className="text-xs text-zinc-400">{t(UI_TEXT.dashboard.trainingWeek, lang)}</div>
-          <div className="font-num mt-1.5 text-2xl font-bold text-white">
-            #{weekly.currentTrainingWeek}
+        <div className="rounded-2xl border border-white/8 bg-[#13161E] p-3.5">
+          <div className="text-[11px] text-zinc-400">{t(UI_TEXT.dashboard.trainingWeek, lang)}</div>
+          <div className="mt-1 flex items-baseline gap-1">
+            <span className="text-xs font-semibold text-zinc-400">
+              {lang === 'fa' ? 'هفته' : 'Week'}
+            </span>
+            <span className="font-num text-xl font-extrabold text-white">
+              {weekly.currentTrainingWeek}
+            </span>
           </div>
           <div className="mt-1 text-[11px] text-zinc-500">
-            {lang === 'fa'
-              ? `${sessions.length} جلسه ثبت‌شده کل`
-              : `${sessions.length} total sessions logged`}
+            <span className="font-num">{sessions.length}</span>{' '}
+            {lang === 'fa' ? 'جلسه ثبت‌شده' : 'logged'}
           </div>
         </div>
 
-        <div className="rounded-2xl border border-white/8 bg-[#13161E] p-4">
-          <div className="text-xs text-zinc-400">{t(UI_TEXT.dashboard.weeklyRate, lang)}</div>
-          <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="font-num text-2xl font-bold text-[#C8F135]">
+        <div className="rounded-2xl border border-white/8 bg-[#13161E] p-3.5">
+          <div className="text-[11px] text-zinc-400">{t(UI_TEXT.dashboard.weeklyRate, lang)}</div>
+          <div className="mt-1 flex items-baseline gap-1.5">
+            <span className="font-num text-xl font-extrabold text-[#C8F135]">
               {weekly.weeklyCompletionRate}%
             </span>
-            <span className="font-num text-xs text-zinc-400">
-              ({weekly.completedDaysThisWeek.length}/3)
+            <span className="font-num text-[11px] text-zinc-500">
+              {weekly.completedDaysThisWeek.length}/3
             </span>
           </div>
           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/8">
@@ -217,140 +252,144 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-white/8 bg-[#13161E] p-4">
-          <div className="text-xs text-zinc-400">{t(UI_TEXT.dashboard.streak, lang)}</div>
-          <div className="mt-1.5 flex items-baseline gap-1.5">
-            <span className="font-num text-2xl font-bold text-white">{weekly.weekStreak}</span>
+        <div className="rounded-2xl border border-white/8 bg-[#13161E] p-3.5">
+          <div className="text-[11px] text-zinc-400">{t(UI_TEXT.dashboard.streak, lang)}</div>
+          <div className="mt-1 flex items-baseline gap-1.5">
+            <span className="font-num text-xl font-extrabold text-white">{weekly.weekStreak}</span>
             <span className="text-xs text-zinc-400">{t(UI_TEXT.dashboard.weeksUnit, lang)}</span>
           </div>
-          <div className="mt-1 text-[11px] text-zinc-500">
+          <div className="mt-1 truncate text-[11px] text-zinc-500">
             {weekly.weekStreak > 0
               ? lang === 'fa'
-                ? 'تداوم فعال هفتگی'
-                : 'Consecutive active weeks'
+                ? 'تداوم فعال'
+                : 'Active streak'
               : lang === 'fa'
-                ? 'اولین تمرین را شروع کنید'
-                : 'Complete Session 1 to start'}
+                ? 'آماده شروع'
+                : 'Ready to start'}
           </div>
         </div>
 
-        <div className="rounded-2xl border border-white/8 bg-[#13161E] p-4">
-          <div className="text-xs text-zinc-400">{t(UI_TEXT.dashboard.lastSession, lang)}</div>
-          <div className="mt-1.5 text-base font-bold text-white truncate">
+        <div className="rounded-2xl border border-white/8 bg-[#13161E] p-3.5">
+          <div className="text-[11px] text-zinc-400">{t(UI_TEXT.dashboard.lastSession, lang)}</div>
+          <div className="mt-1 truncate text-base font-extrabold text-white">
             {weekly.lastSession
               ? lang === 'fa'
                 ? `روز ${WORKOUT_DAYS_BY_ID[weekly.lastSession.dayId].dayNumber}`
                 : `Day ${WORKOUT_DAYS_BY_ID[weekly.lastSession.dayId].dayNumber}`
               : '—'}
           </div>
-          <div className="font-num mt-1 text-[11px] text-zinc-500">
-            {weekly.lastSession ? weekly.lastSession.dateISO : t(UI_TEXT.dashboard.noneLogged, lang)}
+          <div className="mt-1 truncate text-[11px] text-zinc-500">
+            {weekly.lastSession ? (
+              <span className="font-num">{weekly.lastSession.dateISO}</span>
+            ) : (
+              t(UI_TEXT.dashboard.noneLogged, lang)
+            )}
           </div>
         </div>
       </section>
 
-      {/* Three Workout Days (Flexible Weekly Schedule) */}
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-lg font-bold text-white">
+      {/* Clean 3-Day Split Cards (Zero noisy background graphics!) */}
+      <section className="space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-base font-extrabold text-white">
             {t(UI_TEXT.dashboard.threeDaySplit, lang)}
           </h2>
-          <p className="text-xs text-zinc-400">{t(UI_TEXT.dashboard.flexibleHint, lang)}</p>
+          <span className="text-[11px] text-zinc-500">
+            {lang === 'fa' ? 'تکرار هفتگی' : 'Weekly split'}
+          </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           {WORKOUT_DAYS.map((day) => {
             const doneThisWeek = weekly.completedDaysThisWeek.includes(day.id);
             const isNext = weekly.nextPlannedDay === day.id;
-            const lastDaySess = [...sessions]
-              .filter((s) => s.dayId === day.id)
-              .sort((a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime())[0];
+            const shortTitle =
+              day.id === 'day1'
+                ? lang === 'fa'
+                  ? 'سینه، جلو بازو و شکم'
+                  : 'Chest, Biceps & Abs'
+                : day.id === 'day2'
+                  ? lang === 'fa'
+                    ? 'پشت و پشت بازو'
+                    : 'Back & Triceps'
+                  : lang === 'fa'
+                    ? 'پا، سرشانه و شکم'
+                    : 'Legs, Shoulders & Abs';
 
             return (
               <article
                 key={day.id}
-                className={`flex flex-col justify-between overflow-hidden rounded-2xl border bg-[#13161E] transition ${
+                className={`flex flex-col justify-between rounded-2xl border bg-[#13161E] p-4 transition ${
                   isNext ? 'border-[#C8F135]/40' : 'border-white/8'
                 }`}
               >
-                <div>
-                  <div className="relative">
-                    <DayCoverGraphic dayId={day.id} className="h-24 w-full" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#13161E] via-[#13161E]/40 to-transparent" />
-                    <div className="absolute bottom-2.5 inset-x-4 flex items-center justify-between text-xs">
-                      <span className="font-semibold text-zinc-300">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 text-[11px] font-bold">
+                      <span className="text-zinc-400">
                         {lang === 'fa' ? `روز ${day.dayNumber}` : `Day ${day.dayNumber}`}
                       </span>
                       <span
-                        className={`inline-flex items-center gap-1 font-semibold ${
-                          doneThisWeek ? 'text-emerald-400' : isNext ? 'text-[#C8F135]' : 'text-zinc-400'
+                        className={`inline-flex items-center gap-1 ${
+                          doneThisWeek
+                            ? 'text-emerald-400'
+                            : isNext
+                              ? 'text-[#C8F135]'
+                              : 'text-zinc-500'
                         }`}
                       >
-                        {doneThisWeek && <CheckCircle2 className="h-3.5 w-3.5" />}
+                        {doneThisWeek && <CheckCircle2 className="h-3 w-3" />}
                         {doneThisWeek
                           ? t(UI_TEXT.common.completed, lang)
                           : isNext
                             ? lang === 'fa'
                               ? 'نوبت بعدی'
                               : 'Up Next'
-                            : t(UI_TEXT.common.upcoming, lang)}
+                            : ''}
                       </span>
                     </div>
+                    <h3 className="mt-1 text-sm font-extrabold text-white">{shortTitle}</h3>
+                    <p className="mt-0.5 text-[11px] text-zinc-400">{day.subtitle[lang]}</p>
                   </div>
 
-                  <div className="space-y-1.5 p-4">
-                    <h3 className="text-base font-bold text-white">
-                      {day.id === 'day1'
-                        ? lang === 'fa'
-                          ? 'سینه، جلو بازو و شکم'
-                          : 'Chest, Biceps & Abs'
-                        : day.id === 'day2'
-                          ? lang === 'fa'
-                            ? 'پشت و پشت بازو'
-                            : 'Back & Triceps'
-                          : lang === 'fa'
-                            ? 'پا، سرشانه و شکم'
-                            : 'Legs, Shoulders & Abs'}
-                    </h3>
-                    <p className="text-xs text-zinc-400">{day.subtitle[lang]}</p>
-                    <p className="text-[11px] text-zinc-500">
-                      {lastDaySess
-                        ? `${lang === 'fa' ? 'آخرین اجرا:' : 'Last done:'} ${lastDaySess.dateISO}`
-                        : lang === 'fa'
-                          ? 'هنوز ثبت نشده'
-                          : 'Not yet logged'}
-                    </p>
-                  </div>
+                  <span
+                    className={`font-num flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-black ${
+                      isNext
+                        ? 'bg-[#C8F135]/15 text-[#C8F135]'
+                        : 'bg-white/5 text-zinc-500'
+                    }`}
+                  >
+                    0{day.dayNumber}
+                  </span>
                 </div>
 
-                <div className="space-y-2 border-t border-white/6 p-3.5">
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onStartWorkout(day.id)}
-                      className={`min-h-[42px] flex-1 rounded-xl px-3 py-2 text-xs font-bold transition ${
-                        isNext
-                          ? 'bg-[#C8F135] text-[#0A0B0E] hover:brightness-105'
-                          : 'bg-[#1D222E] text-white hover:bg-[#282F40]'
-                      }`}
-                    >
-                      {t(UI_TEXT.common.startWorkout, lang)}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onOpenPlanDay(day.id)}
-                      className="min-h-[42px] rounded-xl border border-white/10 px-3 py-2 text-xs font-medium text-zinc-300 transition hover:bg-white/5 hover:text-white"
-                    >
-                      {lang === 'fa' ? 'حرکات' : 'Moves'}
-                    </button>
-                  </div>
+                <div className="mt-3.5 flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onStartWorkout(day.id)}
+                    className={`min-h-[40px] flex-1 rounded-xl px-3 py-2 text-xs font-bold transition ${
+                      isNext
+                        ? 'bg-[#C8F135] text-[#0A0B0E] hover:brightness-105'
+                        : 'bg-[#1D222E] text-white hover:bg-[#272E3E]'
+                    }`}
+                  >
+                    {t(UI_TEXT.common.startWorkout, lang)}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenPlanDay(day.id)}
+                    className="min-h-[40px] rounded-xl border border-white/10 px-3 py-2 text-xs font-semibold text-zinc-300 transition hover:bg-white/5 hover:text-white"
+                  >
+                    {lang === 'fa' ? 'حرکات' : 'Moves'}
+                  </button>
                   <button
                     type="button"
                     onClick={() => setQuickLogDay(day.id)}
-                    className="flex min-h-[34px] w-full items-center justify-center gap-1.5 rounded-lg text-[11px] text-zinc-400 transition hover:bg-white/5 hover:text-zinc-200"
+                    aria-label={t(UI_TEXT.dashboard.markManualLog, lang)}
+                    title={t(UI_TEXT.dashboard.markManualLog, lang)}
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 text-zinc-400 transition hover:bg-white/5 hover:text-white"
                   >
-                    <CalendarCheck2 className="h-3.5 w-3.5" />
-                    <span>{t(UI_TEXT.dashboard.markManualLog, lang)}</span>
+                    <CalendarCheck2 className="h-4 w-4" />
                   </button>
                 </div>
               </article>
@@ -359,20 +398,41 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </section>
 
-      {/* Bottom 2-Column Row: Smart Coach Observations + Recent Personal Records */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <section className="space-y-3 rounded-2xl border border-white/8 bg-[#13161E] p-5 lg:col-span-7">
-          <div className="flex items-center gap-2">
-            <Flame className="h-5 w-5 text-[#C8F135]" />
-            <h2 className="text-base font-bold text-white">
-              {t(UI_TEXT.dashboard.smartCoachTitle, lang)}
-            </h2>
+      {/* Bottom Row: Concise Smart Coach + Recent PRs */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <section className="space-y-3 rounded-2xl border border-white/8 bg-[#13161E] p-4 lg:col-span-7">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Flame className="h-4 w-4 text-[#C8F135]" />
+              <h2 className="text-sm font-extrabold text-white">
+                {t(UI_TEXT.dashboard.smartCoachTitle, lang)}
+              </h2>
+            </div>
+            {insights.length > 1 && (
+              <button
+                type="button"
+                onClick={() => setShowAllInsights((prev) => !prev)}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#C8F135] hover:underline"
+              >
+                <span>
+                  {showAllInsights
+                    ? lang === 'fa'
+                      ? 'کمتر'
+                      : 'Less'
+                    : lang === 'fa'
+                      ? `همه (${insights.length})`
+                      : `All (${insights.length})`}
+                </span>
+                {showAllInsights ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+              </button>
+            )}
           </div>
-          <div className="space-y-3">
-            {insights.map((ins) => (
+
+          <div className="space-y-2.5">
+            {visibleInsights.map((ins) => (
               <div
                 key={ins.id}
-                className="flex items-start gap-3 rounded-xl border border-white/6 bg-[#0E1016] p-3.5"
+                className="flex items-start gap-2.5 rounded-xl border border-white/6 bg-[#0E1016] p-3"
               >
                 {ins.severity === 'caution' ? (
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
@@ -390,27 +450,27 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         onClick={() => onOpenExercise(ins.exerciseId!)}
                         className="text-[11px] font-semibold text-[#C8F135] hover:underline"
                       >
-                        {lang === 'fa' ? 'مشاهده حرکت' : 'Open Guide'}
+                        {lang === 'fa' ? 'مشاهده' : 'Open'}
                       </button>
                     )}
                   </div>
-                  <p className="text-xs leading-relaxed text-zinc-300">{ins.message[lang]}</p>
+                  <p className="text-xs leading-relaxed text-zinc-400">{ins.message[lang]}</p>
                 </div>
               </div>
             ))}
           </div>
         </section>
 
-        <section className="space-y-3 rounded-2xl border border-white/8 bg-[#13161E] p-5 lg:col-span-5">
+        <section className="space-y-3 rounded-2xl border border-white/8 bg-[#13161E] p-4 lg:col-span-5">
           <div className="flex items-center gap-2">
-            <Trophy className="h-5 w-5 text-amber-400" />
-            <h2 className="text-base font-bold text-white">
+            <Trophy className="h-4 w-4 text-amber-400" />
+            <h2 className="text-sm font-extrabold text-white">
               {t(UI_TEXT.dashboard.recentPrs, lang)}
             </h2>
           </div>
 
           {recentPrs.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-white/10 bg-[#0E1016] p-5 text-xs leading-relaxed text-zinc-400">
+            <div className="rounded-xl border border-dashed border-white/10 bg-[#0E1016] p-4 text-xs leading-relaxed text-zinc-400">
               {t(UI_TEXT.dashboard.noPrsYet, lang)}
             </div>
           ) : (
@@ -419,7 +479,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 const ex = EXERCISES_BY_ID[pr.exerciseId];
                 if (!ex) return null;
                 return (
-                  <div key={idx} className="flex items-center justify-between gap-3 p-3.5">
+                  <div key={idx} className="flex items-center justify-between gap-3 p-3">
                     <div className="min-w-0">
                       <button
                         type="button"
@@ -458,10 +518,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               {lang === 'fa' ? 'ثبت سریع تکمیل جلسه تمرین' : 'Quick Log Completed Workout'}
             </h3>
             <p className="text-xs leading-relaxed text-zinc-400">
-              {WORKOUT_DAYS_BY_ID[quickLogDay].title[lang]} —{' '}
-              {lang === 'fa'
-                ? 'تاریخ واقعی انجام این جلسه را انتخاب کنید (برای ثبت دقیق ست‌ها و وزنه‌ها، حالت تمرین زنده توصیه می‌شود).'
-                : 'Select the actual date you trained (for full set & weight tracking, use Live Workout Mode).'}
+              {WORKOUT_DAYS_BY_ID[quickLogDay].title[lang]}
             </p>
             <div>
               <label htmlFor="quick-log-date" className="mb-1.5 block text-xs font-medium text-zinc-300">

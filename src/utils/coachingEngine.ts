@@ -1,0 +1,773 @@
+import {
+  CalibrationRecord,
+  CoachingInsight,
+  DayId,
+  Exercise,
+  ExerciseLog,
+  Language,
+  PersonalRecordItem,
+  ProgressionRecommendation,
+  SessionSummaryMetrics,
+  SetLog,
+  UserProfile,
+  WeightMode,
+  WorkoutSession,
+} from '../types/workout';
+
+/**
+ * Rounds a raw kg value to the nearest practical increment for the equipment.
+ */
+export function roundToIncrement(value: number, increment: number): number {
+  if (increment <= 0 || value <= 0) return Math.max(0, Math.round(value * 2) / 2);
+  const rounded = Math.round(value / increment) * increment;
+  return Math.max(increment, Number(rounded.toFixed(2)));
+}
+
+/**
+ * Computes effective external load (in kg) for volume math.
+ * For dumbbells, each dumbbell weight is doubled so volume reflects total mass lifted.
+ * For bodyweight-only movements, external volume is 0 unless extra weight is explicitly logged.
+ */
+export function getEffectiveVolumeWeight(weightKg: number, weightMode: WeightMode): number {
+  if (weightKg <= 0) return 0;
+  if (weightMode === 'per_dumbbell') return weightKg * 2;
+  if (weightMode === 'bodyweight_only' || weightMode === 'assisted_counterweight') return 0;
+  return weightKg;
+}
+
+export interface CalibrationInput {
+  exercise: Pick<Exercise, 'id' | 'targetReps' | 'weightMode' | 'weightIncrementKg' | 'exerciseType'>;
+  testWeightKg: number;
+  testReps: number;
+  reportedRir: number; // 0 to 6
+  difficultyRating: 'easy' | 'moderate' | 'hard' | 'very_hard';
+  experienceLevel?: UserProfile['experienceLevel'];
+}
+
+export interface CalibrationOutput {
+  recommendedStartWeightKg: number;
+  estimated1RM: number;
+  targetRirMin: number;
+  targetRirMax: number;
+  estimatedRpe: number;
+  explanationFa: string;
+  explanationEn: string;
+}
+
+/**
+ * Intelligent RIR/RPE-based working weight calibration.
+ * Never invents arbitrary weights from age/gender; uses actual test set performance
+ * to estimate capacity and prescribe a controlled starting weight at 2-3 RIR.
+ */
+export function calculateCalibratedWeight(input: CalibrationInput): CalibrationOutput {
+  const { exercise, testWeightKg, testReps, reportedRir, difficultyRating, experienceLevel } = input;
+  const clampedRir = Math.max(0, Math.min(8, reportedRir));
+  const clampedReps = Math.max(1, Math.min(30, testReps));
+  const targetRirMin = experienceLevel === 'beginner' ? 3 : 2;
+  const targetRirMax = experienceLevel === 'beginner' ? 4 : 3;
+  const targetRirMid = (targetRirMin + targetRirMax) / 2;
+
+  // Estimate reps-to-failure capacity on the test weight
+  const totalCapacityReps = clampedReps + clampedRir;
+
+  // Epley estimated 1RM (capped sensibly for higher rep sets)
+  const effectiveEpleyReps = Math.min(totalCapacityReps, 20);
+  const estimated1RM =
+    testWeightKg > 0 ? Number((testWeightKg * (1 + effectiveEpleyReps / 30)).toFixed(1)) : 0;
+
+  // Desired total rep capacity for target working sets at targetRirMid
+  const desiredTotalCapacity = exercise.targetReps + targetRirMid;
+
+  // Solve Epley inversely: workingWeight = e1RM / (1 + desiredTotalCapacity / 30)
+  let rawRecommended =
+    estimated1RM > 0 ? estimated1RM / (1 + Math.min(desiredTotalCapacity, 22) / 30) : 0;
+
+  // Safety adjustment if user rated set as very hard despite reported RIR, or if beginner
+  if (difficultyRating === 'very_hard' && rawRecommended >= testWeightKg) {
+    rawRecommended = testWeightKg * 0.9;
+  } else if (difficultyRating === 'easy' && clampedRir >= 4 && rawRecommended <= testWeightKg) {
+    rawRecommended = testWeightKg * 1.1;
+  }
+
+  // Cap single-step jump upwards conservatively (+25% max from tested load) to protect technique
+  if (testWeightKg > 0 && rawRecommended > testWeightKg * 1.25) {
+    rawRecommended = testWeightKg * 1.25;
+  }
+
+  const increment = exercise.weightIncrementKg > 0 ? exercise.weightIncrementKg : 2.5;
+  const recommendedStartWeightKg =
+    testWeightKg > 0 ? roundToIncrement(rawRecommended, increment) : 0;
+
+  const estimatedRpe = Math.max(5, Math.min(10, Number((10 - clampedRir).toFixed(1))));
+
+  const unitFa =
+    exercise.weightMode === 'per_dumbbell' ? 'کیلوگرم برای هر دمبل' : 'کیلوگرم';
+  const unitEn =
+    exercise.weightMode === 'per_dumbbell' ? 'kg per dumbbell' : 'kg';
+
+  let directionFa = 'وزنه تست فعلی نقطه شروع بسیار مناسبی است.';
+  let directionEn = 'Your test weight is right on target as a starting working weight.';
+
+  if (recommendedStartWeightKg > testWeightKg) {
+    directionFa = `چون با ${clampedRir} تکرار ذخیره (${clampedReps} تکرار انجام‌شده) کنترل خوبی داشتید، می‌توانید با حدود ${recommendedStartWeightKg} ${unitFa} شروع کنید.`;
+    directionEn = `Because you completed ${clampedReps} controlled reps with ${clampedRir} RIR, start working sets around ${recommendedStartWeightKg} ${unitEn}.`;
+  } else if (recommendedStartWeightKg < testWeightKg) {
+    directionFa = `وزنه تست کمی سنگین‌تر از محدوده امن ${targetRirMin} تا ${targetRirMax} تکرار ذخیره بود؛ برای حفظ فرم صحیح، با ${recommendedStartWeightKg} ${unitFa} شروع کنید.`;
+    directionEn = `The test load was slightly heavier than our safe ${targetRirMin}–${targetRirMax} RIR zone; drop to ${recommendedStartWeightKg} ${unitEn} to protect form.`;
+  }
+
+  return {
+    recommendedStartWeightKg,
+    estimated1RM,
+    targetRirMin,
+    targetRirMax,
+    estimatedRpe,
+    explanationFa: `${directionFa} هدف در ست‌های اصلی، اتمام ${exercise.targetReps} تکرار با حدود ${targetRirMin} تا ${targetRirMax} تکرار ذخیره (RPE حدود ${(10 - targetRirMid).toFixed(1)}) است.`,
+    explanationEn: `${directionEn} Aim to finish ${exercise.targetReps} reps with ${targetRirMin}–${targetRirMax} RIR (approx. RPE ${(10 - targetRirMid).toFixed(1)}).`,
+  };
+}
+
+/**
+ * Extracts completed working sets (explicitly excluding warm-up sets).
+ */
+export function getCompletedWorkingSets(exerciseLog?: ExerciseLog): SetLog[] {
+  if (!exerciseLog) return [];
+  return exerciseLog.sets.filter((s) => s.completed && !s.isWarmup);
+}
+
+/**
+ * Computes a single numeric performance score for an exercise log in a session
+ * (best working set estimated strength / total working reps for bodyweight).
+ */
+export function getExerciseSessionScore(
+  exercise: Pick<Exercise, 'weightMode'>,
+  log: ExerciseLog
+): number {
+  const working = getCompletedWorkingSets(log);
+  if (working.length === 0) return 0;
+
+  if (exercise.weightMode === 'bodyweight_only') {
+    return working.reduce((sum, s) => sum + s.reps, 0);
+  }
+
+  // Combine average working weight + rep completion
+  const totalWeightedReps = working.reduce((sum, s) => {
+    const w = s.weightKg > 0 ? s.weightKg : 1;
+    return sum + w * s.reps;
+  }, 0);
+  return Number(totalWeightedReps.toFixed(1));
+}
+
+/**
+ * Intelligent Progressive Overload Engine.
+ * Evaluates past sessions for an exercise and recommends:
+ * - Gradual weight increase ONLY when all prescribed sets & target reps are met with solid RIR (>= 1.5)
+ *   across recent performance (or cleanly at >= 2 RIR).
+ * - Maintenance when struggling on final sets (e.g. 8 / 8 / 6).
+ * - Recovery / technique audit when performance declines across 2 consecutive sessions.
+ */
+export function evaluateProgression(
+  exercise: Exercise,
+  sessions: WorkoutSession[],
+  calibration?: CalibrationRecord
+): ProgressionRecommendation {
+  const history = sessions
+    .filter((s) => s.exercises.some((e) => e.exerciseId === exercise.id && getCompletedWorkingSets(e).length > 0))
+    .sort((a, b) => new Date(a.completedAt).getTime() - new Date(b.completedAt).getTime());
+
+  if (history.length === 0) {
+    if (exercise.weightMode === 'bodyweight_only' || exercise.weightMode === 'bodyweight_optional') {
+      return {
+        status: 'bodyweight_progress',
+        recommendedWeightKg: calibration?.recommendedStartWeightKg ?? 0,
+        lastWorkingWeightKg: null,
+        lastRepsSummary: '—',
+        lastAvgRir: null,
+        message: {
+          fa: `حرکت وزن بدن است. ابتدا ${exercise.prescribedSets} ست ${exercise.targetReps} تکراری را با تمپوی کنترل‌شده و فرم کامل ثبت کنید.`,
+          en: `Bodyweight movement. Focus on completing ${exercise.prescribedSets} × ${exercise.targetReps} with full range of motion and controlled tempo first.`,
+        },
+      };
+    }
+
+    if (calibration) {
+      return {
+        status: 'maintain',
+        recommendedWeightKg: calibration.recommendedStartWeightKg,
+        lastWorkingWeightKg: null,
+        lastRepsSummary: '—',
+        lastAvgRir: null,
+        message: {
+          fa: `بر اساس کالیبراسیون شما، با ${calibration.recommendedStartWeightKg} کیلوگرم${exercise.weightMode === 'per_dumbbell' ? ' (هر دمبل)' : ''} شروع کنید و روی ${calibration.targetRirMin} تا ${calibration.targetRirMax} تکرار ذخیره تمرکز کنید.`,
+          en: `Based on your calibration, start at ${calibration.recommendedStartWeightKg} kg${exercise.weightMode === 'per_dumbbell' ? ' per dumbbell' : ''} and aim for ${calibration.targetRirMin}–${calibration.targetRirMax} RIR.`,
+        },
+      };
+    }
+
+    return {
+      status: 'calibrate',
+      recommendedWeightKg: null,
+      lastWorkingWeightKg: null,
+      lastRepsSummary: '—',
+      lastAvgRir: null,
+      message: {
+        fa: 'هنوز وزنه‌ای کالیبره نشده است. از دکمه «کالیبراسیون وزنه» استفاده کنید تا وزن شروع مناسب شما بدون حدس محاسبه شود.',
+        en: 'No working weight calibrated yet. Use "Calibrate Weight" to discover your safe starting weight using a controlled test set.',
+      },
+    };
+  }
+
+  const latestSession = history[history.length - 1];
+  const latestLog = latestSession.exercises.find((e) => e.exerciseId === exercise.id)!;
+  const workingSets = getCompletedWorkingSets(latestLog);
+  const lastRepsSummary = workingSets.map((s) => s.reps).join(' / ');
+  const weights = workingSets.map((s) => s.weightKg);
+  const lastWorkingWeightKg = weights.length > 0 ? Math.max(...weights) : 0;
+
+  const rirValues = workingSets.map((s) => s.rir).filter((r): r is number => r !== null);
+  const lastAvgRir =
+    rirValues.length > 0
+      ? Number((rirValues.reduce((a, b) => a + b, 0) / rirValues.length).toFixed(1))
+      : null;
+
+  // Check for 2 consecutive declines across at least 3 sessions
+  if (history.length >= 3) {
+    const s1 = getExerciseSessionScore(
+      exercise,
+      history[history.length - 3].exercises.find((e) => e.exerciseId === exercise.id)!
+    );
+    const s2 = getExerciseSessionScore(
+      exercise,
+      history[history.length - 2].exercises.find((e) => e.exerciseId === exercise.id)!
+    );
+    const s3 = getExerciseSessionScore(exercise, latestLog);
+
+    if (s3 < s2 && s2 < s1) {
+      return {
+        status: 'deload_check',
+        recommendedWeightKg: lastWorkingWeightKg,
+        lastWorkingWeightKg,
+        lastRepsSummary,
+        lastAvgRir,
+        message: {
+          fa: 'عملکرد شما در این حرکت طی دو جلسه پیاپی افت داشته است. به جای سنگین‌تر کردن وزنه، خواب، تغذیه، استراحت بین ست‌ها و فرم اجرا را بررسی کنید و فعلاً وزنه را ثابت یا ۱۰٪ سبک‌تر نگه دارید.',
+          en: 'Your performance has declined across two consecutive sessions. Check sleep, nutrition, rest intervals, and technique before adding load—maintain or reduce weight slightly (~10%).',
+        },
+      };
+    }
+  }
+
+  const metSetCount = workingSets.length >= exercise.prescribedSets;
+  const allSetsHitTargetReps =
+    metSetCount && workingSets.every((s) => s.reps >= exercise.targetReps);
+  const struggledOnLastSet =
+    workingSets.length >= 2 &&
+    workingSets[workingSets.length - 1].reps < exercise.targetReps &&
+    workingSets[0].reps >= exercise.targetReps;
+
+  // Bodyweight progression path
+  if (
+    exercise.weightMode === 'bodyweight_only' ||
+    (exercise.weightMode === 'bodyweight_optional' && lastWorkingWeightKg === 0)
+  ) {
+    if (allSetsHitTargetReps && (lastAvgRir === null || lastAvgRir >= 2)) {
+      return {
+        status: 'bodyweight_progress',
+        recommendedWeightKg: 0,
+        lastWorkingWeightKg: 0,
+        lastRepsSummary,
+        lastAvgRir,
+        message: {
+          fa: `هر ${exercise.prescribedSets} ست را با ${exercise.targetReps} تکرار کامل و کنترل مناسب انجام دادید! جلسه بعد سرعت پایین‌رفتن را آهسته‌تر کنید (تمپوی ۳ ثانیه) یا به نوع سخت‌تر حرکت بروید.`,
+          en: `You completed all ${exercise.prescribedSets} × ${exercise.targetReps} with solid control! Next session, slow down the lowering phase (3s eccentric) or advance to a harder variation.`,
+        },
+      };
+    }
+    return {
+      status: 'maintain',
+      recommendedWeightKg: 0,
+      lastWorkingWeightKg: 0,
+      lastRepsSummary,
+      lastAvgRir,
+      message: {
+        fa: `آخرین ثبت: ${lastRepsSummary}. تمرکز جلسه بعد تکمیل تمام ${exercise.prescribedSets} ست با ${exercise.targetReps} تکرار تمیز و دامنه کامل است.`,
+        en: `Last logged: ${lastRepsSummary}. Focus next session on completing all ${exercise.prescribedSets} sets of ${exercise.targetReps} clean reps with full range of motion.`,
+      },
+    };
+  }
+
+  // Weighted progression path
+  if (allSetsHitTargetReps) {
+    // Check if previous session ALSO hit target reps, OR if RIR >= 2 (clear mastery without grinding to failure)
+    let prevAlsoMet = false;
+    if (history.length >= 2) {
+      const prevLog = history[history.length - 2].exercises.find((e) => e.exerciseId === exercise.id);
+      const prevSets = getCompletedWorkingSets(prevLog);
+      prevAlsoMet =
+        prevSets.length >= exercise.prescribedSets &&
+        prevSets.every((s) => s.reps >= exercise.targetReps);
+    }
+
+    const rirShowsRoom = lastAvgRir !== null ? lastAvgRir >= 2 : prevAlsoMet;
+
+    if (rirShowsRoom || (prevAlsoMet && (lastAvgRir === null || lastAvgRir >= 1.5))) {
+      const inc = exercise.weightIncrementKg > 0 ? exercise.weightIncrementKg : 2.5;
+      if (exercise.weightMode === 'assisted_counterweight') {
+        const nextAssist = Math.max(0, Number((lastWorkingWeightKg - inc).toFixed(2)));
+        return {
+          status: 'increase',
+          recommendedWeightKg: nextAssist,
+          lastWorkingWeightKg,
+          lastRepsSummary,
+          lastAvgRir,
+          message: {
+            fa: `عالی! هر ${exercise.prescribedSets} ست را تمیز زدید. جلسه بعد وزنه کمکی را ${inc} کیلو «کمتر» کنید (${nextAssist} کیلو کمک) تا قوی‌تر شوید!`,
+            en: `Strong work! All ${exercise.prescribedSets} sets hit cleanly. Next session, REDUCE counterweight by ${inc} kg (to ${nextAssist} kg assist) to progress!`,
+          },
+        };
+      }
+
+      const nextWeight = Number((lastWorkingWeightKg + inc).toFixed(2));
+      const unitFa = exercise.weightMode === 'per_dumbbell' ? 'کیلوگرم برای هر دمبل' : 'کیلوگرم';
+      const unitEn = exercise.weightMode === 'per_dumbbell' ? 'kg per dumbbell' : 'kg';
+
+      return {
+        status: 'increase',
+        recommendedWeightKg: nextWeight,
+        lastWorkingWeightKg,
+        lastRepsSummary,
+        lastAvgRir,
+        message: {
+          fa: `هر ${exercise.prescribedSets} ست را در تکرار هدف (${lastRepsSummary})${lastAvgRir !== null ? ` با میانگین ${lastAvgRir} تکرار ذخیره` : ''} کامل کردید. در صورت ثابت ماندن تکنیک، جلسه بعد افزایش تدریجی به ${nextWeight} ${unitFa} (+${inc} کیلو) پیشنهاد می‌شود.`,
+          en: `You hit all ${exercise.prescribedSets} sets at target reps (${lastRepsSummary})${lastAvgRir !== null ? ` with ~${lastAvgRir} RIR` : ''}. Consider a gradual increase to ${nextWeight} ${unitEn} (+${inc} kg) next session if technique stays crisp.`,
+        },
+      };
+    }
+
+    return {
+      status: 'maintain',
+      recommendedWeightKg: lastWorkingWeightKg,
+      lastWorkingWeightKg,
+      lastRepsSummary,
+      lastAvgRir,
+      message: {
+        fa: `به تکرار هدف (${lastRepsSummary}) رسیدید اما فشار ست‌ها بالا بود${lastAvgRir !== null ? ` (میانگین RIR: ${lastAvgRir})` : ''}. همین وزنه (${lastWorkingWeightKg} کیلو) را یک جلسه دیگر با کنترل بهتر و ذخیره ۲ تکرار تثبیت کنید و سپس وزنه را اضافه کنید.`,
+        en: `You hit target reps (${lastRepsSummary}), though effort was high${lastAvgRir !== null ? ` (avg RIR ${lastAvgRir})` : ''}. Consolidate ${lastWorkingWeightKg} kg for one more session with cleaner control (~2 RIR) before adding weight.`,
+      },
+    };
+  }
+
+  if (struggledOnLastSet) {
+    return {
+      status: 'maintain',
+      recommendedWeightKg: lastWorkingWeightKg,
+      lastWorkingWeightKg,
+      lastRepsSummary,
+      lastAvgRir,
+      message: {
+        fa: `در ست آخر افت تکرار داشتید (${lastRepsSummary}). وزنه فعلی (${lastWorkingWeightKg} کیلو) را حفظ کنید، زمان استراحت بین ست‌ها را کامل رعایت کنید و روی اجرای کنترل‌شده تا رسیدن به تکرار هدف در همه ست‌ها تمرکز کنید.`,
+        en: `Reps dropped on your final set (${lastRepsSummary}). Hold ${lastWorkingWeightKg} kg, take your full rest interval, and build up to hitting target reps cleanly across all sets.`,
+      },
+    };
+  }
+
+  return {
+    status: 'maintain',
+    recommendedWeightKg: lastWorkingWeightKg,
+    lastWorkingWeightKg,
+    lastRepsSummary,
+    lastAvgRir,
+    message: {
+      fa: `آخرین ثبت: ${lastRepsSummary} با ${lastWorkingWeightKg} کیلوگرم. فعلاً وزنه را ثابت نگه دارید و ابتدا هر ${exercise.prescribedSets} ست را به ${exercise.targetReps} تکرار استاندارد برسانید.`,
+      en: `Last logged: ${lastRepsSummary} at ${lastWorkingWeightKg} kg. Maintain current load until you complete all ${exercise.prescribedSets} × ${exercise.targetReps} with controlled technique.`,
+    },
+  };
+}
+
+/**
+ * Calculates total meaningful lifted volume (kg) for a workout session.
+ * Warm-up sets are strictly excluded. Per-dumbbell weights are doubled.
+ */
+export function calculateSessionVolumeKg(
+  session: WorkoutSession,
+  exercisesMap: Record<string, Exercise>
+): number {
+  let total = 0;
+  for (const exLog of session.exercises) {
+    const ex = exercisesMap[exLog.exerciseId];
+    const mode: WeightMode = ex?.weightMode ?? 'total';
+    for (const set of getCompletedWorkingSets(exLog)) {
+      total += getEffectiveVolumeWeight(set.weightKg, mode) * set.reps;
+    }
+  }
+  return Math.round(total);
+}
+
+/**
+ * Computes full post-session summary metrics, including personal records
+ * compared strictly against prior recorded sessions (never fabricated).
+ */
+export function calculateSessionMetrics(
+  session: WorkoutSession,
+  priorSessions: WorkoutSession[],
+  exercisesMap: Record<string, Exercise>,
+  totalExercisesInDay: number
+): SessionSummaryMetrics {
+  let exercisesCompleted = 0;
+  let workingSetsCompleted = 0;
+  let warmupSetsCompleted = 0;
+  let totalWorkingReps = 0;
+  const personalRecords: PersonalRecordItem[] = [];
+
+  for (const exLog of session.exercises) {
+    const working = getCompletedWorkingSets(exLog);
+    const warmups = exLog.sets.filter((s) => s.completed && s.isWarmup);
+    warmupSetsCompleted += warmups.length;
+
+    if (working.length > 0) {
+      exercisesCompleted += 1;
+      workingSetsCompleted += working.length;
+      const exReps = working.reduce((acc, s) => acc + s.reps, 0);
+      totalWorkingReps += exReps;
+
+      // Compare against prior history of this exercise for real PR detection
+      const ex = exercisesMap[exLog.exerciseId];
+      const priorLogs = priorSessions
+        .map((ps) => ps.exercises.find((e) => e.exerciseId === exLog.exerciseId))
+        .filter((l): l is ExerciseLog => Boolean(l));
+      const priorWorkingSets = priorLogs.flatMap((l) => getCompletedWorkingSets(l));
+
+      if (priorWorkingSets.length > 0) {
+        const currentMaxWeight = Math.max(...working.map((s) => s.weightKg));
+        const priorMaxWeight = Math.max(...priorWorkingSets.map((s) => s.weightKg));
+        const currentMaxReps = Math.max(...working.map((s) => s.reps));
+        const priorMaxReps = Math.max(...priorWorkingSets.map((s) => s.reps));
+
+        if (
+          ex &&
+          ex.weightMode !== 'bodyweight_only' &&
+          currentMaxWeight > 0 &&
+          currentMaxWeight > priorMaxWeight
+        ) {
+          personalRecords.push({
+            exerciseId: exLog.exerciseId,
+            type: 'max_weight',
+            value: currentMaxWeight,
+            previousValue: priorMaxWeight,
+          });
+        } else if (currentMaxReps > priorMaxReps) {
+          personalRecords.push({
+            exerciseId: exLog.exerciseId,
+            type: 'max_reps',
+            value: currentMaxReps,
+            previousValue: priorMaxReps,
+          });
+        }
+      }
+    }
+  }
+
+  const totalVolumeKg = calculateSessionVolumeKg(session, exercisesMap);
+
+  // Compare with most recent prior session of the SAME workout day
+  const sameDayPrior = priorSessions
+    .filter((s) => s.dayId === session.dayId && s.id !== session.id)
+    .sort((a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime())[0];
+
+  let volumeDeltaPct: number | null = null;
+  let repsDelta: number | null = null;
+
+  if (sameDayPrior) {
+    const prevVol = calculateSessionVolumeKg(sameDayPrior, exercisesMap);
+    if (prevVol > 0) {
+      volumeDeltaPct = Number((((totalVolumeKg - prevVol) / prevVol) * 100).toFixed(1));
+    }
+    const prevReps = sameDayPrior.exercises.reduce(
+      (sum, e) => sum + getCompletedWorkingSets(e).reduce((r, s) => r + s.reps, 0),
+      0
+    );
+    repsDelta = totalWorkingReps - prevReps;
+  }
+
+  return {
+    exercisesCompleted,
+    totalExercisesInDay,
+    workingSetsCompleted,
+    warmupSetsCompleted,
+    totalWorkingReps,
+    totalVolumeKg,
+    durationMinutes: Math.max(1, session.durationMinutes),
+    personalRecords,
+    volumeDeltaPct,
+    repsDelta,
+  };
+}
+
+/**
+ * Computes flexible weekly dashboard stats (not locked to fixed weekdays).
+ * Tracks sessions completed within the current 7-day rolling week (Mon–Sun or Sat–Fri),
+ * weekly completion rate out of the 3-day split, streak, and next planned workout day.
+ */
+export function calculateWeeklyStats(sessions: WorkoutSession[], referenceDate = new Date()) {
+  const sortedDesc = [...sessions].sort(
+    (a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime()
+  );
+
+  // Use a 7-day window starting from Saturday (standard Persian training week) or rolling 7 days
+  const startOfWeek = new Date(referenceDate);
+  const dayOfWeek = startOfWeek.getDay(); // 0=Sun..6=Sat
+  const daysSinceSaturday = (dayOfWeek + 1) % 7;
+  startOfWeek.setDate(startOfWeek.getDate() - daysSinceSaturday);
+  startOfWeek.setHours(0, 0, 0, 0);
+
+  const thisWeekSessions = sortedDesc.filter(
+    (s) => new Date(s.completedAt).getTime() >= startOfWeek.getTime()
+  );
+
+  const completedDaysThisWeek = new Set<DayId>(thisWeekSessions.map((s) => s.dayId));
+  const weeklyCompletionRate = Math.min(
+    100,
+    Math.round((completedDaysThisWeek.size / 3) * 100)
+  );
+
+  // Determine next planned workout day by rotating Day 1 -> Day 2 -> Day 3
+  const lastSession = sortedDesc[0] ?? null;
+  let nextPlannedDay: DayId = 'day1';
+  if (lastSession) {
+    if (lastSession.dayId === 'day1') nextPlannedDay = 'day2';
+    else if (lastSession.dayId === 'day2') nextPlannedDay = 'day3';
+    else nextPlannedDay = 'day1';
+  }
+
+  // Compute current training streak (number of consecutive weeks with >= 1 session, or total sessions in active streak)
+  let weekStreak = 0;
+  if (sortedDesc.length > 0) {
+    const checkWeekStart = new Date(startOfWeek);
+    // If no session yet this week, check starting from last week so streak doesn't reset mid-week
+    if (thisWeekSessions.length === 0) {
+      checkWeekStart.setDate(checkWeekStart.getDate() - 7);
+    }
+    while (true) {
+      const checkWeekEnd = new Date(checkWeekStart);
+      checkWeekEnd.setDate(checkWeekEnd.getDate() + 7);
+      const hasSessionInWeek = sortedDesc.some((s) => {
+        const t = new Date(s.completedAt).getTime();
+        return t >= checkWeekStart.getTime() && t < checkWeekEnd.getTime();
+      });
+      if (hasSessionInWeek) {
+        weekStreak += 1;
+        checkWeekStart.setDate(checkWeekStart.getDate() - 7);
+      } else {
+        break;
+      }
+    }
+  }
+
+  // Training week number since first recorded session (1 if none yet)
+  let currentTrainingWeek = 1;
+  if (sortedDesc.length > 0) {
+    const firstSessionTime = new Date(sortedDesc[sortedDesc.length - 1].completedAt).getTime();
+    const diffWeeks = Math.floor(
+      Math.max(0, referenceDate.getTime() - firstSessionTime) / (7 * 24 * 60 * 60 * 1000)
+    );
+    currentTrainingWeek = diffWeeks + 1;
+  }
+
+  return {
+    currentTrainingWeek,
+    thisWeekSessions,
+    completedDaysThisWeek: Array.from(completedDaysThisWeek),
+    weeklyCompletionRate,
+    lastSession,
+    nextPlannedDay,
+    weekStreak,
+  };
+}
+
+/**
+ * Generates honest, data-driven Smart Coaching Insights from actual recorded sessions.
+ * Never fabricates past performance; provides practical onboarding guidance when history is empty.
+ */
+export function generateSmartInsights(
+  sessions: WorkoutSession[],
+  exercises: Exercise[],
+  calibrations: Record<string, CalibrationRecord>,
+  profile: UserProfile
+): CoachingInsight[] {
+  const insights: CoachingInsight[] = [];
+
+  if (sessions.length === 0) {
+    if (!profile.assessmentCompleted) {
+      insights.push({
+        id: 'onboarding-assessment',
+        severity: 'info',
+        category: 'onboarding',
+        title: {
+          fa: 'ارزیابی اولیه مربی را تکمیل کنید',
+          en: 'Complete Your Initial Coach Assessment',
+        },
+        message: {
+          fa: 'ثبت سن، وزن، سابقه تمرین و آسیب‌دیدگی‌های قبلی در بخش پروفایل به من کمک می‌کند توصیه‌های ایمنی و محدوده RIR مناسب شما را تنظیم کنم.',
+          en: 'Recording your experience, training history, and any past injuries in Profile lets your coach tailor RIR targets and safety reminders.',
+        },
+      });
+    }
+
+    const calibratedCount = Object.keys(calibrations).length;
+    insights.push({
+      id: 'onboarding-calibrate',
+      severity: 'positive',
+      category: 'technique',
+      title: {
+        fa:
+          calibratedCount > 0
+            ? `${calibratedCount} حرکت کالیبره شد — آماده اولین جلسه هستید`
+            : 'شروع هوشمند با کالیبراسیون وزنه',
+        en:
+          calibratedCount > 0
+            ? `${calibratedCount} Exercise(s) Calibrated — Ready for Session 1`
+            : 'Start Smart With Weight Calibration',
+      },
+      message: {
+        fa: 'برای جلسه اول روز ۱، به جای حدس زدن وزنه‌های سنگین، ۲ ست گرم‌کردن سبک بزنید و وزنه اصلی را طوری انتخاب کنید که در پایان ست ۲ تا ۳ تکرار ذخیره (RIR 2–3) با فرم کاملاً کنترل‌شده داشته باشید.',
+        en: 'For your first Day 1 session, avoid guessing heavy loads. Do 2 light warm-up sets and select working weights that leave 2–3 reps in reserve (RIR 2–3) with crisp control.',
+      },
+    });
+
+    insights.push({
+      id: 'day1-volume-heads-up',
+      severity: 'caution',
+      category: 'recovery',
+      title: {
+        fa: 'مدیریت حجم بالای روز ۱ (سینه و جلو بازو)',
+        en: 'Managing High Pressing Volume on Day 1',
+      },
+      message: {
+        fa: 'روز ۱ شما شامل ۶ حرکت سینه (۱۸ ست کاری) است. برای جلوگیری از افت تکنیک در حرکات پایانی، هیچ ست را تا ناتوانی مطلق نروید و بین حرکات ترکیبی ۲ تا ۲.۵ دقیقه استراحت واقعی بگیرید.',
+        en: 'Day 1 includes 6 chest exercises (18 working sets). Keep 2–3 RIR on early presses and take 2–2.5 minutes rest between compounds so form does not break down later.',
+      },
+    });
+
+    return insights;
+  }
+
+  // Analyze real progression across exercises with logged history
+  for (const exercise of exercises) {
+    const rec = evaluateProgression(exercise, sessions, calibrations[exercise.id]);
+    if (rec.status === 'deload_check') {
+      insights.push({
+        id: `decline-${exercise.id}`,
+        severity: 'caution',
+        category: 'recovery',
+        exerciseId: exercise.id,
+        title: {
+          fa: `بررسی ریکاوری در ${exercise.nameFa}`,
+          en: `Recovery Check: ${exercise.nameEn}`,
+        },
+        message: rec.message,
+      });
+    } else if (rec.status === 'increase') {
+      insights.push({
+        id: `progress-${exercise.id}`,
+        severity: 'positive',
+        category: 'progression',
+        exerciseId: exercise.id,
+        title: {
+          fa: `آماده افزایش وزنه در ${exercise.nameFa}`,
+          en: `Ready to Progress: ${exercise.nameEn}`,
+        },
+        message: rec.message,
+      });
+    }
+  }
+
+  // Check if user repeatedly drops reps on last sets across latest session
+  const latestSession = [...sessions].sort(
+    (a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime()
+  )[0];
+
+  if (latestSession) {
+    let lastSetDropCount = 0;
+    for (const exLog of latestSession.exercises) {
+      const ex = exercises.find((e) => e.id === exLog.exerciseId);
+      const sets = getCompletedWorkingSets(exLog);
+      if (
+        ex &&
+        sets.length >= 2 &&
+        sets[sets.length - 1].reps < ex.targetReps &&
+        sets[0].reps >= ex.targetReps
+      ) {
+        lastSetDropCount += 1;
+      }
+    }
+
+    if (lastSetDropCount >= 2) {
+      insights.push({
+        id: 'fatigue-last-set',
+        severity: 'caution',
+        category: 'technique',
+        title: {
+          fa: 'افت تکرار در ست‌های پایانی جلسه اخیر',
+          en: 'Rep Drop-Off on Final Sets',
+        },
+        message: {
+          fa: `در ${lastSetDropCount} حرکت جلسه آخر، در ست پایانی به تکرار هدف نرسیدید. وزنه‌ها را ثابت نگه دارید، ۳۰ ثانیه به استراحت بین ست‌ها اضافه کنید و مطمئن شوید ست اول را زیادی نزدیک به ناتوانی اجرا نمی‌کنید.`,
+          en: `Reps dropped below target on the final set in ${lastSetDropCount} exercises last session. Hold weights steady, add 30s to rest intervals, and avoid pushing Set 1 too close to failure.`,
+        },
+      });
+    }
+  }
+
+  if (insights.length === 0) {
+    insights.push({
+      id: 'steady-consistency',
+      severity: 'positive',
+      category: 'consistency',
+      title: {
+        fa: 'تداوم عالی در ثبت تمرین‌ها',
+        en: 'Solid Training Consistency',
+      },
+      message: {
+        fa: 'تمرین‌های شما با نظم در حال ثبت هستند. به ثبت دقیق RIR در هر ست ادامه دهید تا زمان دقیق افزایش وزنه را بدون ریسک آسیب مشخص کنیم.',
+        en: 'Your sessions are logging cleanly. Keep recording RIR on each working set so we can time gradual weight increases without compromising technique.',
+      },
+    });
+  }
+
+  // Keep top 4 most actionable insights
+  return insights.slice(0, 4);
+}
+
+/**
+ * Formats weight cleanly, making per-dumbbell vs total weight unambiguous.
+ */
+export function formatWeightDisplay(
+  weightKg: number | null,
+  weightMode: WeightMode,
+  lang: Language
+): string {
+  if (weightMode === 'bodyweight_only') {
+    return lang === 'fa' ? 'وزن بدن' : 'Bodyweight';
+  }
+  if (weightKg === null) {
+    return lang === 'fa' ? 'نیاز به کالیبراسیون' : 'Needs Calibration';
+  }
+  if (weightMode === 'bodyweight_optional' && weightKg === 0) {
+    return lang === 'fa' ? 'وزن بدن' : 'Bodyweight';
+  }
+  if (weightMode === 'assisted_counterweight') {
+    if (weightKg === null) {
+      return lang === 'fa' ? 'وزنه کمکی دلخواه' : 'Set Assist Weight';
+    }
+    if (weightKg === 0) {
+      return lang === 'fa' ? 'آزاد (بدون کمک)' : 'Unassisted (0 kg)';
+    }
+    return lang === 'fa' ? `${weightKg} کیلو کمکی` : `${weightKg} kg assist`;
+  }
+  if (weightMode === 'per_dumbbell') {
+    return lang === 'fa'
+      ? `${weightKg} کیلو (هر دمبل)`
+      : `${weightKg} kg / dumbbell`;
+  }
+  return lang === 'fa' ? `${weightKg} کیلوگرم` : `${weightKg} kg`;
+}

@@ -38,6 +38,7 @@ export const WeightCalibrationModal: React.FC<WeightCalibrationModalProps> = ({
 
   const isBodyweightOnly = exercise.weightMode === 'bodyweight_only';
   const isPerDumbbell = exercise.weightMode === 'per_dumbbell';
+  const isAssisted = exercise.weightMode === 'assisted_counterweight';
 
   const handleCalculate = (e: React.FormEvent) => {
     e.preventDefault();
@@ -179,13 +180,25 @@ export const WeightCalibrationModal: React.FC<WeightCalibrationModalProps> = ({
               </div>
             )}
 
+            {isAssisted && (
+              <div className="rounded-lg border border-sky-500/25 bg-sky-500/10 px-3 py-2 text-xs text-sky-200">
+                {lang === 'fa'
+                  ? 'توجه (دستگاه کمکی): وزنه‌ای که پین دستگاه رویش قرار دارد را وارد کنید. هرچه عدد بیشتر باشد کمک دستگاه بیشتر و حرکت آسان‌تر است.'
+                  : 'Note (Assisted Machine): Enter the counterweight pin load. Higher kg = more assistance (easier).'}
+              </div>
+            )}
+
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label
                   htmlFor="cal-test-weight"
                   className="mb-1.5 block text-xs font-medium text-zinc-300"
                 >
-                  {t(UI_TEXT.calibration.testWeight, lang)}
+                  {isAssisted
+                    ? lang === 'fa'
+                      ? 'وزنه کمکی تست (کیلوگرم)'
+                      : 'Test Counterweight (kg)'
+                    : t(UI_TEXT.calibration.testWeight, lang)}
                   {isPerDumbbell && (
                     <span className="text-zinc-500"> ({t(UI_TEXT.common.eachDumbbell, lang)})</span>
                   )}
@@ -198,7 +211,7 @@ export const WeightCalibrationModal: React.FC<WeightCalibrationModalProps> = ({
                   inputMode="decimal"
                   value={testWeight}
                   onChange={(e) => setTestWeight(e.target.value)}
-                  placeholder={isPerDumbbell ? '8' : '30'}
+                  placeholder={isPerDumbbell ? '8' : isAssisted ? '35' : '30'}
                   className="font-num w-full rounded-xl border border-white/10 bg-[#0A0B0E] px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:border-[#C8F135] focus:outline-none"
                 />
               </div>
@@ -312,9 +325,13 @@ export const WeightCalibrationModal: React.FC<WeightCalibrationModalProps> = ({
                   ? lang === 'fa'
                     ? 'کیلوگرم (هر دمبل)'
                     : 'kg per dumbbell'
-                  : lang === 'fa'
-                    ? 'کیلوگرم'
-                    : 'kg'}
+                  : isAssisted
+                    ? lang === 'fa'
+                      ? 'کیلوگرم وزنه کمکی'
+                      : 'kg counterweight'
+                    : lang === 'fa'
+                      ? 'کیلوگرم'
+                      : 'kg'}
               </span>
             </div>
 

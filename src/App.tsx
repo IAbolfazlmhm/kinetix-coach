@@ -9,6 +9,7 @@ import {
   BookOpen,
   ClipboardList,
   Dumbbell,
+  Flame,
   Home,
   Play,
   User,
@@ -31,6 +32,7 @@ import { evaluateProgression } from './utils/coachingEngine';
 import { clearAppState, INITIAL_APP_STATE, loadAppState, saveAppState } from './utils/storage';
 import { DashboardView } from './components/DashboardView';
 import { WorkoutPlanView } from './components/WorkoutPlanView';
+import { WarmupView } from './components/WarmupView';
 import { ExerciseLibraryView } from './components/ExerciseLibraryView';
 import { ExerciseDetailView } from './components/ExerciseDetailView';
 import { LiveWorkoutView } from './components/LiveWorkoutView';
@@ -43,15 +45,14 @@ export default function App() {
   const [selectedPlanDay, setSelectedPlanDay] = useState<DayId>('day1');
   const [selectedExerciseId, setSelectedExerciseId] = useState<string | null>(null);
   const [inLiveWorkout, setInLiveWorkout] = useState<boolean>(false);
+  const [openedExerciseFromLive, setOpenedExerciseFromLive] = useState<boolean>(false);
 
   const lang = state.language;
 
-  // Persist every state change reliably to localStorage
   useEffect(() => {
     saveAppState(state);
   }, [state]);
 
-  // Sync HTML lang and dir attributes for crisp Persian RTL & English LTR layout
   useEffect(() => {
     const html = document.documentElement;
     html.lang = lang;
@@ -89,21 +90,24 @@ export default function App() {
   };
 
   const handleStartWorkout = (dayId: DayId) => {
-    // If an active draft already exists for this exact day, resume it cleanly; otherwise start fresh
+    setSelectedPlanDay(dayId);
     if (state.activeDraft && state.activeDraft.dayId === dayId) {
       setSelectedExerciseId(null);
+      setOpenedExerciseFromLive(false);
       setInLiveWorkout(true);
       return;
     }
     const draft = createWorkoutDraft(dayId);
     setState((prev) => ({ ...prev, activeDraft: draft }));
     setSelectedExerciseId(null);
+    setOpenedExerciseFromLive(false);
     setInLiveWorkout(true);
   };
 
   const handleResumeDraft = () => {
     if (!state.activeDraft) return;
     setSelectedExerciseId(null);
+    setOpenedExerciseFromLive(false);
     setInLiveWorkout(true);
   };
 
@@ -118,12 +122,14 @@ export default function App() {
       activeDraft: null,
     }));
     setInLiveWorkout(false);
+    setOpenedExerciseFromLive(false);
     setActiveTab('dashboard');
   };
 
   const handleDiscardWorkout = () => {
     setState((prev) => ({ ...prev, activeDraft: null }));
     setInLiveWorkout(false);
+    setOpenedExerciseFromLive(false);
   };
 
   const handleQuickLogCompletedDay = (dayId: DayId, dateISO: string) => {
@@ -206,11 +212,27 @@ export default function App() {
     clearAppState();
     setState({ ...INITIAL_APP_STATE, language: state.language });
     setInLiveWorkout(false);
+    setOpenedExerciseFromLive(false);
     setSelectedExerciseId(null);
     setActiveTab('dashboard');
   };
 
-  const navItems: { id: NavTab; label: { fa: string; en: string }; icon: React.ElementType }[] = [
+  const openExerciseFromBrowse = (exId: string) => {
+    setOpenedExerciseFromLive(false);
+    setSelectedExerciseId(exId);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const desktopNavItems: { id: NavTab; label: { fa: string; en: string }; icon: React.ElementType }[] = [
+    { id: 'dashboard', label: UI_TEXT.nav.dashboard, icon: Home },
+    { id: 'plan', label: UI_TEXT.nav.plan, icon: ClipboardList },
+    { id: 'warmup', label: UI_TEXT.nav.warmup, icon: Flame },
+    { id: 'library', label: UI_TEXT.nav.library, icon: BookOpen },
+    { id: 'progress', label: UI_TEXT.nav.progress, icon: BarChart3 },
+    { id: 'profile', label: UI_TEXT.nav.profile, icon: User },
+  ];
+
+  const mobileNavItems: { id: NavTab; label: { fa: string; en: string }; icon: React.ElementType }[] = [
     { id: 'dashboard', label: UI_TEXT.nav.dashboard, icon: Home },
     { id: 'plan', label: UI_TEXT.nav.plan, icon: ClipboardList },
     { id: 'library', label: UI_TEXT.nav.library, icon: BookOpen },
@@ -220,41 +242,43 @@ export default function App() {
 
   const handleNavClick = (tab: NavTab) => {
     setInLiveWorkout(false);
+    setOpenedExerciseFromLive(false);
     setSelectedExerciseId(null);
     setActiveTab(tab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const activeExercise = selectedExerciseId ? EXERCISES_BY_ID[selectedExerciseId] : null;
+  const isWarmupActive = !inLiveWorkout && !activeExercise && activeTab === 'warmup';
 
   return (
     <div className="min-h-screen bg-[#0A0B0E] text-[#F3F4F6]">
-      {/* Desktop Top Navigation Bar (Strict 3-Zone Contract: Brand — Nav Links — 1 Primary Action) */}
+      {/* Top Navigation Bar */}
       <header className="sticky top-0 z-30 border-b border-white/8 bg-[#0A0B0E]/92 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-6 px-4 sm:h-16 sm:px-6">
-          {/* Zone 1: Single-line Brand Wordmark */}
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:h-16 sm:px-6">
+          {/* Brand Wordmark */}
           <button
             type="button"
             onClick={() => handleNavClick('dashboard')}
-            className="inline-flex items-center gap-2 text-base font-extrabold tracking-tight text-white whitespace-nowrap shrink-0"
+            className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-base font-extrabold tracking-tight text-white"
           >
             <Dumbbell className="h-5 w-5 text-[#C8F135]" />
             <span>{t(UI_TEXT.brand, lang)}</span>
           </button>
 
-          {/* Zone 2: 5 Clean Single-Line Nav Links (Desktop) */}
+          {/* Desktop Navigation */}
           <nav
             aria-label={lang === 'fa' ? 'منوی اصلی' : 'Primary navigation'}
-            className="hidden items-center gap-6 md:flex"
+            className="hidden items-center gap-5 md:flex"
           >
-            {navItems.map((item) => {
+            {desktopNavItems.map((item) => {
               const isActive = !inLiveWorkout && !activeExercise && activeTab === item.id;
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => handleNavClick(item.id)}
-                  className={`relative py-2 text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  className={`relative shrink-0 whitespace-nowrap py-2 text-sm font-medium transition-colors ${
                     isActive ? 'text-[#C8F135]' : 'text-zinc-400 hover:text-white'
                   }`}
                 >
@@ -267,13 +291,26 @@ export default function App() {
             })}
           </nav>
 
-          {/* Zone 3: 1 Primary Action */}
-          <div className="shrink-0">
+          {/* Right Actions (Mobile Warm-Up Quick Chip + Primary Start/Resume Button) */}
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleNavClick('warmup')}
+              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition md:hidden whitespace-nowrap ${
+                isWarmupActive
+                  ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-300'
+                  : 'border-white/10 bg-[#141821] text-zinc-200 hover:bg-[#1B202C]'
+              }`}
+            >
+              <Flame className="h-3.5 w-3.5 text-[#C8F135]" />
+              <span>{t(UI_TEXT.nav.warmup, lang)}</span>
+            </button>
+
             {state.activeDraft ? (
               <button
                 type="button"
                 onClick={handleResumeDraft}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#C8F135] px-4 py-2 text-xs font-bold text-[#0A0B0E] transition hover:brightness-105 whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#C8F135] px-3.5 py-1.5 text-xs font-bold text-[#0A0B0E] transition hover:brightness-105 sm:min-h-[40px] sm:px-4"
               >
                 <Play className="h-3.5 w-3.5 fill-current" />
                 <span>{t(UI_TEXT.common.resumeWorkout, lang)}</span>
@@ -282,7 +319,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => handleStartWorkout(selectedPlanDay)}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#C8F135] px-4 py-2 text-xs font-bold text-[#0A0B0E] transition hover:brightness-105 whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#C8F135] px-3.5 py-1.5 text-xs font-bold text-[#0A0B0E] transition hover:brightness-105 sm:min-h-[40px] sm:px-4"
               >
                 <Play className="h-3.5 w-3.5 fill-current" />
                 <span>{t(UI_TEXT.common.startWorkout, lang)}</span>
@@ -292,8 +329,8 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main Content Container */}
-      <main className="mx-auto max-w-7xl px-4 pt-5 pb-24 sm:px-6 md:pb-10">
+      {/* Main Content */}
+      <main className="mx-auto max-w-7xl px-4 pt-4 pb-24 sm:px-6 sm:pt-5 md:pb-10">
         {inLiveWorkout && state.activeDraft ? (
           <LiveWorkoutView
             draft={state.activeDraft}
@@ -307,8 +344,10 @@ export default function App() {
             onFinishWorkout={handleFinishWorkout}
             onDiscardWorkout={handleDiscardWorkout}
             onOpenExerciseGuide={(exId) => {
+              setOpenedExerciseFromLive(true);
               setSelectedExerciseId(exId);
               setInLiveWorkout(false);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             onSaveCalibration={handleSaveCalibration}
           />
@@ -323,9 +362,10 @@ export default function App() {
             isFavorite={state.favoriteExerciseIds.includes(activeExercise.id)}
             onBack={() => {
               setSelectedExerciseId(null);
-              if (state.activeDraft) {
+              if (openedExerciseFromLive && state.activeDraft) {
                 setInLiveWorkout(true);
               }
+              setOpenedExerciseFromLive(false);
             }}
             onToggleFavorite={handleToggleFavorite}
             onSelectVariation={handleSelectVariation}
@@ -344,26 +384,45 @@ export default function App() {
             onOpenPlanDay={(dayId) => {
               setSelectedPlanDay(dayId);
               setActiveTab('plan');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            onOpenExercise={(exId) => setSelectedExerciseId(exId)}
+            onOpenWarmup={(dayId) => {
+              setSelectedPlanDay(dayId);
+              setActiveTab('warmup');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onOpenExercise={openExerciseFromBrowse}
             onQuickLogCompletedDay={handleQuickLogCompletedDay}
           />
         ) : activeTab === 'plan' ? (
           <WorkoutPlanView
             lang={lang}
-            initialDayId={selectedPlanDay}
+            selectedDay={selectedPlanDay}
+            onSelectDay={setSelectedPlanDay}
             sessions={state.sessions}
             calibrations={state.calibrations}
             selectedVariations={state.selectedVariations}
             onStartWorkout={handleStartWorkout}
-            onSelectExercise={(exId) => setSelectedExerciseId(exId)}
+            onOpenWarmup={(dayId) => {
+              setSelectedPlanDay(dayId);
+              setActiveTab('warmup');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onSelectExercise={openExerciseFromBrowse}
+          />
+        ) : activeTab === 'warmup' ? (
+          <WarmupView
+            lang={lang}
+            selectedDay={selectedPlanDay}
+            onSelectDay={setSelectedPlanDay}
+            onStartWorkout={handleStartWorkout}
           />
         ) : activeTab === 'library' ? (
           <ExerciseLibraryView
             lang={lang}
             favoriteIds={state.favoriteExerciseIds}
             onToggleFavorite={handleToggleFavorite}
-            onSelectExercise={(exId) => setSelectedExerciseId(exId)}
+            onSelectExercise={openExerciseFromBrowse}
           />
         ) : activeTab === 'progress' ? (
           <ProgressView
@@ -383,13 +442,13 @@ export default function App() {
         )}
       </main>
 
-      {/* Mobile Bottom Tab Bar (Thumb-Zone Ergonomics, <= 15% aggregate sticky height with top bar) */}
+      {/* Mobile Bottom Tab Bar */}
       <nav
         aria-label={lang === 'fa' ? 'ناوبری موبایل' : 'Mobile navigation'}
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#0D0F14]/95 backdrop-blur-md md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#0D0F14]/96 backdrop-blur-md md:hidden"
       >
         <div className="grid h-16 grid-cols-5 items-center">
-          {navItems.map((item) => {
+          {mobileNavItems.map((item) => {
             const Icon = item.icon;
             const isActive = !inLiveWorkout && !activeExercise && activeTab === item.id;
             return (
@@ -402,7 +461,7 @@ export default function App() {
                 }`}
               >
                 <Icon className="h-5 w-5" />
-                <span className="text-[10px] font-medium leading-none whitespace-nowrap">
+                <span className="whitespace-nowrap text-[10px] font-medium leading-none">
                   {t(item.label, lang)}
                 </span>
               </button>

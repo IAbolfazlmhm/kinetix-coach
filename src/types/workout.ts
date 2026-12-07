@@ -1,0 +1,287 @@
+export type Language = 'fa' | 'en';
+
+export interface LocalizedText {
+  fa: string;
+  en: string;
+}
+
+export type DayId = 'day1' | 'day2' | 'day3';
+
+export type MuscleId =
+  | 'chest'
+  | 'upper_chest'
+  | 'front_delts'
+  | 'side_delts'
+  | 'rear_delts'
+  | 'traps'
+  | 'lats'
+  | 'mid_back'
+  | 'lower_back'
+  | 'biceps'
+  | 'brachialis'
+  | 'forearms'
+  | 'triceps'
+  | 'quads'
+  | 'hamstrings'
+  | 'glutes'
+  | 'calves'
+  | 'abs'
+  | 'hip_flexors';
+
+export type EquipmentCategory =
+  | 'bodyweight'
+  | 'barbell'
+  | 'dumbbell'
+  | 'machine'
+  | 'cable'
+  | 'bench';
+
+export type ExerciseType = 'compound' | 'isolation';
+export type DifficultyLevel = 'beginner' | 'intermediate' | 'advanced';
+export type RestCategory = 'heavy_compound' | 'moderate_compound' | 'isolation' | 'abs';
+
+/**
+ * Clarifies how weight is interpreted and counted in volume math:
+ * - 'total': Barbell or machine stack total weight (kg)
+ * - 'per_dumbbell': Weight of EACH individual dumbbell (volume = weight * 2 * reps)
+ * - 'bodyweight_optional': Primarily bodyweight (Push-ups, Pull-ups, Bench Dips); user can log 0 or added/assisted kg
+ * - 'bodyweight_only': Pure bodyweight movement (Bodyweight Squat, Crunches, Knee Raise)
+ */
+export type WeightMode =
+  | 'total'
+  | 'per_dumbbell'
+  | 'assisted_counterweight'
+  | 'bodyweight_optional'
+  | 'bodyweight_only';
+
+export type MotionPatternId =
+  | 'pushup'
+  | 'barbell_bench'
+  | 'dumbbell_bench'
+  | 'chest_fly'
+  | 'incline_db_press'
+  | 'machine_chest_press'
+  | 'machine_biceps_curl'
+  | 'preacher_curl'
+  | 'alt_db_curl'
+  | 'wrist_curl'
+  | 'captains_chair_knee_raise'
+  | 'pullup'
+  | 'lat_pulldown'
+  | 'seated_row_hrow'
+  | 'tbar_row'
+  | 'bent_over_db_row'
+  | 'machine_triceps_ext'
+  | 'overhead_triceps_ext'
+  | 'bench_dips'
+  | 'back_extension'
+  | 'leg_extension'
+  | 'bodyweight_squat'
+  | 'lying_leg_curl'
+  | 'seated_calf_raise'
+  | 'db_shoulder_press'
+  | 'db_lateral_raise'
+  | 'db_front_raise'
+  | 'reverse_fly'
+  | 'db_shrugs'
+  | 'crunches';
+
+export interface MistakeItem {
+  title: LocalizedText;
+  whyItHappens: LocalizedText;
+  whyItMatters: LocalizedText;
+  howToFix: LocalizedText;
+}
+
+export interface EquipmentVariationOption {
+  id: string;
+  label: LocalizedText;
+  description: LocalizedText;
+  cueAdjustment: LocalizedText;
+}
+
+export interface Exercise {
+  id: string;
+  dayId: DayId;
+  order: number;
+  nameFa: string;
+  nameEn: string;
+  prescribedSets: number;
+  targetReps: number;
+  equipmentCategory: EquipmentCategory;
+  equipmentLabel: LocalizedText;
+  exerciseType: ExerciseType;
+  difficulty: DifficultyLevel;
+  restCategory: RestCategory;
+  weightMode: WeightMode;
+  weightIncrementKg: number; // e.g., 2.5 for barbell, 2 for dumbbell, 2.5/5 for machine, 0 for bodyweight
+  motionPattern: MotionPatternId;
+  primaryMuscles: MuscleId[];
+  secondaryMuscles: MuscleId[];
+  // 20-point detailed coaching guide
+  whatItImproves: LocalizedText;
+  startingPosition: LocalizedText;
+  stepByStep: LocalizedText[];
+  breathing: LocalizedText;
+  rangeOfMotion: LocalizedText;
+  tempo: {
+    eccentric: string;
+    pause: string;
+    concentric: string;
+    explanation: LocalizedText;
+  };
+  postureAlignment: LocalizedText;
+  bodyStabilization: LocalizedText;
+  whereToFeel: LocalizedText;
+  whatNotToFeel: LocalizedText;
+  coachTips: LocalizedText[];
+  mistakes: MistakeItem[];
+  safetyConsiderations: LocalizedText;
+  spotterGuidance: LocalizedText;
+  easierVariations: LocalizedText[];
+  harderVariations: LocalizedText[];
+  warmupProtocol: LocalizedText;
+  // Optional equipment ambiguity clarifier (for Persian gym names like "اچ جفت" and "پشت بازو سوئیسی")
+  isAmbiguousName?: boolean;
+  ambiguityNote?: LocalizedText;
+  variationOptions?: EquipmentVariationOption[];
+  // Reputable external reference library names (no invented/broken URLs)
+  referenceSources: string[];
+}
+
+export interface SetLog {
+  id: string;
+  setNumber: number;
+  isWarmup: boolean;
+  weightKg: number;
+  reps: number;
+  rir: number | null; // 0 to 5+
+  completed: boolean;
+  notes?: string;
+  completedAt?: string;
+}
+
+export interface ExerciseLog {
+  exerciseId: string;
+  selectedVariationId?: string;
+  sets: SetLog[];
+  exerciseNotes?: string;
+}
+
+export interface WorkoutSession {
+  id: string;
+  dayId: DayId;
+  dateISO: string; // YYYY-MM-DD
+  startedAt: string;
+  completedAt: string;
+  durationMinutes: number;
+  exercises: ExerciseLog[];
+  sessionNotes?: string;
+}
+
+export interface ActiveWorkoutDraft {
+  dayId: DayId;
+  startedAt: string;
+  currentExerciseIndex: number;
+  exercises: ExerciseLog[];
+  warmupCheckedIds: string[];
+  sessionNotes?: string;
+}
+
+export interface CalibrationRecord {
+  exerciseId: string;
+  updatedAt: string;
+  testWeightKg: number;
+  testReps: number;
+  reportedRir: number;
+  difficultyRating: 'easy' | 'moderate' | 'hard' | 'very_hard';
+  recommendedStartWeightKg: number;
+  targetReps: number;
+  targetRirMin: number;
+  targetRirMax: number;
+  notes?: string;
+}
+
+export interface BodyMeasurement {
+  id: string;
+  dateISO: string;
+  bodyWeightKg: number;
+  waistCm?: number;
+  chestCm?: number;
+  armCm?: number;
+  thighCm?: number;
+  notes?: string;
+}
+
+export interface UserProfile {
+  name: string;
+  age?: number;
+  bodyWeightKg?: number;
+  heightCm?: number;
+  experienceLevel: 'beginner' | 'novice' | 'intermediate' | 'advanced';
+  monthsTraining?: number;
+  injuriesOrLimitations: string;
+  knownStrengthNotes: string;
+  assessmentCompleted: boolean;
+}
+
+export interface RestSettings {
+  heavy_compound: number; // seconds, default 150 (2.5 min)
+  moderate_compound: number; // seconds, default 120 (2 min)
+  isolation: number; // seconds, default 90 (1.5 min)
+  abs: number; // seconds, default 60 (1 min)
+  soundEnabled: boolean;
+  vibrationEnabled: boolean;
+}
+
+export interface CoachingInsight {
+  id: string;
+  severity: 'positive' | 'info' | 'caution';
+  category: 'progression' | 'recovery' | 'technique' | 'consistency' | 'onboarding';
+  exerciseId?: string;
+  title: LocalizedText;
+  message: LocalizedText;
+}
+
+export interface AppState {
+  language: Language;
+  profile: UserProfile;
+  restSettings: RestSettings;
+  sessions: WorkoutSession[];
+  activeDraft: ActiveWorkoutDraft | null;
+  calibrations: Record<string, CalibrationRecord>;
+  selectedVariations: Record<string, string>;
+  favoriteExerciseIds: string[];
+  bodyMeasurements: BodyMeasurement[];
+}
+
+export interface ProgressionRecommendation {
+  status: 'increase' | 'maintain' | 'deload_check' | 'calibrate' | 'bodyweight_progress';
+  recommendedWeightKg: number | null;
+  lastWorkingWeightKg: number | null;
+  lastRepsSummary: string;
+  lastAvgRir: number | null;
+  message: LocalizedText;
+}
+
+export interface PersonalRecordItem {
+  exerciseId: string;
+  type: 'max_weight' | 'max_reps' | 'best_volume';
+  value: number;
+  previousValue: number;
+}
+
+export interface SessionSummaryMetrics {
+  exercisesCompleted: number;
+  totalExercisesInDay: number;
+  workingSetsCompleted: number;
+  warmupSetsCompleted: number;
+  totalWorkingReps: number;
+  totalVolumeKg: number;
+  durationMinutes: number;
+  personalRecords: PersonalRecordItem[];
+  volumeDeltaPct: number | null;
+  repsDelta: number | null;
+}
+
+export type NavTab = 'dashboard' | 'plan' | 'warmup' | 'library' | 'progress' | 'profile';

@@ -15,11 +15,35 @@ export const EXERCISES_BY_ID: Record<string, Exercise> = Object.fromEntries(
 
 export interface WarmupItem {
   id: string;
-  phase: 'general' | 'mobility' | 'specific';
+  phase: 'mobility' | 'activation' | 'specific';
   title: LocalizedText;
   durationOrReps: LocalizedText;
   detail: LocalizedText;
 }
+
+export const WALK_WARMUP_NOTE: {
+  badge: LocalizedText;
+  headline: LocalizedText;
+  explanation: LocalizedText;
+  takeaway: LocalizedText;
+} = {
+  badge: {
+    fa: 'پیاده‌روی ۱ تا ۲ کیلومتری تا باشگاه',
+    en: '1–2 km Walk to the Gym',
+  },
+  headline: {
+    fa: 'نیازی به دویدن یا تردمیل داخل باشگاه نیست!',
+    en: 'No Treadmill or Running Needed Inside the Gym!',
+  },
+  explanation: {
+    fa: 'پیاده‌روی ۱ تا ۲ کیلومتری (حدود ۱۲ تا ۲۵ دقیقه) تا باشگاه، دمای مرکزی بدن، ضربان قلب و گردش خون عمومی شما را به شکل کامل بالا می‌برد. بنابراین وقتی وارد باشگاه می‌شوید، گرم‌کردن عمومی شما انجام شده است و دویدن روی تردمیل فقط وقت و انرژی تمرین وزنه‌تان را می‌گیرد.',
+    en: 'Walking 1–2 km (~12–25 min) to the gym already elevates core body temperature, heart rate, and blood flow. Doing treadmill running inside the gym is redundant and only burns energy better spent on lifting.',
+  },
+  takeaway: {
+    fa: 'کافی است فقط ۳ تا ۵ دقیقه نرمش ساده مفاصل هدف همان روز + ۱ تا ۲ ست سبک از حرکت اول بزنید و مستقیم سراغ ست‌های اصلی بروید.',
+    en: 'Just spend 3–5 minutes on simple joint rotations for today’s muscles + 1–2 light warm-up sets on Exercise 1, then start lifting.',
+  },
+};
 
 export interface WorkoutDayPlan {
   id: DayId;
@@ -49,24 +73,31 @@ export const WORKOUT_DAYS: WorkoutDayPlan[] = [
     warmupRoutine: [
       {
         id: 'd1-w1',
-        phase: 'general',
-        title: { fa: 'گرم‌کردن عمومی قلبی (تردمیل یا دوچرخه سبک)', en: 'General Cardio Warm-Up (Brisk Walk / Light Bike)' },
-        durationOrReps: { fa: '۵ دقیقه', en: '5 min' },
-        detail: { fa: 'شدت سبک تا گرم شدن بدن و افزایش ملایم ضربان قلب، بدون خستگی.', en: 'Easy conversational pace to raise core temperature without fatigue.' },
+        phase: 'mobility',
+        title: { fa: 'چرخش ساده شانه و بازوها (جلو و عقب)', en: 'Simple Arm & Shoulder Circles (Forward & Back)' },
+        durationOrReps: { fa: '۱۰ جلو + ۱۰ عقب', en: '10 fwd + 10 back' },
+        detail: { fa: 'شانه‌ها را آرام و با دامنه نرم بچرخانید تا مفصل شانه برای پرس‌ها آماده شود.', en: 'Smooth, relaxed circles to lubricate the shoulder joints before pressing.' },
       },
       {
         id: 'd1-w2',
         phase: 'mobility',
-        title: { fa: 'موبیلیتی شانه و قفسه سینه (چرخش بازو + بازکردن سینه با کش)', en: 'Shoulder & Thoracic Mobility (Arm Circles + Band Pull-Aparts)' },
-        durationOrReps: { fa: '۲ × ۱۲ تکرار', en: '2 × 12 reps' },
-        detail: { fa: 'چرخش نرم شانه‌ها، باز کردن کش جلوی سینه (Band Pull-Apart) و چرخش خارجی شانه برای فعال‌سازی روتاتورکاف.', en: 'Arm circles, light band pull-aparts, and external rotations to wake up the rotator cuff.' },
+        title: { fa: 'باز و بسته کردن دست‌ها جلوی سینه (بغل کردن)', en: 'Chest Openers / Standing Arm Hugs' },
+        durationOrReps: { fa: '۱۲ تکرار نرم', en: '12 smooth reps' },
+        detail: { fa: 'دست‌ها را آرام به طرفین باز کنید تا سینه کش بیاید و دوباره جلوی بدن ببندید.', en: 'Open arms wide to gently stretch the chest, then cross in front of your torso.' },
       },
       {
         id: 'd1-w3',
+        phase: 'activation',
+        title: { fa: 'نرمش مچ دست و آرنج + چرخش شانه', en: 'Wrist Circles & Elbow Flexion Prep' },
+        durationOrReps: { fa: '۳۰ ثانیه', en: '30 sec' },
+        detail: { fa: 'چند چرخش نرم مچ دست و خم و باز کردن آرنج برای آماده شدن قبل از شنا و پرس.', en: 'Gentle wrist circles and light elbow bends to warm tendons before pressing and curls.' },
+      },
+      {
+        id: 'd1-w4',
         phase: 'specific',
-        title: { fa: 'ست‌های گرم‌کردن اختصاصی پرس تخت هالتر', en: 'Specific Warm-Up Sets for Barbell Bench Press' },
-        durationOrReps: { fa: 'میله خالی × ۱۰، ۵۰٪ × ۶، ۷۵٪ × ۳', en: 'Empty bar × 10, 50% × 6, 75% × 3' },
-        detail: { fa: 'این ست‌ها جزو ۳ ست اصلی محسوب نمی‌شوند؛ هدف هماهنگی عصبی و تست ثبات کتف‌هاست.', en: 'Not counted toward working sets; groove bar path and scapular setup before loading up.' },
+        title: { fa: 'ست سبک آماده‌سازی (جدا از ست کاری)', en: 'Light Ramp-Up Sets (Separate From Working Sets)' },
+        durationOrReps: { fa: '۵ شنا آرام + میله خالی پرس × ۱۰', en: '5 easy push-ups + empty bar × 10' },
+        detail: { fa: 'قبل از پرس تخت هالتر، ۱ ست با میله خالی و ۱ ست با ۵۰٪ وزن کاری (۶ تکرار) بزنید.', en: 'Before Barbell Bench Press, do 1 set with the empty bar + 1 set at 50% load for 6 reps.' },
       },
     ],
   },
@@ -79,30 +110,37 @@ export const WORKOUT_DAYS: WorkoutDayPlan[] = [
     focusMuscles: ['lats', 'mid_back', 'lower_back', 'triceps'],
     exercises: DAY2_EXERCISES,
     dayCoachNote: {
-      fa: 'قبل از شروع، نوع دستگاه «اچ جفت» و «پشت بازو سوئیسی» موجود در باشگاه را تأیید کنید. در «دیپ رو نیمکت» از زاویه ۹۰ درجه آرنج پایین‌تر نروید و در «فیله کمر» در خط صاف توقف کنید.',
-      en: 'Confirm your exact gym machines for "H-Row (اچ جفت)" and "Overhead Triceps (پشت بازو سوئیسی)". Cap Bench Dips at 90° elbow bend and stop Back Extensions at a neutral straight line.',
+      fa: 'در بارفیکس دستگاه کمکی، پیشرفت یعنی کم‌کردن وزنه کمکی در طول هفته‌ها. در دیپ نیمکت از زاویه ۹۰ درجه آرنج پایین‌تر نروید و در فیله کمر در خط صاف توقف کنید.',
+      en: 'On Assisted Pull-Ups, progress by reducing counterweight kg over time. Cap Bench Dips at 90° elbow bend and stop Back Extensions at a neutral straight line.',
     },
     warmupRoutine: [
       {
         id: 'd2-w1',
-        phase: 'general',
-        title: { fa: 'گرم‌کردن عمومی (روئینگ سبک یا پیاده‌روی سریع)', en: 'General Warm-Up (Light Rower or Brisk Walk)' },
-        durationOrReps: { fa: '۵ دقیقه', en: '5 min' },
-        detail: { fa: 'افزایش گردش خون در بالاتنه و مفاصل آرنج و شانه.', en: 'Gentle cardio to warm upper-back, shoulder, and elbow joints.' },
+        phase: 'mobility',
+        title: { fa: 'چرخش شانه، گردن و کمر (نرمش ساده ایستاده)', en: 'Gentle Neck, Shoulder & Torso Twists' },
+        durationOrReps: { fa: '۱ دقیقه', en: '1 min' },
+        detail: { fa: 'چند چرخش آرام شانه به عقب و چرخش نرم کمر به چپ و راست برای باز شدن ستون فقرات.', en: 'Relaxed backward shoulder rolls and gentle torso rotations to loosen your spine.' },
       },
       {
         id: 'd2-w2',
         phase: 'mobility',
-        title: { fa: 'موبیلیتی کتف و ستون فقرات (Cat-Cow + آویزان فعال کتف)', en: 'Scapular & Spine Mobility (Cat-Cow + Scapular Pull-Ups)' },
-        durationOrReps: { fa: '۸ تا ۱۰ تکرار', en: '8–10 reps' },
-        detail: { fa: '۸ تکرار گربه-گاو برای کمر و ۸ تکرار بالا و پایین بردن کتف روی میله بارفیکس با آرنج صاف.', en: 'Cat-Cow spinal mobility plus 8 straight-arm scapular depressions on the pull-up bar.' },
+        title: { fa: 'کشش بالاسر و جمع‌کردن کتف‌ها (شبیه لت بدون وزنه)', en: 'Overhead Reach & Scapular Pull-Downs' },
+        durationOrReps: { fa: '۱۲ تکرار', en: '12 reps' },
+        detail: { fa: 'دست‌ها را بالای سر ببرید و سپس آرنج‌ها را به پهلو پایین بکشید تا کتف‌ها بیدار شوند.', en: 'Reach arms overhead, then pull elbows down to your sides while squeezing shoulder blades.' },
       },
       {
         id: 'd2-w3',
+        phase: 'activation',
+        title: { fa: 'نرمش آرنج و مچ قبل از کشش‌ها', en: 'Elbow & Wrist Warm-Up Circles' },
+        durationOrReps: { fa: '۳۰ ثانیه', en: '30 sec' },
+        detail: { fa: 'خم و راست کردن نرم آرنج‌ها و چرخش مچ برای محافظت از تاندون‌ها در بارفیکس و پشت بازو.', en: 'Smooth elbow bends and wrist rotations to prep joints for rows and triceps.' },
+      },
+      {
+        id: 'd2-w4',
         phase: 'specific',
-        title: { fa: 'ست‌های گرم‌کردن اختصاصی کشش و آرنج', en: 'Specific Pulling & Elbow Prep Sets' },
-        durationOrReps: { fa: 'لت سبک ۴۰٪ × ۱۰ + پشت بازو سبک × ۱۰', en: 'Light Lat Pulldown 40% × 10 + Light Triceps × 10' },
-        detail: { fa: 'پیش از بارفیکس و همچنین پیش از اولین حرکت پشت بازو، یک ست سبک بدون خستگی انجام دهید (جدا از ست‌های کاری).', en: 'Do 1 light feeler set before heavy pulling and before your first triceps lift (separate from working sets).' },
+        title: { fa: 'ست سبک بارفیکس کمکی / لت (جدا از ست کاری)', en: 'Light Assisted Pull-Up / Lat Prep Set' },
+        durationOrReps: { fa: '۱ ست سبک × ۸ تا ۱۰ تکرار', en: '1 light set × 8–10 reps' },
+        detail: { fa: 'یک ست سبک با وزنه کمکی بیشتر در بارفیکس (یا لت سبک) و همچنین ۱ ست سبک پشت بازو سیم‌کش قبل از شروع بخش پشت بازو.', en: 'Do 1 easy set with extra counterweight on Assisted Pull-Up, plus 1 light cable pushdown set before triceps.' },
       },
     ],
   },
@@ -115,30 +153,37 @@ export const WORKOUT_DAYS: WorkoutDayPlan[] = [
     focusMuscles: ['quads', 'hamstrings', 'glutes', 'calves', 'front_delts', 'side_delts', 'rear_delts', 'traps', 'abs'],
     exercises: DAY3_EXERCISES,
     dayCoachNote: {
-      fa: 'بعد از حرکات پا و قبل از «پرس سرشونه دمبل»، ۲ دقیقه برای گرم‌کردن اختصاصی شانه‌ها وقت بگذارید. بین روز ۱ (پرس سینه زیاد) و روز ۳ حداقل ۴۸ ساعت ریکاوری داشته باشید.',
-      en: 'Take 2 minutes to warm up shoulders before switching from legs to Dumbbell Shoulder Press. Space Day 3 at least 48 hours away from Day 1 heavy pressing.',
+      fa: 'بعد از حرکات پا و قبل از پرس سرشانه دمبل، ۱ دقیقه شانه را نرمش دهید. بین روز ۱ و روز ۳ حداقل ۴۸ ساعت ریکاوری بگذارید.',
+      en: 'Do 1 minute of quick shoulder circles before switching from legs to Shoulder Press. Space Day 3 at least 48h away from Day 1.',
     },
     warmupRoutine: [
       {
         id: 'd3-w1',
-        phase: 'general',
-        title: { fa: 'گرم‌کردن عمومی پایین‌تنه (دوچرخه ثابت یا پیاده‌روی)', en: 'General Lower-Body Warm-Up (Stationary Bike / Walk)' },
-        durationOrReps: { fa: '۵ دقیقه', en: '5 min' },
-        detail: { fa: 'گرم کردن زانوها، لگن و مچ پا قبل از بارگذاری پاها.', en: 'Lubricate knees, hips, and ankles before leg exercises.' },
+        phase: 'mobility',
+        title: { fa: 'چرخش مچ پا، زانو و لگن (پاها از پیاده‌روی گرم‌اند)', en: 'Ankle, Knee & Hip Circles (Legs Already Warm From Walk)' },
+        durationOrReps: { fa: '۱ دقیقه', en: '1 min' },
+        detail: { fa: 'چون تا باشگاه پیاده آمده‌اید، فقط چند چرخش آرام مچ پا، زانو و کمر کافی است.', en: 'Since your walk already warmed your legs, gentle ankle, knee, and hip circles are plenty.' },
       },
       {
         id: 'd3-w2',
         phase: 'mobility',
-        title: { fa: 'موبیلیتی لگن، مچ پا و زانو (تاب پا + اسکوات آرام)', en: 'Hip, Ankle & Knee Mobility (Leg Swings + Slow Squats)' },
-        durationOrReps: { fa: '۱۰ تکرار هر پا + ۶ اسکوات آرام', en: '10 swings/leg + 6 slow squats' },
-        detail: { fa: 'تاب ملایم پا به جلو/عقب و پهلو، خم‌شدن نرم مچ پا و ۶ اسکوات بسیار آرام با مکث.', en: 'Front/side leg swings, ankle rocks, and 6 slow bodyweight squats.' },
+        title: { fa: 'تاب ملایم پا (جلو/عقب و پهلو) + اسکوات نیمه نرم', en: 'Easy Leg Swings + Slow Bodyweight Half-Squats' },
+        durationOrReps: { fa: '۸ تکرار هر پا + ۶ اسکوات آرام', en: '8/leg + 6 slow squats' },
+        detail: { fa: 'با تکیه دست به دستگاه، پا را آرام تاب دهید و ۶ اسکوات آهسته و سبک بزنید.', en: 'Hold a rack for balance, swing each leg smoothly, then perform 6 easy squats.' },
       },
       {
         id: 'd3-w3',
         phase: 'specific',
-        title: { fa: 'گرم‌کردن اختصاصی دو مرحله‌ای (پا + قبل از پرس سرشانه)', en: 'Two-Stage Specific Prep (Legs, then Shoulders)' },
-        durationOrReps: { fa: 'جلو پا ۴۰٪ × ۱۲ · پرس شانه ۵۰٪ × ۸', en: 'Leg Ext 40% × 12 · Shoulder Press 50% × 8' },
-        detail: { fa: 'پیش از جلو پا و پیش از شروع بخش سرشانه (حرکت پنجم) حتماً ست گرم‌کردن جداگانه بزنید.', en: 'Use light non-working prep sets before starting legs and again before starting shoulders at exercise 5.' },
+        title: { fa: 'ست سبک جلو پا دستگاه (جدا از ست کاری)', en: 'Light Leg Extension Prep Set' },
+        durationOrReps: { fa: '۱ ست ۴۰٪ وزنه × ۱۲ تکرار', en: '1 set @ 40% × 12 reps' },
+        detail: { fa: 'برای گرم شدن تاندون کشکک زانو قبل از شروع ست‌های کاری پا.', en: 'Warms up the patellar tendon before loading working leg sets.' },
+      },
+      {
+        id: 'd3-w4',
+        phase: 'activation',
+        title: { fa: 'گرم‌کردن سریع شانه (در میانه تمرین، قبل از پرس سرشانه)', en: 'Mid-Session Shoulder Prep (Before Exercise 5)' },
+        durationOrReps: { fa: '۱۰ چرخش شانه + ۱ ست دمبل خیلی سبک × ۸', en: '10 arm circles + 1 light DB set × 8' },
+        detail: { fa: 'بعد از اتمام ساق پا و قبل از پرس سرشانه دمبل، ۱ دقیقه شانه را آماده کنید.', en: 'Right after seated calf raises and before Shoulder Press, take 1 minute to warm shoulders.' },
       },
     ],
   },
@@ -207,17 +252,17 @@ export const COACH_PROGRAM_ASSESSMENT: ProgramCritiqueItem[] = [
   {
     id: 'critique-day1-biceps-overlap',
     severity: 'info',
-    dayScope: { fa: 'روز ۱ — همپوشانی جلو بازو', en: 'Day 1 — Biceps Overlap' },
+    dayScope: { fa: 'روز ۱ — حجم جلو بازو و مچ', en: 'Day 1 — Biceps & Forearm Volume' },
     title: {
-      fa: 'دو حرکت دستگاهی مشابه برای جلو بازو پشت سر هم',
-      en: 'Back-to-Back Machine Biceps Curls (9 Total Biceps Sets)',
+      fa: '۹ ست مستقیم جلو بازو + ۳ ست مچ در انتهای تمرین سنگین سینه',
+      en: '9 Direct Biceps Sets + 3 Wrist Curl Sets After Heavy Chest',
     },
     observation: {
-      fa: 'اجرای «جلو بازو ماشین» و بلافاصله «جلو بازو لای دستگاه» و سپس «جلو بازو دمبل تناوبی» (۹ ست مستقیم + ۳ ست مچ) فشار زیادی به تاندون آرنج و ساعد می‌آورد، به ویژه برای افراد مبتدی یا متوسط.',
-      en: 'Stacking Machine Biceps Curl, Preacher/Machine Curl, and Alternating Dumbbell Curl (9 direct biceps sets + 3 wrist curl sets) can tax the distal biceps tendon and elbow flexors.',
+      fa: 'اجرای «جلو بازو سیم‌کش»، «جلو بازو لاری» و «جلو بازو دمبل تناوبی» (۹ ست مستقیم + ۳ ست مچ) حجم بالایی به تاندون آرنج و ساعد وارد می‌کند.',
+      en: 'Stacking Standing Cable Curl, Preacher Curl, and Alternating Dumbbell Curl (9 direct biceps sets + 3 wrist curl sets) heavily taxes the elbow flexors and tendons.',
     },
     practicalSuggestion: {
-      fa: 'وزنه‌ها را کنترل‌شده انتخاب کنید، در «جلو بازو لای دستگاه» در پایین ضربه نزنید، و در صورت ناراحتی ساعد/آرنج، یکی از دو دستگاه را با تمرکز بر زاویه متفاوت (مثل دمبل چکشی) اجرا کنید.',
+      fa: 'وزنه‌ها را کنترل‌شده انتخاب کنید، در «جلو بازو لاری» در پایین ضربه نزنید، و در صورت ناراحتی ساعد/آرنج، وزنه را کمی سبک‌تر و با کنترل بیشتر اجرا کنید.',
       en: 'Keep loads strictly controlled—never bounce out of the bottom of Preacher curls—and watch for elbow tendon soreness.',
     },
   },

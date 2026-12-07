@@ -828,6 +828,15 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
             </div>
           )}
 
+          {/* Assisted Counterweight Hint */}
+          {currentExercise.weightMode === 'assisted_counterweight' && (
+            <div className="rounded-xl border border-sky-500/25 bg-sky-500/10 px-3 py-2 text-[11px] leading-relaxed text-sky-200">
+              {lang === 'fa'
+                ? 'وزنه کمکی دستگاه را ثبت کنید (عدد کمتر = قوی‌تر شدن شما).'
+                : 'Log counterweight pin kg (lower number = stronger!).'}
+            </div>
+          )}
+
           {/* Prescribed Working Sets */}
           <div className="space-y-2.5">
             <div className="grid grid-cols-12 gap-2 px-2 text-[11px] font-medium text-zinc-500">
@@ -835,7 +844,11 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
               <span className="col-span-3 text-center">
                 {currentExercise.weightMode === 'bodyweight_only'
                   ? t(UI_TEXT.common.bodyweight, lang)
-                  : `${t(UI_TEXT.live.weight, lang)} (kg)`}
+                  : currentExercise.weightMode === 'assisted_counterweight'
+                    ? lang === 'fa'
+                      ? 'کمکی (kg)'
+                      : 'Assist (kg)'
+                    : `${t(UI_TEXT.live.weight, lang)} (kg)`}
               </span>
               <span className="col-span-2 text-center">{t(UI_TEXT.live.reps, lang)}</span>
               <span className="col-span-2 text-center">{t(UI_TEXT.live.rir, lang)}</span>
