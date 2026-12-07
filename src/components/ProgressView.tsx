@@ -1,3 +1,4 @@
+// Performance trends, session comparisons, and body measurement tracking.
 import React, { useMemo, useState } from 'react';
 import { BarChart3, ChevronDown, ChevronUp, GitCompare, Plus, Scale, TrendingUp } from 'lucide-react';
 import { BodyMeasurement, Language, WorkoutSession } from '../types/workout';

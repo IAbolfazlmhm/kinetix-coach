@@ -1,3 +1,4 @@
+// Searchable and filterable exercise library for all 30 program movements.
 import React, { useMemo, useState } from 'react';
 import { Bookmark, ChevronLeft, ChevronRight, Search, Wrench } from 'lucide-react';
 import {

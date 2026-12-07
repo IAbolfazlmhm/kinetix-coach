@@ -1,3 +1,4 @@
+// Interactive front and back muscle activation SVG map.
 import React from 'react';
 import { Language, MuscleId } from '../types/workout';
 import { MUSCLE_LABELS } from '../data/workoutPlan';

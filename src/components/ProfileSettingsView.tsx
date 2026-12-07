@@ -1,3 +1,4 @@
+// User profile, language toggle, rest timer defaults, and local data backup/reset.
 import React, { useState } from 'react';
 import {
   CheckCircle2,
