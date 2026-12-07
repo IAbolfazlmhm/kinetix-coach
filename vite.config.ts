@@ -5,13 +5,69 @@ import path from 'path';
 import {fileURLToPath} from 'url';
 import {defineConfig} from 'vite';
 
-const rootDir = path.dirname(fileURLToPath(import.meta.url));
+const configDir = path.dirname(fileURLToPath(import.meta.url));
+
+function findMainEntry(cwd: string): string | null {
+  const directCandidates = [
+    path.resolve(cwd, 'src/main.tsx'),
+    path.resolve(configDir, 'src/main.tsx'),
+    path.resolve(cwd, 'main.tsx'),
+    path.resolve(configDir, 'main.tsx'),
+  ];
+  for (const candidate of directCandidates) {
+    if (fs.existsSync(candidate)) {
+      return candidate;
+    }
+  }
+
+  // Case-insensitive fallback (handles Linux/Vercel case mismatches like Src/Main.tsx)
+  for (const baseDir of [cwd, configDir]) {
+    if (!fs.existsSync(baseDir)) continue;
+    for (const entry of fs.readdirSync(baseDir)) {
+      const full = path.join(baseDir, entry);
+      if (entry.toLowerCase() === 'main.tsx' && fs.statSync(full).isFile()) {
+        return full;
+      }
+      if (entry.toLowerCase() === 'src' && fs.statSync(full).isDirectory()) {
+        for (const inner of fs.readdirSync(full)) {
+          const innerFull = path.join(full, inner);
+          if (inner.toLowerCase() === 'main.tsx' && fs.statSync(innerFull).isFile()) {
+            return innerFull;
+          }
+        }
+      }
+    }
+  }
+
+  return null;
+}
 
 export default defineConfig(() => {
   return {
-    root: rootDir,
     base: '/',
     plugins: [
+      {
+        name: 'resolve-main-entry',
+        enforce: 'pre',
+        resolveId(source) {
+          if (
+            source === '/src/main.tsx' ||
+            source === './src/main.tsx' ||
+            source === 'src/main.tsx'
+          ) {
+            const cwd = process.cwd();
+            const found = findMainEntry(cwd);
+            if (found) {
+              return found;
+            }
+            const rootEntries = fs.existsSync(cwd) ? fs.readdirSync(cwd).join(', ') : '(empty)';
+            throw new Error(
+              `[resolve-main-entry] Could not find src/main.tsx in "${cwd}". Root contents: [${rootEntries}]`
+            );
+          }
+          return null;
+        },
+      },
       react(),
       tailwindcss(),
       // Copies src/assets into dist/ so root-relative URLs like
@@ -24,8 +80,8 @@ export default defineConfig(() => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(rootDir, 'dist');
-          const srcAssets = path.resolve(rootDir, 'src/assets');
+          const distDir = path.resolve(configDir, 'dist');
+          const srcAssets = path.resolve(configDir, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
@@ -35,7 +91,7 @@ export default defineConfig(() => {
     ],
     resolve: {
       alias: {
-        '@': rootDir,
+        '@': configDir,
       },
     },
     server: {
