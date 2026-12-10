@@ -1,6 +1,7 @@
 // Performance trends, session comparisons, and body measurement tracking.
 import React, { useMemo, useState } from 'react';
-import { BarChart3, ChevronDown, ChevronUp, GitCompare, Plus, Scale, TrendingUp } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
+import { BarChart3, ChevronDown, ChevronUp, GitCompare, Pencil, Plus, Scale, Trash2, TrendingUp } from 'lucide-react';
 import { BodyMeasurement, EffortTrackingMode, Language, WorkoutSession } from '../types/workout';
 import { ALL_EXERCISES, EXERCISES_BY_ID, WORKOUT_DAYS_BY_ID } from '../data/workoutPlan';
 import { UI_TEXT, t } from '../data/i18n';
@@ -10,6 +11,7 @@ import {
   getCompletedWorkingSets,
   getLocalDateISO,
 } from '../utils/coachingEngine';
+import { SessionEditModal } from './SessionEditModal';
 
 interface ProgressViewProps {
   lang: Language;
@@ -17,6 +19,8 @@ interface ProgressViewProps {
   sessions: WorkoutSession[];
   bodyMeasurements: BodyMeasurement[];
   onAddBodyMeasurement: (entry: BodyMeasurement) => void;
+  onUpdateSession: (updated: WorkoutSession) => void;
+  onDeleteSession: (sessionId: string) => void;
 }
 
 interface DataPoint {
@@ -143,11 +147,15 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
   sessions,
   bodyMeasurements,
   onAddBodyMeasurement,
+  onUpdateSession,
+  onDeleteSession,
 }) => {
   const [selectedExerciseId, setSelectedExerciseId] = useState<string>('barbell_bench_press');
   const [compareA, setCompareA] = useState<string>('');
   const [compareB, setCompareB] = useState<string>('');
   const [expandedSessionId, setExpandedSessionId] = useState<string | null>(null);
+  const [editingSession, setEditingSession] = useState<WorkoutSession | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
   // Body measurement form
   const [showBodyForm, setShowBodyForm] = useState(false);
@@ -513,35 +521,110 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                 0
               );
 
+              const isPendingDelete = pendingDeleteId === sess.id;
+
               return (
                 <div
                   key={sess.id}
                   className="overflow-hidden rounded-xl border border-white/8 bg-[#0D1016]"
                 >
-                  <button
-                    type="button"
-                    onClick={() => setExpandedSessionId(isOpen ? null : sess.id)}
-                    aria-expanded={isOpen}
-                    className="flex min-h-[54px] w-full items-center justify-between gap-3 px-4 py-3 text-start transition hover:bg-white/[0.02]"
-                  >
-                    <div>
-                      <div className="text-sm font-bold text-white">
-                        {WORKOUT_DAYS_BY_ID[sess.dayId].title[lang]}
+                  <div className="flex items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
+                    <button
+                      type="button"
+                      onClick={() => setExpandedSessionId(isOpen ? null : sess.id)}
+                      aria-expanded={isOpen}
+                      className="flex min-h-[44px] min-w-0 flex-1 items-center justify-between gap-2 text-start transition hover:opacity-90"
+                    >
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-bold text-white">
+                          {WORKOUT_DAYS_BY_ID[sess.dayId].title[lang]}
+                        </div>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-zinc-400">
+                          <span className="font-num" dir="ltr">{sess.dateISO}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>
+                            <span className="font-num">{setsDone}</span> {t(UI_TEXT.common.sets, lang)}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-num" dir="ltr">{vol} kg</span>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-num" dir="ltr">{sess.durationMinutes}m</span>
+                        </div>
                       </div>
-                      <div className="font-num mt-0.5 text-xs text-zinc-400">
-                        {sess.dateISO} · {setsDone} {t(UI_TEXT.common.sets, lang)} · {vol} kg ·{' '}
-                        {sess.durationMinutes}m
-                      </div>
+                      {isOpen ? (
+                        <ChevronUp className="h-4 w-4 shrink-0 text-zinc-400" />
+                      ) : (
+                        <ChevronDown className="h-4 w-4 shrink-0 text-zinc-400" />
+                      )}
+                    </button>
+
+                    {/* Quick Edit & Delete Actions */}
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {!isPendingDelete ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPendingDeleteId(null);
+                              setEditingSession(sess);
+                            }}
+                            aria-label={
+                              lang === 'fa'
+                                ? `ویرایش جلسه ${sess.dateISO}`
+                                : `Edit session ${sess.dateISO}`
+                            }
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-[#141720] text-zinc-300 transition hover:border-[#C8F135]/50 hover:text-[#C8F135]"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPendingDeleteId(sess.id)}
+                            aria-label={
+                              lang === 'fa'
+                                ? `حذف جلسه ${sess.dateISO}`
+                                : `Delete session ${sess.dateISO}`
+                            }
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-[#141720] text-zinc-400 transition hover:border-red-500/40 hover:text-red-400"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </>
+                      ) : (
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onDeleteSession(sess.id);
+                              setPendingDeleteId(null);
+                              if (compareA === sess.id) setCompareA('');
+                              if (compareB === sess.id) setCompareB('');
+                              if (expandedSessionId === sess.id) setExpandedSessionId(null);
+                            }}
+                            className="min-h-[36px] rounded-lg bg-red-500 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-red-600"
+                          >
+                            {lang === 'fa' ? 'حذف' : 'Delete'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPendingDeleteId(null)}
+                            className="min-h-[36px] rounded-lg border border-white/10 bg-[#141720] px-2 py-1 text-[11px] text-zinc-300"
+                          >
+                            {lang === 'fa' ? 'لغو' : 'Cancel'}
+                          </button>
+                        </div>
+                      )}
                     </div>
-                    {isOpen ? (
-                      <ChevronUp className="h-4 w-4 text-zinc-400" />
-                    ) : (
-                      <ChevronDown className="h-4 w-4 text-zinc-400" />
-                    )}
-                  </button>
+                  </div>
 
                   {isOpen && (
-                    <div className="space-y-2 border-t border-white/6 px-4 py-3 text-xs">
+                    <div className="space-y-2.5 border-t border-white/6 px-4 py-3 text-xs">
+                      {sess.sessionNotes && (
+                        <div className="rounded-lg border border-white/6 bg-[#13161E] px-3 py-2 text-[11px] text-zinc-300">
+                          {sess.sessionNotes}
+                        </div>
+                      )}
+
                       {sess.exercises.map((exLog) => {
                         const working = getCompletedWorkingSets(exLog);
                         if (working.length === 0) return null;
@@ -549,24 +632,40 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                         return (
                           <div
                             key={exLog.exerciseId}
-                            className="flex flex-wrap items-center justify-between gap-2 border-b border-white/5 pb-2 last:border-b-0 last:pb-0"
+                            className="space-y-0.5 border-b border-white/5 pb-2 last:border-b-0 last:pb-0"
                           >
-                            <span className="font-semibold text-zinc-200">
-                              {ex ? (lang === 'fa' ? ex.nameFa : ex.nameEn) : exLog.exerciseId}
-                            </span>
-                            <span className="font-num text-zinc-400">
-                              {working
-                                .map((s) => {
-                                  const eff = formatEffortLabel(s.rir, effortTrackingMode, lang);
-                                  return `${s.weightKg > 0 ? `${s.weightKg}kg×` : ''}${s.reps}${
-                                    eff ? ` (${eff})` : ''
-                                  }`;
-                                })
-                                .join(' · ')}
-                            </span>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="font-semibold text-zinc-200">
+                                {ex ? (lang === 'fa' ? ex.nameFa : ex.nameEn) : exLog.exerciseId}
+                              </span>
+                              <span className="font-num text-zinc-400">
+                                {working
+                                  .map((s) => {
+                                    const eff = formatEffortLabel(s.rir, effortTrackingMode, lang);
+                                    return `${s.weightKg > 0 ? `${s.weightKg}kg×` : ''}${s.reps}${
+                                      eff ? ` (${eff})` : ''
+                                    }`;
+                                  })
+                                  .join(' · ')}
+                              </span>
+                            </div>
+                            {exLog.exerciseNotes && (
+                              <p className="text-[11px] text-zinc-500">{exLog.exerciseNotes}</p>
+                            )}
                           </div>
                         );
                       })}
+
+                      <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-white/6">
+                        <button
+                          type="button"
+                          onClick={() => setEditingSession(sess)}
+                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-white/12 bg-[#141720] px-3 py-1.5 text-xs font-semibold text-zinc-200 transition hover:border-[#C8F135]/50 hover:text-[#C8F135]"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                          <span>{lang === 'fa' ? 'ویرایش جزئیات این روز' : 'Edit Session Details'}</span>
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -575,6 +674,28 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
           </div>
         )}
       </section>
+
+      <AnimatePresence>
+        {editingSession && (
+          <SessionEditModal
+            session={editingSession}
+            lang={lang}
+            effortTrackingMode={effortTrackingMode}
+            onSave={(updated) => {
+              onUpdateSession(updated);
+              setEditingSession(null);
+            }}
+            onDelete={(sessionId) => {
+              onDeleteSession(sessionId);
+              setEditingSession(null);
+              if (compareA === sessionId) setCompareA('');
+              if (compareB === sessionId) setCompareB('');
+              if (expandedSessionId === sessionId) setExpandedSessionId(null);
+            }}
+            onClose={() => setEditingSession(null)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 };

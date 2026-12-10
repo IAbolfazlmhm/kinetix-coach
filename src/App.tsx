@@ -31,6 +31,7 @@ import {
 import { EXERCISES_BY_ID, WORKOUT_DAYS_BY_ID } from './data/workoutPlan';
 import { UI_TEXT, t } from './data/i18n';
 import { estimateDayDurationMinutes, evaluateProgression } from './utils/coachingEngine';
+import { deleteWorkoutSession, updateWorkoutSession } from './utils/sessionHistory';
 import { clearAppState, INITIAL_APP_STATE, loadAppState, saveAppState } from './utils/storage';
 import { DashboardView } from './components/DashboardView';
 import { WorkoutPlanView } from './components/WorkoutPlanView';
@@ -171,6 +172,20 @@ export default function App() {
     setState((prev) => ({
       ...prev,
       sessions: [...prev.sessions, quickSession],
+    }));
+  };
+
+  const handleUpdateSession = (updated: WorkoutSession) => {
+    setState((prev) => ({
+      ...prev,
+      sessions: updateWorkoutSession(prev.sessions, updated),
+    }));
+  };
+
+  const handleDeleteSession = (sessionId: string) => {
+    setState((prev) => ({
+      ...prev,
+      sessions: deleteWorkoutSession(prev.sessions, sessionId),
     }));
   };
 
@@ -480,6 +495,8 @@ export default function App() {
                   sessions={state.sessions}
                   bodyMeasurements={state.bodyMeasurements}
                   onAddBodyMeasurement={handleAddBodyMeasurement}
+                  onUpdateSession={handleUpdateSession}
+                  onDeleteSession={handleDeleteSession}
                 />
               ) : (
                 <ProfileSettingsView
