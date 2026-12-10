@@ -39,6 +39,7 @@ export type EquipmentCategory =
 export type ExerciseType = 'compound' | 'isolation';
 export type DifficultyLevel = 'beginner' | 'intermediate' | 'advanced';
 export type RestCategory = 'heavy_compound' | 'moderate_compound' | 'isolation' | 'abs';
+export type EffortTrackingMode = 'off' | 'simple' | 'rir';
 
 /**
  * Clarifies how weight is interpreted and counted in volume math:
@@ -182,6 +183,8 @@ export interface WorkoutSession {
 export interface ActiveWorkoutDraft {
   dayId: DayId;
   startedAt: string;
+  pausedAt?: string | null;
+  accumulatedPausedMs?: number;
   currentExerciseIndex: number;
   exercises: ExerciseLog[];
   warmupCheckedIds: string[];
@@ -245,6 +248,7 @@ export interface CoachingInsight {
 
 export interface AppState {
   language: Language;
+  effortTrackingMode: EffortTrackingMode;
   profile: UserProfile;
   restSettings: RestSettings;
   sessions: WorkoutSession[];

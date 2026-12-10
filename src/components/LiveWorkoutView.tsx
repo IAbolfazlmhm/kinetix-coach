@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   BookOpen,
   Calculator,
@@ -8,17 +9,20 @@ import {
   ChevronRight,
   Clock,
   Flame,
+  Minus,
   Pause,
   Play,
   Plus,
   RotateCcw,
   SkipForward,
+  SlidersHorizontal,
   Trophy,
   X,
 } from 'lucide-react';
 import {
   ActiveWorkoutDraft,
   CalibrationRecord,
+  EffortTrackingMode,
   Exercise,
   ExerciseLog,
   Language,
@@ -32,9 +36,12 @@ import { EXERCISES_BY_ID, WORKOUT_DAYS_BY_ID } from '../data/workoutPlan';
 import { UI_TEXT, t } from '../data/i18n';
 import {
   calculateSessionMetrics,
+  computeActiveElapsedSeconds,
   evaluateProgression,
+  formatStopwatch,
   formatWeightDisplay,
   getCompletedWorkingSets,
+  getLocalDateISO,
 } from '../utils/coachingEngine';
 import { ExerciseMotionDemo } from './ExerciseMotionDemo';
 import { WeightCalibrationModal } from './WeightCalibrationModal';
@@ -42,11 +49,13 @@ import { WeightCalibrationModal } from './WeightCalibrationModal';
 interface LiveWorkoutViewProps {
   draft: ActiveWorkoutDraft;
   lang: Language;
+  effortTrackingMode: EffortTrackingMode;
   profile: UserProfile;
   restSettings: RestSettings;
   sessions: WorkoutSession[];
   calibrations: Record<string, CalibrationRecord>;
   selectedVariations: Record<string, string>;
+  onChangeEffortMode: (mode: EffortTrackingMode) => void;
   onUpdateDraft: (next: ActiveWorkoutDraft) => void;
   onFinishWorkout: (session: WorkoutSession) => void;
   onDiscardWorkout: () => void;
@@ -56,7 +65,9 @@ interface LiveWorkoutViewProps {
 
 function playGentleBeep() {
   try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
     const osc = ctx.createOscillator();
@@ -81,14 +92,49 @@ function formatClock(totalSeconds: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
+function nextSimpleFeelRir(current: number | null): number {
+  // Cycles: null/Easy(4) -> Good(2) -> Hard(0) -> Easy(4)
+  if (current === null) return 2;
+  if (current >= 3) return 2;
+  if (current >= 1) return 0;
+  return 4;
+}
+
+function getSimpleFeelBadge(rir: number | null, lang: Language): { label: string; cls: string } {
+  if (rir === null) {
+    return {
+      label: lang === 'fa' ? 'انتخاب' : 'Tap',
+      cls: 'border-white/10 bg-[#141720] text-zinc-400',
+    };
+  }
+  if (rir >= 3) {
+    return {
+      label: lang === 'fa' ? 'سبک' : 'Easy',
+      cls: 'border-emerald-500/35 bg-emerald-500/12 text-emerald-300',
+    };
+  }
+  if (rir >= 1) {
+    return {
+      label: lang === 'fa' ? 'مناسب' : 'Good',
+      cls: 'border-[#C8F135]/40 bg-[#C8F135]/12 text-[#C8F135]',
+    };
+  }
+  return {
+    label: lang === 'fa' ? 'سخت' : 'Hard',
+    cls: 'border-amber-500/40 bg-amber-500/14 text-amber-300',
+  };
+}
+
 export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
   draft,
   lang,
+  effortTrackingMode,
   profile,
   restSettings,
   sessions,
   calibrations,
   selectedVariations,
+  onChangeEffortMode,
   onUpdateDraft,
   onFinishWorkout,
   onDiscardWorkout,
@@ -97,8 +143,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
 }) => {
   const dayPlan = WORKOUT_DAYS_BY_ID[draft.dayId];
   const exercises = dayPlan.exercises;
-  const currentExercise: Exercise =
-    exercises[draft.currentExerciseIndex] ?? exercises[0];
+  const currentExercise: Exercise = exercises[draft.currentExerciseIndex] ?? exercises[0];
 
   const [showDemo, setShowDemo] = useState(true);
   const [showWarmupChecklist, setShowWarmupChecklist] = useState(false);
@@ -108,50 +153,104 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
     session: WorkoutSession;
     metrics: SessionSummaryMetrics;
   } | null>(null);
+  const [editedDurationMinutes, setEditedDurationMinutes] = useState<number>(1);
 
-  // Rest timer state
+  // Timestamp-based Rest Timer (immune to mobile screen sleep!)
   const defaultRestForExercise = restSettings[currentExercise.restCategory];
   const [restTotal, setRestTotal] = useState<number>(defaultRestForExercise);
   const [restRemaining, setRestRemaining] = useState<number>(0);
   const [restRunning, setRestRunning] = useState<boolean>(false);
   const [restVisible, setRestVisible] = useState<boolean>(false);
-
-  // Elapsed session minutes counter
-  const [elapsedMinutes, setElapsedMinutes] = useState<number>(() =>
-    Math.max(1, Math.round((Date.now() - new Date(draft.startedAt).getTime()) / 60000))
-  );
-
+  const restEndsAtRef = useRef<number | null>(null);
   const timerNotifiedRef = useRef(false);
 
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      setElapsedMinutes(
-        Math.max(1, Math.round((Date.now() - new Date(draft.startedAt).getTime()) / 60000))
-      );
-    }, 30000);
-    return () => window.clearInterval(id);
-  }, [draft.startedAt]);
+  // Live 1-second Pause-Aware Workout Stopwatch
+  const isWorkoutPaused = Boolean(draft.pausedAt);
+  const [elapsedSeconds, setElapsedSeconds] = useState<number>(() =>
+    computeActiveElapsedSeconds(
+      draft.startedAt,
+      draft.accumulatedPausedMs ?? 0,
+      draft.pausedAt
+    )
+  );
 
-  // Countdown tick
+  useEffect(() => {
+    const syncStopwatch = () => {
+      setElapsedSeconds(
+        computeActiveElapsedSeconds(
+          draft.startedAt,
+          draft.accumulatedPausedMs ?? 0,
+          draft.pausedAt
+        )
+      );
+    };
+    syncStopwatch();
+    if (isWorkoutPaused) return;
+    const id = window.setInterval(syncStopwatch, 1000);
+    return () => window.clearInterval(id);
+  }, [draft.startedAt, draft.accumulatedPausedMs, draft.pausedAt, isWorkoutPaused]);
+
+  const handleToggleWorkoutPause = () => {
+    const nowIso = new Date().toISOString();
+    if (draft.pausedAt) {
+      // Resume: add paused interval to accumulatedPausedMs
+      const pauseDelta = Math.max(0, Date.now() - new Date(draft.pausedAt).getTime());
+      onUpdateDraft({
+        ...draft,
+        pausedAt: null,
+        accumulatedPausedMs: (draft.accumulatedPausedMs ?? 0) + pauseDelta,
+      });
+    } else {
+      // Pause stopwatch
+      onUpdateDraft({
+        ...draft,
+        pausedAt: nowIso,
+      });
+    }
+  };
+
+  // Start / Restart Rest Timer using absolute end timestamp
+  const startRestCountdown = (seconds: number) => {
+    const safe = Math.max(5, seconds);
+    timerNotifiedRef.current = false;
+    setRestTotal(safe);
+    setRestRemaining(safe);
+    restEndsAtRef.current = Date.now() + safe * 1000;
+    setRestRunning(true);
+    setRestVisible(true);
+  };
+
+  // Accurate Timestamp-Based Rest Timer Tick (syncs cleanly on wake from screen lock)
   useEffect(() => {
     if (!restRunning) return;
-    const id = window.setInterval(() => {
-      setRestRemaining((prev) => {
-        if (prev <= 1) {
-          setRestRunning(false);
-          if (!timerNotifiedRef.current) {
-            timerNotifiedRef.current = true;
-            if (restSettings.soundEnabled) playGentleBeep();
-            if (restSettings.vibrationEnabled && typeof navigator !== 'undefined' && navigator.vibrate) {
-              navigator.vibrate([160, 80, 160]);
-            }
+    const tickRest = () => {
+      const targetEnd = restEndsAtRef.current;
+      if (targetEnd === null) return;
+      const secsLeft = Math.max(0, Math.ceil((targetEnd - Date.now()) / 1000));
+      setRestRemaining(secsLeft);
+      if (secsLeft <= 0) {
+        setRestRunning(false);
+        restEndsAtRef.current = null;
+        if (!timerNotifiedRef.current) {
+          timerNotifiedRef.current = true;
+          if (restSettings.soundEnabled) playGentleBeep();
+          if (
+            restSettings.vibrationEnabled &&
+            typeof navigator !== 'undefined' &&
+            navigator.vibrate
+          ) {
+            navigator.vibrate([160, 80, 160]);
           }
-          return 0;
         }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(id);
+      }
+    };
+    tickRest();
+    const id = window.setInterval(tickRest, 400);
+    document.addEventListener('visibilitychange', tickRest);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', tickRest);
+    };
   }, [restRunning, restSettings.soundEnabled, restSettings.vibrationEnabled]);
 
   const currentLog: ExerciseLog = useMemo(() => {
@@ -169,7 +268,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
     [currentExercise, sessions, calibrations]
   );
 
-  // Find most recent prior session performance for this exact exercise
+  // Most recent prior session performance for this exact exercise
   const previousPerf = useMemo(() => {
     const prior = [...sessions]
       .filter((s) =>
@@ -226,14 +325,10 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
       ),
     }));
 
-    // Automatically start rest timer when a set is marked completed
+    // Automatically start timestamp-based rest timer when set is marked done
     if (nextCompleted) {
       const restSec = setLog.isWarmup ? 60 : restSettings[currentExercise.restCategory];
-      timerNotifiedRef.current = false;
-      setRestTotal(restSec);
-      setRestRemaining(restSec);
-      setRestRunning(true);
-      setRestVisible(true);
+      startRestCountdown(restSec);
     }
   };
 
@@ -250,7 +345,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
       isWarmup: true,
       weightKg: suggestedWeight,
       reps: Math.min(10, currentExercise.targetReps),
-      rir: 5,
+      rir: null,
       completed: false,
     };
 
@@ -274,15 +369,21 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
   };
 
   const handleCompleteSession = () => {
-    const completedAt = new Date().toISOString();
-    const durationMinutes = Math.max(
-      1,
-      Math.round((new Date(completedAt).getTime() - new Date(draft.startedAt).getTime()) / 60000)
+    const now = new Date();
+    const completedAt = now.toISOString();
+    const activeSec = computeActiveElapsedSeconds(
+      draft.startedAt,
+      draft.accumulatedPausedMs ?? 0,
+      draft.pausedAt,
+      now.getTime()
     );
+    const durationMinutes = Math.max(1, Math.round(activeSec / 60));
+    setEditedDurationMinutes(durationMinutes);
+
     const session: WorkoutSession = {
       id: `sess-${Date.now()}`,
       dayId: draft.dayId,
-      dateISO: completedAt.slice(0, 10),
+      dateISO: getLocalDateISO(now),
       startedAt: draft.startedAt,
       completedAt,
       durationMinutes,
@@ -293,11 +394,37 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
     setFinishedSummary({ session, metrics });
   };
 
-  // POST-WORKOUT SUMMARY SCREEN
+  const cycleEffortMode = () => {
+    const order: EffortTrackingMode[] = ['off', 'simple', 'rir'];
+    const next = order[(order.indexOf(effortTrackingMode) + 1) % order.length];
+    onChangeEffortMode(next);
+  };
+
+  const effortModeChipLabel =
+    effortTrackingMode === 'off'
+      ? lang === 'fa'
+        ? 'ساده'
+        : 'Simple'
+      : effortTrackingMode === 'simple'
+        ? lang === 'fa'
+          ? 'حس سختی'
+          : 'Feel'
+        : 'RIR';
+
+  // POST-WORKOUT SUMMARY SCREEN WITH EDITABLE ACCURATE DURATION
   if (finishedSummary) {
     const { session, metrics } = finishedSummary;
+    const finalSession: WorkoutSession = {
+      ...session,
+      durationMinutes: Math.max(1, editedDurationMinutes),
+    };
+
     return (
-      <div className="mx-auto max-w-2xl space-y-6 pb-10">
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="mx-auto max-w-2xl space-y-6 pb-10"
+      >
         <section className="rounded-2xl border border-[#C8F135]/30 bg-[#13161E] p-6 text-center">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#C8F135]/15 text-[#C8F135]">
             <Trophy className="h-7 w-7" />
@@ -334,23 +461,62 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                 {metrics.totalVolumeKg.toLocaleString()} kg
               </div>
             </div>
-            <div className="rounded-xl border border-white/8 bg-[#0E1016] p-3.5">
-              <div className="text-[11px] text-zinc-400">{t(UI_TEXT.live.duration, lang)}</div>
-              <div className="font-num mt-1 text-xl font-bold text-white">
-                {metrics.durationMinutes} {t(UI_TEXT.common.minutes, lang)}
+
+            {/* Editable Accurate Duration Card */}
+            <div className="col-span-2 rounded-xl border border-[#C8F135]/25 bg-[#0E1016] p-3.5 sm:col-span-2">
+              <div className="flex items-center justify-between text-[11px] text-zinc-400">
+                <span>{t(UI_TEXT.live.duration, lang)}</span>
+                <span className="text-[#C8F135]">
+                  {lang === 'fa' ? 'قابل ویرایش قبل از ذخیره' : 'Adjustable before saving'}
+                </span>
               </div>
-            </div>
-            <div className="rounded-xl border border-white/8 bg-[#0E1016] p-3.5">
-              <div className="text-[11px] text-zinc-400">{t(UI_TEXT.live.vsPrevious, lang)}</div>
-              <div className="font-num mt-1 text-lg font-bold text-emerald-400">
-                {metrics.volumeDeltaPct !== null
-                  ? `${metrics.volumeDeltaPct >= 0 ? '+' : ''}${metrics.volumeDeltaPct}%`
-                  : lang === 'fa'
-                    ? 'اولین ثبت'
-                    : 'Baseline'}
+              <div className="mt-2 flex items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditedDurationMinutes((m) => Math.max(1, m - 5))}
+                  aria-label="-5 minutes"
+                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-[#171C26] text-zinc-200 hover:bg-white/10"
+                >
+                  <Minus className="h-4 w-4" />
+                </button>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    min={1}
+                    max={360}
+                    inputMode="numeric"
+                    aria-label={lang === 'fa' ? 'مدت زمان واقعی تمرین به دقیقه' : 'Actual workout duration in minutes'}
+                    value={editedDurationMinutes}
+                    onChange={(e) =>
+                      setEditedDurationMinutes(Math.max(1, Math.min(360, parseInt(e.target.value, 10) || 1)))
+                    }
+                    className="font-num h-9 w-16 rounded-lg border border-white/15 bg-[#151923] text-center text-base font-bold text-white focus:border-[#C8F135] focus:outline-none"
+                  />
+                  <span className="text-xs font-semibold text-zinc-300">
+                    {t(UI_TEXT.common.minutes, lang)}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditedDurationMinutes((m) => Math.min(360, m + 5))}
+                  aria-label="+5 minutes"
+                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-[#171C26] text-zinc-200 hover:bg-white/10"
+                >
+                  <Plus className="h-4 w-4" />
+                </button>
               </div>
             </div>
           </div>
+
+          {metrics.volumeDeltaPct !== null && (
+            <div className="mt-4 inline-flex items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-2 text-xs font-semibold text-emerald-300">
+              <span>{t(UI_TEXT.live.vsPrevious, lang)}:</span>
+              <span className="font-num font-bold">
+                {metrics.volumeDeltaPct >= 0 ? '+' : ''}
+                {metrics.volumeDeltaPct}%
+              </span>
+            </div>
+          )}
 
           {metrics.personalRecords.length > 0 && (
             <div className="mt-5 rounded-xl border border-amber-500/25 bg-amber-500/8 p-4 text-start">
@@ -376,13 +542,13 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
 
           <button
             type="button"
-            onClick={() => onFinishWorkout(session)}
-            className="mt-6 min-h-[48px] w-full rounded-xl bg-[#C8F135] px-5 py-3 text-sm font-bold text-[#0A0B0E] transition hover:brightness-105"
+            onClick={() => onFinishWorkout(finalSession)}
+            className="mt-6 min-h-[48px] w-full rounded-xl bg-[#C8F135] px-5 py-3 text-sm font-bold text-[#0A0B0E] transition hover:brightness-105 active:scale-[0.99]"
           >
             {t(UI_TEXT.live.backToDashboard, lang)}
           </button>
         </section>
-      </div>
+      </motion.div>
     );
   }
 
@@ -397,19 +563,37 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
   const PrevIcon = lang === 'fa' ? ChevronRight : ChevronLeft;
   const NextIcon = lang === 'fa' ? ChevronLeft : ChevronRight;
   const restPct = restTotal > 0 ? Math.round((restRemaining / restTotal) * 100) : 0;
+  const showEffortColumn = effortTrackingMode !== 'off';
 
   return (
     <div className="space-y-4 pb-10">
-      {/* Live Workout Top Strip */}
+      {/* Live Workout Top Strip with Real MM:SS Stopwatch + Pause/Resume */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#13161E] px-4 py-3">
         <div className="min-w-0">
-          <div className="text-[11px] font-semibold text-[#C8F135]">
-            {t(UI_TEXT.live.workoutInProgress, lang)} ·{' '}
-            <span className="font-num">
-              {elapsedMinutes} {t(UI_TEXT.common.minutes, lang)}
+          <div className="flex items-center gap-2 text-xs font-bold">
+            <span className={isWorkoutPaused ? 'text-amber-300' : 'text-[#C8F135]'}>
+              {isWorkoutPaused
+                ? lang === 'fa'
+                  ? 'متوقف شده'
+                  : 'Paused'
+                : t(UI_TEXT.live.workoutInProgress, lang)}
             </span>
+            <span className="text-zinc-600">·</span>
+            <button
+              type="button"
+              onClick={handleToggleWorkoutPause}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#0D1017] px-2 py-0.5 text-xs font-bold text-white hover:border-[#C8F135]/40"
+              title={isWorkoutPaused ? t(UI_TEXT.live.resume, lang) : t(UI_TEXT.live.pause, lang)}
+            >
+              <span className="font-num tracking-tight">{formatStopwatch(elapsedSeconds)}</span>
+              {isWorkoutPaused ? (
+                <Play className="h-3 w-3 text-[#C8F135] fill-current" />
+              ) : (
+                <Pause className="h-3 w-3 text-zinc-400" />
+              )}
+            </button>
           </div>
-          <h1 className="truncate text-sm font-bold text-white sm:text-base">
+          <h1 className="mt-0.5 truncate text-sm font-bold text-white sm:text-base">
             {dayPlan.title[lang]}
           </h1>
         </div>
@@ -435,7 +619,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
           <button
             type="button"
             onClick={handleCompleteSession}
-            className="min-h-[40px] rounded-xl bg-[#C8F135] px-4 py-1.5 text-xs font-bold text-[#0A0B0E] transition hover:brightness-105 whitespace-nowrap"
+            className="min-h-[40px] rounded-xl bg-[#C8F135] px-4 py-1.5 text-xs font-bold text-[#0A0B0E] transition hover:brightness-105 active:scale-[0.98] whitespace-nowrap"
           >
             {t(UI_TEXT.live.finishWorkout, lang)} ({totalWorkingDoneOverall})
           </button>
@@ -443,51 +627,59 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
       </div>
 
       {/* Collapsible Day Warm-Up Checklist */}
-      {showWarmupChecklist && (
-        <div className="space-y-2.5 rounded-2xl border border-amber-500/25 bg-[#14161D] p-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xs font-bold text-amber-300">
-              {t(UI_TEXT.plan.warmupSectionTitle, lang)}
-            </h2>
-            <button
-              type="button"
-              onClick={() => setShowWarmupChecklist(false)}
-              className="text-zinc-400 hover:text-white"
-              aria-label={t(UI_TEXT.common.close, lang)}
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-          {dayPlan.warmupRoutine.map((item) => {
-            const checked = draft.warmupCheckedIds.includes(item.id);
-            return (
-              <label
-                key={item.id}
-                className="flex cursor-pointer items-start gap-3 rounded-xl bg-[#0D1016] p-3 text-xs"
+      <AnimatePresence>
+        {showWarmupChecklist && (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.18 }}
+            className="space-y-2.5 rounded-2xl border border-amber-500/25 bg-[#14161D] p-4"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-xs font-bold text-amber-300">
+                {t(UI_TEXT.plan.warmupSectionTitle, lang)}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowWarmupChecklist(false)}
+                className="text-zinc-400 hover:text-white"
+                aria-label={t(UI_TEXT.common.close, lang)}
               >
-                <input
-                  type="checkbox"
-                  checked={checked}
-                  onChange={() => {
-                    const next = checked
-                      ? draft.warmupCheckedIds.filter((id) => id !== item.id)
-                      : [...draft.warmupCheckedIds, item.id];
-                    onUpdateDraft({ ...draft, warmupCheckedIds: next });
-                  }}
-                  className="mt-0.5 h-4 w-4 accent-[#C8F135]"
-                />
-                <div className="flex-1">
-                  <div className="font-semibold text-white">
-                    {item.title[lang]}{' '}
-                    <span className="font-num text-[#C8F135]">({item.durationOrReps[lang]})</span>
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            {dayPlan.warmupRoutine.map((item) => {
+              const checked = draft.warmupCheckedIds.includes(item.id);
+              return (
+                <label
+                  key={item.id}
+                  className="flex cursor-pointer items-start gap-3 rounded-xl bg-[#0D1016] p-3 text-xs"
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => {
+                      const next = checked
+                        ? draft.warmupCheckedIds.filter((id) => id !== item.id)
+                        : [...draft.warmupCheckedIds, item.id];
+                      onUpdateDraft({ ...draft, warmupCheckedIds: next });
+                    }}
+                    className="mt-0.5 h-4 w-4 accent-[#C8F135]"
+                  />
+                  <div className="flex-1">
+                    <div className="font-semibold text-white">
+                      {item.title[lang]}{' '}
+                      <span className="font-num text-[#C8F135]">({item.durationOrReps[lang]})</span>
+                    </div>
+                    <p className="mt-0.5 text-zinc-400">{item.detail[lang]}</p>
                   </div>
-                  <p className="mt-0.5 text-zinc-400">{item.detail[lang]}</p>
-                </div>
-              </label>
-            );
-          })}
-        </div>
-      )}
+                </label>
+              );
+            })}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Horizontal Exercise Progress Switcher */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
@@ -502,7 +694,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
               key={ex.id}
               type="button"
               onClick={() => handleGoExercise(idx)}
-              className={`font-num flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+              className={`font-num flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
                 isCurrent
                   ? 'border-[#C8F135] bg-[#C8F135] text-[#0A0B0E]'
                   : allDone
@@ -519,104 +711,119 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
         })}
       </div>
 
-      {/* Automatic Interactive Rest Timer Card */}
-      {restVisible && (
-        <section
-          aria-live="polite"
-          className="rounded-2xl border border-[#C8F135]/40 bg-[#141A12] p-4"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5">
-              <div className="relative flex h-14 w-14 items-center justify-center">
-                <svg className="h-14 w-14 -rotate-90" viewBox="0 0 48 48">
-                  <circle
-                    cx="24"
-                    cy="24"
-                    r="20"
-                    fill="none"
-                    stroke="#242C1F"
-                    strokeWidth="4"
-                  />
-                  <circle
-                    cx="24"
-                    cy="24"
-                    r="20"
-                    fill="none"
-                    stroke="#C8F135"
-                    strokeWidth="4"
-                    strokeDasharray={125.6}
-                    strokeDashoffset={125.6 * (1 - restPct / 100)}
-                    strokeLinecap="round"
-                  />
-                </svg>
-                <Clock className="absolute h-4 w-4 text-[#C8F135]" />
+      {/* Automatic Timestamp-Based Interactive Rest Timer Card */}
+      <AnimatePresence>
+        {restVisible && (
+          <motion.section
+            initial={{ opacity: 0, y: -10, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -8, scale: 0.98 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            aria-live="polite"
+            className="rounded-2xl border border-[#C8F135]/40 bg-[#141A12] p-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3.5">
+                <div className="relative flex h-14 w-14 items-center justify-center">
+                  <svg className="h-14 w-14 -rotate-90" viewBox="0 0 48 48">
+                    <circle
+                      cx="24"
+                      cy="24"
+                      r="20"
+                      fill="none"
+                      stroke="#242C1F"
+                      strokeWidth="4"
+                    />
+                    <circle
+                      cx="24"
+                      cy="24"
+                      r="20"
+                      fill="none"
+                      stroke="#C8F135"
+                      strokeWidth="4"
+                      strokeDasharray={125.6}
+                      strokeDashoffset={125.6 * (1 - restPct / 100)}
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  <Clock className="absolute h-4 w-4 text-[#C8F135]" />
+                </div>
+
+                <div>
+                  <div className="text-xs font-semibold text-[#C8F135]">
+                    {t(UI_TEXT.live.restTimer, lang)}
+                    {restRemaining === 0 && (
+                      <span className="ms-2 text-emerald-300">
+                        — {lang === 'fa' ? 'زمان استراحت تمام شد!' : 'Rest Complete!'}
+                      </span>
+                    )}
+                  </div>
+                  <div className="font-num text-3xl font-bold text-white">
+                    {formatClock(restRemaining)}
+                  </div>
+                </div>
               </div>
 
-              <div>
-                <div className="text-xs font-semibold text-[#C8F135]">
-                  {t(UI_TEXT.live.restTimer, lang)}
-                  {restRemaining === 0 && (
-                    <span className="ms-2 text-emerald-300">
-                      — {lang === 'fa' ? 'زمان استراحت تمام شد!' : 'Rest Complete!'}
-                    </span>
-                  )}
-                </div>
-                <div className="font-num text-3xl font-bold text-white">
-                  {formatClock(restRemaining)}
-                </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextRem = restRemaining + 15;
+                    setRestRemaining(nextRem);
+                    setRestTotal((tot) => Math.max(tot, nextRem));
+                    if (restRunning) {
+                      restEndsAtRef.current = Date.now() + nextRem * 1000;
+                    }
+                  }}
+                  className="font-num min-h-[40px] rounded-xl border border-white/15 bg-[#0E130D] px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:bg-white/10"
+                >
+                  +15s
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (restRunning) {
+                      setRestRunning(false);
+                      restEndsAtRef.current = null;
+                    } else if (restRemaining > 0) {
+                      restEndsAtRef.current = Date.now() + restRemaining * 1000;
+                      setRestRunning(true);
+                    }
+                  }}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-white/15"
+                >
+                  {restRunning ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                  <span>{restRunning ? t(UI_TEXT.live.pause, lang) : t(UI_TEXT.live.resume, lang)}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => startRestCountdown(restTotal)}
+                  aria-label={t(UI_TEXT.live.reset, lang)}
+                  className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-white/12 text-zinc-300 hover:bg-white/10"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRestRunning(false);
+                    restEndsAtRef.current = null;
+                    setRestVisible(false);
+                  }}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#C8F135] px-3.5 py-1.5 text-xs font-bold text-[#0A0B0E]"
+                >
+                  <SkipForward className="h-3.5 w-3.5" />
+                  <span>{t(UI_TEXT.live.skipRest, lang)}</span>
+                </button>
               </div>
             </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setRestRemaining((r) => r + 15);
-                  setRestTotal((tot) => Math.max(tot, restRemaining + 15));
-                }}
-                className="font-num min-h-[40px] rounded-xl border border-white/15 bg-[#0E130D] px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:bg-white/10"
-              >
-                +15s
-              </button>
-              <button
-                type="button"
-                onClick={() => setRestRunning((r) => !r)}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-white/15"
-              >
-                {restRunning ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-                <span>{restRunning ? t(UI_TEXT.live.pause, lang) : t(UI_TEXT.live.resume, lang)}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  timerNotifiedRef.current = false;
-                  setRestRemaining(restTotal);
-                  setRestRunning(true);
-                }}
-                aria-label={t(UI_TEXT.live.reset, lang)}
-                className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-white/12 text-zinc-300 hover:bg-white/10"
-              >
-                <RotateCcw className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setRestRunning(false);
-                  setRestVisible(false);
-                }}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#C8F135] px-3.5 py-1.5 text-xs font-bold text-[#0A0B0E]"
-              >
-                <SkipForward className="h-3.5 w-3.5" />
-                <span>{t(UI_TEXT.live.skipRest, lang)}</span>
-              </button>
-            </div>
-          </div>
-        </section>
-      )}
+          </motion.section>
+        )}
+      </AnimatePresence>
 
       {/* Main Guided Exercise Workspace */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* Left/Top: Exercise Coach Panel */}
+        {/* Left/Top: Exercise Coach Panel + 3D Viewer */}
         <section className="space-y-4 rounded-2xl border border-white/8 bg-[#13161E] p-4 sm:p-5 lg:col-span-5">
           <div className="flex items-start justify-between gap-2">
             <div>
@@ -639,11 +846,11 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
             >
               {showDemo
                 ? lang === 'fa'
-                  ? 'مخفی کردن نمایش'
-                  : 'Hide Demo'
+                  ? 'مخفی کردن ۳D'
+                  : 'Hide 3D'
                 : lang === 'fa'
-                  ? 'نمایش حرکت'
-                  : 'Show Demo'}
+                  ? 'نمایش ۳D'
+                  : 'Show 3D'}
             </button>
           </div>
 
@@ -667,7 +874,9 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
 
           {previousPerf && (
             <div className="rounded-xl border border-white/6 bg-[#0D1016] px-3.5 py-2.5 text-xs">
-              <span className="text-zinc-400">{t(UI_TEXT.live.previousBest, lang)} ({previousPerf.dateISO}): </span>
+              <span className="text-zinc-400">
+                {t(UI_TEXT.live.previousBest, lang)} ({previousPerf.dateISO}):{' '}
+              </span>
               <span className="font-num font-semibold text-zinc-200">{previousPerf.summary}</span>
             </div>
           )}
@@ -709,7 +918,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
           </div>
         </section>
 
-        {/* Right/Bottom: One-Handed Set Logger */}
+        {/* Right/Bottom: One-Handed Clean Set Logger */}
         <section className="space-y-4 rounded-2xl border border-white/8 bg-[#13161E] p-4 sm:p-5 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -728,37 +937,43 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
               )}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {/* Effort Mode Quick Toggle */}
+              <button
+                type="button"
+                onClick={cycleEffortMode}
+                title={lang === 'fa' ? 'تغییر حالت ثبت سختی ست' : 'Switch set effort tracking mode'}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-white/10 bg-[#181C26] px-2.5 py-1 text-[11px] font-semibold text-zinc-300 hover:border-white/25 hover:text-white"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5 text-zinc-400" />
+                <span>{effortModeChipLabel}</span>
+              </button>
+
               <button
                 type="button"
                 onClick={handleAddWarmupSet}
-                className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-white/12 bg-[#1A1E28] px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:bg-[#242A38]"
+                className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-white/12 bg-[#1A1E28] px-2.5 py-1 text-[11px] font-semibold text-zinc-200 hover:bg-[#242A38]"
               >
                 <Plus className="h-3.5 w-3.5 text-amber-400" />
-                <span>{t(UI_TEXT.live.addWarmupSet, lang)}</span>
+                <span>{lang === 'fa' ? 'ست گرم‌کردن' : 'Warm-Up'}</span>
               </button>
 
               {!restVisible && (
                 <button
                   type="button"
-                  onClick={() => {
-                    const sec = restSettings[currentExercise.restCategory];
-                    timerNotifiedRef.current = false;
-                    setRestTotal(sec);
-                    setRestRemaining(sec);
-                    setRestRunning(true);
-                    setRestVisible(true);
-                  }}
-                  className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-white/12 bg-[#1A1E28] px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:bg-[#242A38]"
+                  onClick={() => startRestCountdown(restSettings[currentExercise.restCategory])}
+                  className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-white/12 bg-[#1A1E28] px-2.5 py-1 text-[11px] font-semibold text-zinc-200 hover:bg-[#242A38]"
                 >
                   <Clock className="h-3.5 w-3.5 text-[#C8F135]" />
-                  <span>{formatClock(restSettings[currentExercise.restCategory])}</span>
+                  <span className="font-num">
+                    {formatClock(restSettings[currentExercise.restCategory])}
+                  </span>
                 </button>
               )}
             </div>
           </div>
 
-          {/* Warm-up Sets (distinctly separated from Working Sets) */}
+          {/* Warm-up Sets */}
           {warmupSets.length > 0 && (
             <div className="space-y-2">
               <div className="text-[11px] font-semibold text-amber-300">
@@ -785,7 +1000,11 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                       disabled={currentExercise.weightMode === 'bodyweight_only'}
                       value={set.weightKg}
                       onChange={(e) =>
-                        handleSetFieldChange(set.id, 'weightKg', Math.max(0, parseFloat(e.target.value) || 0))
+                        handleSetFieldChange(
+                          set.id,
+                          'weightKg',
+                          Math.max(0, parseFloat(e.target.value) || 0)
+                        )
                       }
                       className="font-num min-h-[40px] w-full rounded-lg border border-white/10 bg-[#141720] px-2 text-center text-sm text-white disabled:opacity-40"
                     />
@@ -797,7 +1016,11 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                       aria-label={`Warmup ${set.setNumber} reps`}
                       value={set.reps}
                       onChange={(e) =>
-                        handleSetFieldChange(set.id, 'reps', Math.max(1, parseInt(e.target.value, 10) || 1))
+                        handleSetFieldChange(
+                          set.id,
+                          'reps',
+                          Math.max(1, parseInt(e.target.value, 10) || 1)
+                        )
                       }
                       className="font-num min-h-[40px] w-full rounded-lg border border-white/10 bg-[#141720] px-2 text-center text-sm text-white"
                     />
@@ -837,11 +1060,13 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
             </div>
           )}
 
-          {/* Prescribed Working Sets */}
+          {/* Prescribed Working Sets (Clean 3-Data-Column Layout by Default!) */}
           <div className="space-y-2.5">
             <div className="grid grid-cols-12 gap-2 px-2 text-[11px] font-medium text-zinc-500">
-              <span className="col-span-2">{t(UI_TEXT.common.sets, lang)}</span>
-              <span className="col-span-3 text-center">
+              <span className={showEffortColumn ? 'col-span-2' : 'col-span-2'}>
+                {t(UI_TEXT.common.sets, lang)}
+              </span>
+              <span className={showEffortColumn ? 'col-span-3 text-center' : 'col-span-4 text-center'}>
                 {currentExercise.weightMode === 'bodyweight_only'
                   ? t(UI_TEXT.common.bodyweight, lang)
                   : currentExercise.weightMode === 'assisted_counterweight'
@@ -850,114 +1075,145 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                       : 'Assist (kg)'
                     : `${t(UI_TEXT.live.weight, lang)} (kg)`}
               </span>
-              <span className="col-span-2 text-center">{t(UI_TEXT.live.reps, lang)}</span>
-              <span className="col-span-2 text-center">{t(UI_TEXT.live.rir, lang)}</span>
+              <span className={showEffortColumn ? 'col-span-2 text-center' : 'col-span-3 text-center'}>
+                {t(UI_TEXT.live.reps, lang)}
+              </span>
+              {showEffortColumn && (
+                <span className="col-span-2 text-center">
+                  {effortTrackingMode === 'rir'
+                    ? t(UI_TEXT.live.rir, lang)
+                    : t(UI_TEXT.live.effort, lang)}
+                </span>
+              )}
               <span className="col-span-3 text-center">{t(UI_TEXT.live.done, lang)}</span>
             </div>
 
-            {workingSets.map((set) => (
-              <div
-                key={set.id}
-                className={`grid grid-cols-12 items-center gap-2 rounded-xl border p-2.5 transition ${
-                  set.completed
-                    ? 'border-[#C8F135]/40 bg-[#C8F135]/10'
-                    : 'border-white/8 bg-[#0E1016]'
-                }`}
-              >
-                <div className="col-span-2 flex items-center gap-1.5 ps-1">
-                  <span className="font-num text-sm font-bold text-white">{set.setNumber}</span>
-                </div>
+            {workingSets.map((set) => {
+              const feelBadge = getSimpleFeelBadge(set.rir, lang);
+              return (
+                <motion.div
+                  key={set.id}
+                  layout
+                  transition={{ duration: 0.16 }}
+                  className={`grid grid-cols-12 items-center gap-2 rounded-xl border p-2.5 transition-colors ${
+                    set.completed
+                      ? 'border-[#C8F135]/40 bg-[#C8F135]/10'
+                      : 'border-white/8 bg-[#0E1016]'
+                  }`}
+                >
+                  <div className="col-span-2 flex items-center gap-1.5 ps-1">
+                    <span className="font-num text-sm font-bold text-white">{set.setNumber}</span>
+                  </div>
 
-                <div className="col-span-3">
-                  {currentExercise.weightMode === 'bodyweight_only' ? (
-                    <div className="min-h-[44px] flex items-center justify-center rounded-lg bg-[#141720] text-xs text-zinc-400">
-                      BW
-                    </div>
-                  ) : (
+                  <div className={showEffortColumn ? 'col-span-3' : 'col-span-4'}>
+                    {currentExercise.weightMode === 'bodyweight_only' ? (
+                      <div className="flex min-h-[44px] items-center justify-center rounded-lg bg-[#141720] text-xs text-zinc-400">
+                        BW
+                      </div>
+                    ) : (
+                      <input
+                        type="number"
+                        step="0.5"
+                        min="0"
+                        inputMode="decimal"
+                        aria-label={`Set ${set.setNumber} weight kg`}
+                        value={set.weightKg}
+                        onChange={(e) =>
+                          handleSetFieldChange(
+                            set.id,
+                            'weightKg',
+                            Math.max(0, parseFloat(e.target.value) || 0)
+                          )
+                        }
+                        className="font-num min-h-[44px] w-full rounded-lg border border-white/10 bg-[#141720] px-2 text-center text-sm font-semibold text-white focus:border-[#C8F135] focus:outline-none"
+                      />
+                    )}
+                  </div>
+
+                  <div className={showEffortColumn ? 'col-span-2' : 'col-span-3'}>
                     <input
                       type="number"
-                      step="0.5"
-                      min="0"
-                      inputMode="decimal"
-                      aria-label={`Set ${set.setNumber} weight kg`}
-                      value={set.weightKg}
+                      min="1"
+                      max="50"
+                      inputMode="numeric"
+                      aria-label={`Set ${set.setNumber} reps`}
+                      value={set.reps}
                       onChange={(e) =>
                         handleSetFieldChange(
                           set.id,
-                          'weightKg',
-                          Math.max(0, parseFloat(e.target.value) || 0)
+                          'reps',
+                          Math.max(1, parseInt(e.target.value, 10) || 1)
                         )
                       }
-                      className="font-num min-h-[44px] w-full rounded-lg border border-white/10 bg-[#141720] px-2 text-center text-sm font-semibold text-white focus:border-[#C8F135] focus:outline-none"
+                      className="font-num min-h-[44px] w-full rounded-lg border border-white/10 bg-[#141720] px-1 text-center text-sm font-semibold text-white focus:border-[#C8F135] focus:outline-none"
                     />
+                  </div>
+
+                  {effortTrackingMode === 'simple' && (
+                    <div className="col-span-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleSetFieldChange(set.id, 'rir', nextSimpleFeelRir(set.rir))
+                        }
+                        aria-label={`Set ${set.setNumber} feel`}
+                        className={`min-h-[44px] w-full rounded-lg border px-1 text-[11px] font-bold transition active:scale-95 ${feelBadge.cls}`}
+                      >
+                        {feelBadge.label}
+                      </button>
+                    </div>
                   )}
-                </div>
 
-                <div className="col-span-2">
-                  <input
-                    type="number"
-                    min="1"
-                    max="50"
-                    inputMode="numeric"
-                    aria-label={`Set ${set.setNumber} reps`}
-                    value={set.reps}
-                    onChange={(e) =>
-                      handleSetFieldChange(
-                        set.id,
-                        'reps',
-                        Math.max(1, parseInt(e.target.value, 10) || 1)
-                      )
-                    }
-                    className="font-num min-h-[44px] w-full rounded-lg border border-white/10 bg-[#141720] px-1 text-center text-sm font-semibold text-white focus:border-[#C8F135] focus:outline-none"
-                  />
-                </div>
+                  {effortTrackingMode === 'rir' && (
+                    <div className="col-span-2">
+                      <select
+                        aria-label={`Set ${set.setNumber} RIR`}
+                        value={set.rir === null ? '' : String(set.rir)}
+                        onChange={(e) =>
+                          handleSetFieldChange(
+                            set.id,
+                            'rir',
+                            e.target.value === '' ? null : parseInt(e.target.value, 10)
+                          )
+                        }
+                        className="font-num min-h-[44px] w-full rounded-lg border border-white/10 bg-[#141720] px-1 text-center text-xs font-semibold text-zinc-200 focus:border-[#C8F135] focus:outline-none"
+                      >
+                        <option value="">—</option>
+                        <option value="0">0</option>
+                        <option value="1">1</option>
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                        <option value="4">4</option>
+                        <option value="5">5+</option>
+                      </select>
+                    </div>
+                  )}
 
-                <div className="col-span-2">
-                  <select
-                    aria-label={`Set ${set.setNumber} RIR`}
-                    value={set.rir === null ? '' : String(set.rir)}
-                    onChange={(e) =>
-                      handleSetFieldChange(
-                        set.id,
-                        'rir',
-                        e.target.value === '' ? null : parseInt(e.target.value, 10)
-                      )
-                    }
-                    className="font-num min-h-[44px] w-full rounded-lg border border-white/10 bg-[#141720] px-1 text-center text-xs font-semibold text-zinc-200 focus:border-[#C8F135] focus:outline-none"
-                  >
-                    <option value="">—</option>
-                    <option value="0">0</option>
-                    <option value="1">1</option>
-                    <option value="2">2</option>
-                    <option value="3">3</option>
-                    <option value="4">4</option>
-                    <option value="5">5+</option>
-                  </select>
-                </div>
-
-                <div className="col-span-3">
-                  <button
-                    type="button"
-                    onClick={() => handleToggleSetCompleted(set)}
-                    aria-label={
-                      set.completed
-                        ? `Unmark set ${set.setNumber}`
-                        : `Complete set ${set.setNumber}`
-                    }
-                    className={`flex min-h-[44px] w-full items-center justify-center gap-1 rounded-xl text-xs font-bold transition ${
-                      set.completed
-                        ? 'bg-[#C8F135] text-[#0A0B0E]'
-                        : 'bg-[#202634] text-white hover:bg-[#2B3245]'
-                    }`}
-                  >
-                    <Check className="h-4 w-4" />
-                    <span className="hidden sm:inline">
-                      {set.completed ? t(UI_TEXT.live.completedSet, lang) : t(UI_TEXT.live.done, lang)}
-                    </span>
-                  </button>
-                </div>
-              </div>
-            ))}
+                  <div className="col-span-3">
+                    <motion.button
+                      whileTap={{ scale: 0.94 }}
+                      type="button"
+                      onClick={() => handleToggleSetCompleted(set)}
+                      aria-label={
+                        set.completed
+                          ? `Unmark set ${set.setNumber}`
+                          : `Complete set ${set.setNumber}`
+                      }
+                      className={`flex min-h-[44px] w-full items-center justify-center gap-1 rounded-xl text-xs font-bold transition-colors ${
+                        set.completed
+                          ? 'bg-[#C8F135] text-[#0A0B0E]'
+                          : 'bg-[#202634] text-white hover:bg-[#2B3245]'
+                      }`}
+                    >
+                      <Check className="h-4 w-4" />
+                      <span className="hidden sm:inline">
+                        {set.completed ? t(UI_TEXT.live.completedSet, lang) : t(UI_TEXT.live.done, lang)}
+                      </span>
+                    </motion.button>
+                  </div>
+                </motion.div>
+              );
+            })}
           </div>
 
           {/* Exercise Notes Field */}
@@ -993,7 +1249,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
               <button
                 type="button"
                 onClick={() => handleGoExercise(draft.currentExerciseIndex + 1)}
-                className="inline-flex min-h-[46px] items-center gap-1.5 rounded-xl bg-white px-5 py-2 text-xs font-bold text-[#0A0B0E] transition hover:bg-zinc-200"
+                className="inline-flex min-h-[46px] items-center gap-1.5 rounded-xl bg-white px-5 py-2 text-xs font-bold text-[#0A0B0E] transition hover:bg-zinc-200 active:scale-[0.98]"
               >
                 <span>{t(UI_TEXT.live.nextExercise, lang)}</span>
                 <NextIcon className="h-4 w-4" />
@@ -1002,7 +1258,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
               <button
                 type="button"
                 onClick={handleCompleteSession}
-                className="inline-flex min-h-[46px] items-center gap-1.5 rounded-xl bg-[#C8F135] px-5 py-2 text-xs font-bold text-[#0A0B0E] transition hover:brightness-105"
+                className="inline-flex min-h-[46px] items-center gap-1.5 rounded-xl bg-[#C8F135] px-5 py-2 text-xs font-bold text-[#0A0B0E] transition hover:brightness-105 active:scale-[0.98]"
               >
                 <CheckCircle2 className="h-4 w-4" />
                 <span>{t(UI_TEXT.live.finishWorkout, lang)}</span>
@@ -1019,7 +1275,11 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-sm space-y-4 rounded-2xl border border-white/10 bg-[#13161E] p-5">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="w-full max-w-sm space-y-4 rounded-2xl border border-white/10 bg-[#13161E] p-5"
+          >
             <h3 className="text-base font-bold text-white">
               {lang === 'fa' ? 'لغو جلسه تمرینی فعلی؟' : 'Cancel Current Workout?'}
             </h3>
@@ -1044,7 +1304,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                 {lang === 'fa' ? 'بله، لغو شود' : 'Discard Draft'}
               </button>
             </div>
-          </div>
+          </motion.div>
         </div>
       )}
 
@@ -1056,7 +1316,6 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
           existing={calibrations[currentExercise.id]}
           onSave={(rec) => {
             onSaveCalibration(rec);
-            // Pre-fill uncompleted working sets with the newly calibrated weight!
             updateCurrentExerciseLog((log) => ({
               ...log,
               sets: log.sets.map((s) =>

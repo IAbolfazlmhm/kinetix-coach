@@ -5,11 +5,17 @@ import {
   calculateSessionMetrics,
   calculateSessionVolumeKg,
   calculateWeeklyStats,
+  computeActiveElapsedSeconds,
+  estimateDayDurationMinutes,
   evaluateProgression,
+  formatEffortLabel,
+  formatStopwatch,
   generateSmartInsights,
   getEffectiveVolumeWeight,
+  getLocalDateISO,
 } from './coachingEngine';
-import { Exercise, UserProfile, WorkoutSession } from '../types/workout';
+import { Exercise, RestSettings, UserProfile, WorkoutSession } from '../types/workout';
+import { ALL_EXERCISES } from '../data/workoutPlan';
 
 const mockBenchExercise: Exercise = {
   id: 'barbell_bench_press',
@@ -307,4 +313,87 @@ test('assisted_counterweight progresses by REDUCING counterweight kg and returns
   assert.equal(rec.status, 'increase');
   assert.equal(rec.recommendedWeightKg, 30, 'Should reduce counterweight by 5 kg (35 -> 30)');
 });
+
+test('getLocalDateISO formats local calendar date cleanly without UTC shift', () => {
+  const localLateNight = new Date(2026, 11, 10, 23, 45, 0); // Dec 10, 2026 23:45 local
+  assert.equal(getLocalDateISO(localLateNight), '2026-12-10');
+});
+
+test('estimateDayDurationMinutes scales dynamically with user restSettings and gives realistic gym durations', () => {
+  const defaultRest: RestSettings = {
+    heavy_compound: 150,
+    moderate_compound: 105,
+    isolation: 75,
+    abs: 60,
+    autoStartOnSetComplete: true,
+    soundEnabled: true,
+  };
+  const shorterRest: RestSettings = {
+    ...defaultRest,
+    heavy_compound: 90,
+    moderate_compound: 60,
+    isolation: 45,
+    abs: 30,
+  };
+
+  const day1 = ALL_EXERCISES.filter((e) => e.dayId === 'day1');
+  const day2 = ALL_EXERCISES.filter((e) => e.dayId === 'day2');
+  const day3 = ALL_EXERCISES.filter((e) => e.dayId === 'day3');
+
+  const d1Default = estimateDayDurationMinutes(day1, defaultRest);
+  const d1Shorter = estimateDayDurationMinutes(day1, shorterRest);
+  const d2Default = estimateDayDurationMinutes(day2, defaultRest);
+  const d3Default = estimateDayDurationMinutes(day3, defaultRest);
+
+  assert.ok(d1Default >= 55 && d1Default <= 105, `Day 1 duration should be realistic: ${d1Default}m`);
+  assert.ok(d2Default >= 45 && d2Default <= 95, `Day 2 duration should be realistic: ${d2Default}m`);
+  assert.ok(d3Default >= 50 && d3Default <= 100, `Day 3 duration should be realistic: ${d3Default}m`);
+  assert.ok(d1Shorter < d1Default, 'Shorter rest periods must produce a shorter estimated workout duration');
+});
+
+test('computeActiveElapsedSeconds excludes paused time and formatStopwatch renders MM:SS / H:MM:SS', () => {
+  const start = '2026-12-10T10:00:00.000Z';
+  const now = new Date('2026-12-10T10:45:30.000Z').getTime(); // 45m 30s elapsed wall clock
+  const paused5Min = 5 * 60 * 1000;
+  const activeSec = computeActiveElapsedSeconds(start, paused5Min, null, now);
+  assert.equal(activeSec, 40 * 60 + 30);
+  assert.equal(formatStopwatch(activeSec), '40:30');
+  assert.equal(formatStopwatch(3665), '1:01:05');
+
+  // When currently paused at 10:20:00, elapsed freezes regardless of later wall clock time
+  const frozenSec = computeActiveElapsedSeconds(start, 60_000, '2026-12-10T10:20:00.000Z', now);
+  assert.equal(frozenSec, 19 * 60);
+});
+
+test('evaluateProgression works cleanly with RIR disabled (rir: null) and formatEffortLabel adapts to mode', () => {
+  const sessionNoRir: WorkoutSession = {
+    id: 's-norir',
+    dayId: 'day1',
+    dateISO: '2026-12-10',
+    startedAt: '2026-12-10T10:00:00Z',
+    completedAt: '2026-12-10T11:00:00Z',
+    durationMinutes: 60,
+    exercises: [
+      {
+        exerciseId: 'barbell_bench_press',
+        sets: [
+          { id: '1', setNumber: 1, isWarmup: false, weightKg: 50, reps: 8, rir: null, completed: true },
+          { id: '2', setNumber: 2, isWarmup: false, weightKg: 50, reps: 8, rir: null, completed: true },
+          { id: '3', setNumber: 3, isWarmup: false, weightKg: 50, reps: 8, rir: null, completed: true },
+        ],
+      },
+    ],
+  };
+
+  const rec = evaluateProgression(mockBenchExercise, [sessionNoRir]);
+  assert.equal(rec.status, 'increase');
+  assert.equal(rec.recommendedWeightKg, 52.5);
+
+  assert.equal(formatEffortLabel(2, 'off', 'fa'), '');
+  assert.equal(formatEffortLabel(3, 'simple', 'fa'), 'سبک');
+  assert.equal(formatEffortLabel(2, 'simple', 'en'), 'Good');
+  assert.equal(formatEffortLabel(0, 'simple', 'fa'), 'سخت');
+  assert.equal(formatEffortLabel(2, 'rir', 'en'), 'RIR 2');
+});
+
 

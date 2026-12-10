@@ -22,6 +22,7 @@ export const DEFAULT_PROFILE: UserProfile = {
 
 export const INITIAL_APP_STATE: AppState = {
   language: 'fa', // Persian default as requested
+  effortTrackingMode: 'off', // Clean, simple tracking without confusing RIR by default
   profile: DEFAULT_PROFILE,
   restSettings: DEFAULT_REST_SETTINGS,
   sessions: [], // Never fabricate historical records
@@ -47,6 +48,10 @@ export function loadAppState(): AppState {
     return {
       ...INITIAL_APP_STATE,
       ...parsed,
+      effortTrackingMode:
+        parsed.effortTrackingMode === 'simple' || parsed.effortTrackingMode === 'rir'
+          ? parsed.effortTrackingMode
+          : 'off',
       profile: {
         ...DEFAULT_PROFILE,
         ...(parsed.profile ?? {}),

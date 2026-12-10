@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react';
 import {
   CalibrationRecord,
+  EffortTrackingMode,
   Exercise,
   Language,
   UserProfile,
@@ -22,7 +24,11 @@ import {
 } from '../types/workout';
 import { UI_TEXT, t } from '../data/i18n';
 import { WORKOUT_DAYS_BY_ID } from '../data/workoutPlan';
-import { evaluateProgression, formatWeightDisplay } from '../utils/coachingEngine';
+import {
+  evaluateProgression,
+  formatEffortLabel,
+  formatWeightDisplay,
+} from '../utils/coachingEngine';
 import { ExerciseMotionDemo } from './ExerciseMotionDemo';
 import { MuscleAnatomyMap } from './MuscleAnatomyMap';
 import { WeightCalibrationModal } from './WeightCalibrationModal';
@@ -30,6 +36,7 @@ import { WeightCalibrationModal } from './WeightCalibrationModal';
 interface ExerciseDetailViewProps {
   exercise: Exercise;
   lang: Language;
+  effortTrackingMode: EffortTrackingMode;
   profile: UserProfile;
   sessions: WorkoutSession[];
   calibration?: CalibrationRecord;
@@ -47,6 +54,7 @@ type DetailTab = 'how' | 'form' | 'weight';
 export const ExerciseDetailView: React.FC<ExerciseDetailViewProps> = ({
   exercise,
   lang,
+  effortTrackingMode,
   profile,
   sessions,
   calibration,
@@ -180,7 +188,7 @@ export const ExerciseDetailView: React.FC<ExerciseDetailViewProps> = ({
         </section>
       )}
 
-      {/* Clean 3-Tab Segmented Control (Eliminates Mobile Wall of Text!) */}
+      {/* Clean 3-Tab Segmented Control with Gliding Spring Pill */}
       <div className="grid grid-cols-3 gap-1 rounded-2xl border border-white/8 bg-[#13161E] p-1">
         {(
           [
@@ -188,25 +196,41 @@ export const ExerciseDetailView: React.FC<ExerciseDetailViewProps> = ({
             { id: 'form', fa: 'فرم و اشتباهات', en: 'Form & Fixes' },
             { id: 'weight', fa: 'وزنه و ایمنی', en: 'Weight & Safety' },
           ] as { id: DetailTab; fa: string; en: string }[]
-        ).map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setActiveTab(tab.id)}
-            className={`min-h-[40px] rounded-xl px-2 py-2 text-xs font-bold transition ${
-              activeTab === tab.id
-                ? 'bg-[#C8F135] text-[#0A0B0E]'
-                : 'text-zinc-400 hover:text-white'
-            }`}
-          >
-            {tab[lang]}
-          </button>
-        ))}
+        ).map((tab) => {
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`relative min-h-[40px] rounded-xl px-2 py-2 text-xs font-bold transition-colors ${
+                active ? 'text-[#0A0B0E]' : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              {active && (
+                <motion.span
+                  layoutId="exercise-detail-tab-pill"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  className="absolute inset-0 rounded-xl bg-[#C8F135]"
+                />
+              )}
+              <span className="relative z-10">{tab[lang]}</span>
+            </button>
+          );
+        })}
       </div>
 
+      <AnimatePresence mode="wait">
       {/* ================= TAB 1: HOW TO PERFORM & MUSCLES ================= */}
       {activeTab === 'how' && (
-        <div className="space-y-4">
+        <motion.div
+          key="tab-how"
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -4 }}
+          transition={{ duration: 0.16 }}
+          className="space-y-4"
+        >
           {/* Quick Coach Cues */}
           <section className="rounded-2xl border border-[#C8F135]/20 bg-[#121611] p-4">
             <h2 className="text-xs font-extrabold text-[#C8F135]">
@@ -264,12 +288,19 @@ export const ExerciseDetailView: React.FC<ExerciseDetailViewProps> = ({
               {exercise.whatItImproves[lang]}
             </p>
           </section>
-        </div>
+        </motion.div>
       )}
 
       {/* ================= TAB 2: FORM, SENSATION & MISTAKES ================= */}
       {activeTab === 'form' && (
-        <div className="space-y-4">
+        <motion.div
+          key="tab-form"
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -4 }}
+          transition={{ duration: 0.16 }}
+          className="space-y-4"
+        >
           {/* Where to Feel vs What NOT to Feel */}
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/8 p-3.5">
@@ -360,12 +391,19 @@ export const ExerciseDetailView: React.FC<ExerciseDetailViewProps> = ({
               ))}
             </div>
           </section>
-        </div>
+        </motion.div>
       )}
 
       {/* ================= TAB 3: WEIGHT, WARM-UP & SAFETY ================= */}
       {activeTab === 'weight' && (
-        <div className="space-y-4">
+        <motion.div
+          key="tab-weight"
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -4 }}
+          transition={{ duration: 0.16 }}
+          className="space-y-4"
+        >
           {/* Smart Weight & Progression Box */}
           <section className="space-y-3 rounded-2xl border border-white/10 bg-[#13161E] p-4">
             <div className="flex items-center justify-between gap-2">
@@ -391,10 +429,17 @@ export const ExerciseDetailView: React.FC<ExerciseDetailViewProps> = ({
               <p className="text-xs text-zinc-500">
                 {lang === 'fa' ? 'آخرین ثبت:' : 'Last logged:'}{' '}
                 <span className="font-num text-zinc-300">{progression.lastRepsSummary}</span>
-                {progression.lastAvgRir !== null && (
+                {effortTrackingMode !== 'off' && progression.lastAvgRir !== null && (
                   <>
                     {' '}
-                    · <span className="font-num text-zinc-300">RIR ~{progression.lastAvgRir}</span>
+                    ·{' '}
+                    <span className="font-num text-zinc-300">
+                      {formatEffortLabel(
+                        Math.round(progression.lastAvgRir),
+                        effortTrackingMode,
+                        lang
+                      )}
+                    </span>
                   </>
                 )}
               </p>
@@ -476,8 +521,9 @@ export const ExerciseDetailView: React.FC<ExerciseDetailViewProps> = ({
               </ul>
             </div>
           </div>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {showCalibration && (
         <WeightCalibrationModal

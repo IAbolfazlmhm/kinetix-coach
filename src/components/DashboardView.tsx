@@ -18,6 +18,7 @@ import {
   CalibrationRecord,
   DayId,
   Language,
+  RestSettings,
   UserProfile,
   WorkoutSession,
 } from '../types/workout';
@@ -26,12 +27,16 @@ import { UI_TEXT, t } from '../data/i18n';
 import {
   calculateSessionMetrics,
   calculateWeeklyStats,
+  estimateDayDurationMinutes,
   generateSmartInsights,
+  getLocalDateISO,
 } from '../utils/coachingEngine';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface DashboardViewProps {
   lang: Language;
   profile: UserProfile;
+  restSettings: RestSettings;
   sessions: WorkoutSession[];
   activeDraft: ActiveWorkoutDraft | null;
   calibrations: Record<string, CalibrationRecord>;
@@ -40,12 +45,13 @@ interface DashboardViewProps {
   onOpenPlanDay: (dayId: DayId) => void;
   onOpenWarmup: (dayId: DayId) => void;
   onOpenExercise: (exerciseId: string) => void;
-  onQuickLogCompletedDay: (dayId: DayId, dateISO: string) => void;
+  onQuickLogCompletedDay: (dayId: DayId, dateISO: string, durationMinutes?: number) => void;
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
   lang,
   profile,
+  restSettings,
   sessions,
   activeDraft,
   calibrations,
@@ -57,10 +63,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onQuickLogCompletedDay,
 }) => {
   const [quickLogDay, setQuickLogDay] = useState<DayId | null>(null);
-  const [quickLogDate, setQuickLogDate] = useState<string>(
-    new Date().toISOString().slice(0, 10)
-  );
+  const [quickLogDate, setQuickLogDate] = useState<string>(() => getLocalDateISO());
+  const [quickLogDuration, setQuickLogDuration] = useState<string>('65');
   const [showAllInsights, setShowAllInsights] = useState(false);
+
+  const openQuickLogModal = (dayId: DayId) => {
+    const est = estimateDayDurationMinutes(WORKOUT_DAYS_BY_ID[dayId].exercises, restSettings);
+    setQuickLogDate(getLocalDateISO());
+    setQuickLogDuration(String(est));
+    setQuickLogDay(dayId);
+  };
 
   const weekly = calculateWeeklyStats(sessions);
   const insights = generateSmartInsights(sessions, ALL_EXERCISES, calibrations, profile);
@@ -103,9 +115,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const handleConfirmQuickLog = (e: React.FormEvent) => {
     e.preventDefault();
     if (!quickLogDay || !quickLogDate) return;
-    onQuickLogCompletedDay(quickLogDay, quickLogDate);
+    const mins = Math.max(1, Math.min(360, parseInt(quickLogDuration, 10) || 60));
+    onQuickLogCompletedDay(quickLogDay, quickLogDate, mins);
     setQuickLogDay(null);
   };
+
+  const nextPlanEstimatedMinutes = estimateDayDurationMinutes(nextPlan.exercises, restSettings);
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 pb-8">
@@ -149,7 +164,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 : t(UI_TEXT.dashboard.nextPlanned, lang)}
             </span>
             <span className="rounded-lg bg-white/6 px-2.5 py-1 text-xs font-bold text-zinc-300">
-              <span className="font-num">~{nextPlan.estimatedMinutes}</span>{' '}
+              <span className="font-num">~{nextPlanEstimatedMinutes}</span>{' '}
               {t(UI_TEXT.common.minutes, lang)}
             </span>
           </div>
@@ -384,7 +399,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setQuickLogDay(day.id)}
+                    onClick={() => openQuickLogModal(day.id)}
                     aria-label={t(UI_TEXT.dashboard.markManualLog, lang)}
                     title={t(UI_TEXT.dashboard.markManualLog, lang)}
                     className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 text-zinc-400 transition hover:bg-white/5 hover:text-white"
@@ -503,7 +518,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </section>
       </div>
 
-      {/* Quick Manual Date Completion Modal */}
+      {/* Offline PWA Install Card (shown cleanly when installable) */}
+      <PWAInstallButton lang={lang} variant="card" />
+
+      {/* Quick Manual Date & Duration Completion Modal */}
       {quickLogDay && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
@@ -520,18 +538,36 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <p className="text-xs leading-relaxed text-zinc-400">
               {WORKOUT_DAYS_BY_ID[quickLogDay].title[lang]}
             </p>
-            <div>
-              <label htmlFor="quick-log-date" className="mb-1.5 block text-xs font-medium text-zinc-300">
-                {lang === 'fa' ? 'تاریخ تمرین' : 'Training Date'}
-              </label>
-              <input
-                id="quick-log-date"
-                type="date"
-                required
-                value={quickLogDate}
-                onChange={(e) => setQuickLogDate(e.target.value)}
-                className="font-num w-full rounded-xl border border-white/12 bg-[#0A0B0E] px-3.5 py-2.5 text-sm text-white focus:border-[#C8F135] focus:outline-none"
-              />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="quick-log-date" className="mb-1.5 block text-xs font-medium text-zinc-300">
+                  {lang === 'fa' ? 'تاریخ تمرین' : 'Training Date'}
+                </label>
+                <input
+                  id="quick-log-date"
+                  type="date"
+                  required
+                  value={quickLogDate}
+                  onChange={(e) => setQuickLogDate(e.target.value)}
+                  className="font-num w-full rounded-xl border border-white/12 bg-[#0A0B0E] px-3.5 py-2.5 text-sm text-white focus:border-[#C8F135] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label htmlFor="quick-log-duration" className="mb-1.5 block text-xs font-medium text-zinc-300">
+                  {lang === 'fa' ? 'مدت زمان (دقیقه)' : 'Duration (min)'}
+                </label>
+                <input
+                  id="quick-log-duration"
+                  type="number"
+                  min={5}
+                  max={360}
+                  inputMode="numeric"
+                  required
+                  value={quickLogDuration}
+                  onChange={(e) => setQuickLogDuration(e.target.value)}
+                  className="font-num w-full rounded-xl border border-white/12 bg-[#0A0B0E] px-3.5 py-2.5 text-sm text-white focus:border-[#C8F135] focus:outline-none"
+                />
+              </div>
             </div>
             <div className="flex items-center justify-end gap-2">
               <button

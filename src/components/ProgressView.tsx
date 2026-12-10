@@ -1,16 +1,19 @@
 // Performance trends, session comparisons, and body measurement tracking.
 import React, { useMemo, useState } from 'react';
 import { BarChart3, ChevronDown, ChevronUp, GitCompare, Plus, Scale, TrendingUp } from 'lucide-react';
-import { BodyMeasurement, Language, WorkoutSession } from '../types/workout';
+import { BodyMeasurement, EffortTrackingMode, Language, WorkoutSession } from '../types/workout';
 import { ALL_EXERCISES, EXERCISES_BY_ID, WORKOUT_DAYS_BY_ID } from '../data/workoutPlan';
 import { UI_TEXT, t } from '../data/i18n';
 import {
   calculateSessionVolumeKg,
+  formatEffortLabel,
   getCompletedWorkingSets,
+  getLocalDateISO,
 } from '../utils/coachingEngine';
 
 interface ProgressViewProps {
   lang: Language;
+  effortTrackingMode: EffortTrackingMode;
   sessions: WorkoutSession[];
   bodyMeasurements: BodyMeasurement[];
   onAddBodyMeasurement: (entry: BodyMeasurement) => void;
@@ -136,6 +139,7 @@ const SimpleLineChart: React.FC<{
 
 export const ProgressView: React.FC<ProgressViewProps> = ({
   lang,
+  effortTrackingMode,
   sessions,
   bodyMeasurements,
   onAddBodyMeasurement,
@@ -147,7 +151,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
 
   // Body measurement form
   const [showBodyForm, setShowBodyForm] = useState(false);
-  const [bwDate, setBwDate] = useState(new Date().toISOString().slice(0, 10));
+  const [bwDate, setBwDate] = useState(() => getLocalDateISO());
   const [bwKg, setBwKg] = useState('');
   const [waistCm, setWaistCm] = useState('');
   const [chestCm, setChestCm] = useState('');
@@ -552,12 +556,12 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                             </span>
                             <span className="font-num text-zinc-400">
                               {working
-                                .map(
-                                  (s) =>
-                                    `${s.weightKg > 0 ? `${s.weightKg}kg×` : ''}${s.reps}${
-                                      s.rir !== null ? ` (RIR ${s.rir})` : ''
-                                    }`
-                                )
+                                .map((s) => {
+                                  const eff = formatEffortLabel(s.rir, effortTrackingMode, lang);
+                                  return `${s.weightKg > 0 ? `${s.weightKg}kg×` : ''}${s.reps}${
+                                    eff ? ` (${eff})` : ''
+                                  }`;
+                                })
                                 .join(' · ')}
                             </span>
                           </div>

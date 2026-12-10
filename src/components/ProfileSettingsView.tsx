@@ -5,18 +5,28 @@ import {
   Download,
   Globe,
   ShieldCheck,
+  SlidersHorizontal,
   Timer,
   Trash2,
   UserCheck,
 } from 'lucide-react';
-import { AppState, Language, RestSettings, UserProfile } from '../types/workout';
+import {
+  AppState,
+  EffortTrackingMode,
+  Language,
+  RestSettings,
+  UserProfile,
+} from '../types/workout';
 import { RECOVERY_EDUCATION } from '../data/workoutPlan';
 import { UI_TEXT, t } from '../data/i18n';
+import { getLocalDateISO } from '../utils/coachingEngine';
 import { exportAppStateJSON } from '../utils/storage';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface ProfileSettingsViewProps {
   state: AppState;
   onChangeLanguage: (lang: Language) => void;
+  onChangeEffortMode: (mode: EffortTrackingMode) => void;
   onSaveProfile: (profile: UserProfile) => void;
   onSaveRestSettings: (settings: RestSettings) => void;
   onResetAllData: () => void;
@@ -25,11 +35,12 @@ interface ProfileSettingsViewProps {
 export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
   state,
   onChangeLanguage,
+  onChangeEffortMode,
   onSaveProfile,
   onSaveRestSettings,
   onResetAllData,
 }) => {
-  const { language: lang, profile, restSettings } = state;
+  const { language: lang, profile, restSettings, effortTrackingMode } = state;
 
   const [formProfile, setFormProfile] = useState<UserProfile>(profile);
   const [savedNotice, setSavedNotice] = useState(false);
@@ -48,7 +59,7 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `kinetix-coach-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `kinetix-coach-backup-${getLocalDateISO()}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -93,6 +104,65 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
           </button>
         </div>
       </section>
+
+      {/* Simplified Set Effort Tracking Preference (Off by default — eliminates RIR confusion!) */}
+      <section className="rounded-2xl border border-white/8 bg-[#13161E] p-5">
+        <div className="flex items-center gap-2">
+          <SlidersHorizontal className="h-5 w-5 text-[#C8F135]" />
+          <h2 className="text-base font-bold text-white">
+            {t(UI_TEXT.profile.effortTitle, lang)}
+          </h2>
+        </div>
+        <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">
+          {lang === 'fa'
+            ? 'در حالت پیش‌فرض فقط وزنه و تکرار ثبت می‌شود تا وسط باشگاه درگیر اعداد پیچیده نشوید. هر زمان خواستید می‌توانید آن را تغییر دهید.'
+            : 'By default, you only log weight & reps for fast, distraction-free gym sessions. Switch modes anytime.'}
+        </p>
+
+        <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+          {(
+            [
+              {
+                id: 'off' as EffortTrackingMode,
+                title: { fa: 'خاموش (ساده و سریع)', en: 'Off (Clean & Simple)' },
+                desc: { fa: 'فقط وزنه، تکرار و تیک ست', en: 'Weight, reps & done only' },
+              },
+              {
+                id: 'simple' as EffortTrackingMode,
+                title: { fa: 'حس سختی ساده', en: 'Simple Feel' },
+                desc: { fa: 'یک لمس: سبک / مناسب / سخت', en: '1-tap: Easy / Good / Hard' },
+              },
+              {
+                id: 'rir' as EffortTrackingMode,
+                title: { fa: 'حرفه‌ای (RIR)', en: 'Advanced (RIR)' },
+                desc: { fa: 'ثبت دقیق تکرار ذخیره ۰ تا ۵', en: 'Numeric 0–5 Reps in Reserve' },
+              },
+            ] as const
+          ).map((opt) => {
+            const active = effortTrackingMode === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => onChangeEffortMode(opt.id)}
+                className={`rounded-xl border p-3.5 text-start transition ${
+                  active
+                    ? 'border-[#C8F135] bg-[#C8F135]/12 text-white'
+                    : 'border-white/10 bg-[#0D1016] text-zinc-300 hover:border-white/25'
+                }`}
+              >
+                <div className={`text-xs font-bold ${active ? 'text-[#C8F135]' : 'text-white'}`}>
+                  {opt.title[lang]}
+                </div>
+                <div className="mt-1 text-[11px] text-zinc-400">{opt.desc[lang]}</div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Offline Mobile App Install Card */}
+      <PWAInstallButton lang={lang} variant="card" />
 
       {/* Initial Athlete Assessment Form */}
       <section className="rounded-2xl border border-white/8 bg-[#13161E] p-5">

@@ -2,17 +2,104 @@ import {
   CalibrationRecord,
   CoachingInsight,
   DayId,
+  EffortTrackingMode,
   Exercise,
   ExerciseLog,
   Language,
   PersonalRecordItem,
   ProgressionRecommendation,
+  RestSettings,
   SessionSummaryMetrics,
   SetLog,
   UserProfile,
   WeightMode,
   WorkoutSession,
 } from '../types/workout';
+
+/**
+ * Returns local calendar date as YYYY-MM-DD (avoids UTC off-by-one bugs for evening workouts).
+ */
+export function getLocalDateISO(date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/**
+ * Estimates realistic gym session duration (minutes) for a workout day based on:
+ * - 6 min general dynamic warm-up
+ * - Active set execution time (per set based on rep count & movement type)
+ * - Actual rest intervals between working sets from the user's RestSettings
+ * - Equipment setup / station transition / quick warm-up set for compounds
+ */
+export function estimateDayDurationMinutes(
+  exercises: Pick<Exercise, 'prescribedSets' | 'targetReps' | 'restCategory' | 'exerciseType'>[],
+  restSettings: Pick<RestSettings, 'heavy_compound' | 'moderate_compound' | 'isolation' | 'abs'>
+): number {
+  if (exercises.length === 0) return 0;
+  let totalSeconds = 6 * 60; // 6 min general warm-up
+
+  for (const ex of exercises) {
+    const sets = Math.max(1, ex.prescribedSets);
+    const repTime = ex.restCategory === 'abs' ? 2.5 : ex.exerciseType === 'compound' ? 3.8 : 3.2;
+    const setWorkSec = Math.max(25, Math.min(60, Math.round(ex.targetReps * repTime)));
+    const restSec = restSettings[ex.restCategory] ?? 90;
+    const transitionSec = ex.exerciseType === 'compound' ? 95 : 55;
+
+    totalSeconds += sets * setWorkSec + Math.max(0, sets - 1) * restSec + transitionSec;
+  }
+
+  // Round cleanly to nearest 5 minutes
+  return Math.max(15, Math.round(totalSeconds / 300) * 5);
+}
+
+/**
+ * Computes live active workout duration in seconds, accurately subtracting any paused time.
+ */
+export function computeActiveElapsedSeconds(
+  startedAt: string,
+  accumulatedPausedMs = 0,
+  pausedAt?: string | null,
+  nowMs = Date.now()
+): number {
+  const startMs = new Date(startedAt).getTime();
+  if (!Number.isFinite(startMs)) return 0;
+  const effectiveNow = pausedAt ? new Date(pausedAt).getTime() : nowMs;
+  const activeMs = Math.max(0, effectiveNow - startMs - Math.max(0, accumulatedPausedMs));
+  return Math.floor(activeMs / 1000);
+}
+
+/**
+ * Formats seconds as MM:SS (or H:MM:SS when >= 1 hour).
+ */
+export function formatStopwatch(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const hrs = Math.floor(safe / 3600);
+  const mins = Math.floor((safe % 3600) / 60);
+  const secs = safe % 60;
+  const mm = String(mins).padStart(2, '0');
+  const ss = String(secs).padStart(2, '0');
+  return hrs > 0 ? `${hrs}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+/**
+ * Formats an optional RIR number into a friendly label based on the user's effort tracking preference.
+ */
+export function formatEffortLabel(
+  rir: number | null,
+  mode: EffortTrackingMode,
+  lang: Language
+): string {
+  if (rir === null || mode === 'off') return '';
+  if (mode === 'rir') {
+    return `RIR ${rir}`;
+  }
+  // Simple human feel mode: >=3 Easy, 1-2 Good, 0 Hard
+  if (rir >= 3) return lang === 'fa' ? 'سبک' : 'Easy';
+  if (rir >= 1) return lang === 'fa' ? 'مناسب' : 'Good';
+  return lang === 'fa' ? 'سخت' : 'Hard';
+}
 
 /**
  * Rounds a raw kg value to the nearest practical increment for the equipment.
@@ -109,11 +196,11 @@ export function calculateCalibratedWeight(input: CalibrationInput): CalibrationO
   let directionEn = 'Your test weight is right on target as a starting working weight.';
 
   if (recommendedStartWeightKg > testWeightKg) {
-    directionFa = `چون با ${clampedRir} تکرار ذخیره (${clampedReps} تکرار انجام‌شده) کنترل خوبی داشتید، می‌توانید با حدود ${recommendedStartWeightKg} ${unitFa} شروع کنید.`;
-    directionEn = `Because you completed ${clampedReps} controlled reps with ${clampedRir} RIR, start working sets around ${recommendedStartWeightKg} ${unitEn}.`;
+    directionFa = `چون این ست برایتان کنترل‌شده و راحت بود، می‌توانید با حدود ${recommendedStartWeightKg} ${unitFa} شروع کنید.`;
+    directionEn = `Because that set felt well-controlled, you can safely start around ${recommendedStartWeightKg} ${unitEn}.`;
   } else if (recommendedStartWeightKg < testWeightKg) {
-    directionFa = `وزنه تست کمی سنگین‌تر از محدوده امن ${targetRirMin} تا ${targetRirMax} تکرار ذخیره بود؛ برای حفظ فرم صحیح، با ${recommendedStartWeightKg} ${unitFa} شروع کنید.`;
-    directionEn = `The test load was slightly heavier than our safe ${targetRirMin}–${targetRirMax} RIR zone; drop to ${recommendedStartWeightKg} ${unitEn} to protect form.`;
+    directionFa = `این وزنه کمی سنگین بود؛ برای حفظ فرم تمیز و جلوگیری از آسیب، با ${recommendedStartWeightKg} ${unitFa} شروع کنید.`;
+    directionEn = `That load was slightly too heavy; start at ${recommendedStartWeightKg} ${unitEn} to keep your form crisp and safe.`;
   }
 
   return {
@@ -122,8 +209,8 @@ export function calculateCalibratedWeight(input: CalibrationInput): CalibrationO
     targetRirMin,
     targetRirMax,
     estimatedRpe,
-    explanationFa: `${directionFa} هدف در ست‌های اصلی، اتمام ${exercise.targetReps} تکرار با حدود ${targetRirMin} تا ${targetRirMax} تکرار ذخیره (RPE حدود ${(10 - targetRirMid).toFixed(1)}) است.`,
-    explanationEn: `${directionEn} Aim to finish ${exercise.targetReps} reps with ${targetRirMin}–${targetRirMax} RIR (approx. RPE ${(10 - targetRirMid).toFixed(1)}).`,
+    explanationFa: `${directionFa} هدف در ست‌های اصلی، انجام ${exercise.targetReps} تکرار تمیز است طوری که ۲ تکرار آخر چالشی باشند اما فرم خراب نشود.`,
+    explanationEn: `${directionEn} Aim for ${exercise.targetReps} crisp reps where the final 2 reps feel challenging without losing form.`,
   };
 }
 
@@ -198,8 +285,8 @@ export function evaluateProgression(
         lastRepsSummary: '—',
         lastAvgRir: null,
         message: {
-          fa: `بر اساس کالیبراسیون شما، با ${calibration.recommendedStartWeightKg} کیلوگرم${exercise.weightMode === 'per_dumbbell' ? ' (هر دمبل)' : ''} شروع کنید و روی ${calibration.targetRirMin} تا ${calibration.targetRirMax} تکرار ذخیره تمرکز کنید.`,
-          en: `Based on your calibration, start at ${calibration.recommendedStartWeightKg} kg${exercise.weightMode === 'per_dumbbell' ? ' per dumbbell' : ''} and aim for ${calibration.targetRirMin}–${calibration.targetRirMax} RIR.`,
+          fa: `بر اساس تست شما، با ${calibration.recommendedStartWeightKg} کیلوگرم${exercise.weightMode === 'per_dumbbell' ? ' (هر دمبل)' : ''} شروع کنید و همه تکرارها را با فرم کامل بزنید.`,
+          en: `Based on your test set, start at ${calibration.recommendedStartWeightKg} kg${exercise.weightMode === 'per_dumbbell' ? ' per dumbbell' : ''} with strict, controlled form.`,
         },
       };
     }
@@ -308,7 +395,9 @@ export function evaluateProgression(
         prevSets.every((s) => s.reps >= exercise.targetReps);
     }
 
-    const rirShowsRoom = lastAvgRir !== null ? lastAvgRir >= 2 : prevAlsoMet;
+    // If user didn't track RIR (default simple/off mode), hitting all prescribed sets cleanly qualifies for gradual progression.
+    // If user DID track RIR/effort, ensure they weren't grinding at max failure (< 1.5 avg RIR).
+    const rirShowsRoom = lastAvgRir === null ? true : lastAvgRir >= 2;
 
     if (rirShowsRoom || (prevAlsoMet && (lastAvgRir === null || lastAvgRir >= 1.5))) {
       const inc = exercise.weightIncrementKg > 0 ? exercise.weightIncrementKg : 2.5;
@@ -338,8 +427,8 @@ export function evaluateProgression(
         lastRepsSummary,
         lastAvgRir,
         message: {
-          fa: `هر ${exercise.prescribedSets} ست را در تکرار هدف (${lastRepsSummary})${lastAvgRir !== null ? ` با میانگین ${lastAvgRir} تکرار ذخیره` : ''} کامل کردید. در صورت ثابت ماندن تکنیک، جلسه بعد افزایش تدریجی به ${nextWeight} ${unitFa} (+${inc} کیلو) پیشنهاد می‌شود.`,
-          en: `You hit all ${exercise.prescribedSets} sets at target reps (${lastRepsSummary})${lastAvgRir !== null ? ` with ~${lastAvgRir} RIR` : ''}. Consider a gradual increase to ${nextWeight} ${unitEn} (+${inc} kg) next session if technique stays crisp.`,
+          fa: `هر ${exercise.prescribedSets} ست را در تکرار هدف (${lastRepsSummary}) کامل کردید! اگر فرم اجرای شما کاملاً تمیز بود، جلسه بعد می‌توانید به ${nextWeight} ${unitFa} (+${inc} کیلو) ارتقا دهید.`,
+          en: `You hit all ${exercise.prescribedSets} sets at target reps (${lastRepsSummary})! If your technique felt crisp, step up gradually to ${nextWeight} ${unitEn} (+${inc} kg) next session.`,
         },
       };
     }
@@ -351,8 +440,8 @@ export function evaluateProgression(
       lastRepsSummary,
       lastAvgRir,
       message: {
-        fa: `به تکرار هدف (${lastRepsSummary}) رسیدید اما فشار ست‌ها بالا بود${lastAvgRir !== null ? ` (میانگین RIR: ${lastAvgRir})` : ''}. همین وزنه (${lastWorkingWeightKg} کیلو) را یک جلسه دیگر با کنترل بهتر و ذخیره ۲ تکرار تثبیت کنید و سپس وزنه را اضافه کنید.`,
-        en: `You hit target reps (${lastRepsSummary}), though effort was high${lastAvgRir !== null ? ` (avg RIR ${lastAvgRir})` : ''}. Consolidate ${lastWorkingWeightKg} kg for one more session with cleaner control (~2 RIR) before adding weight.`,
+        fa: `به تکرار هدف (${lastRepsSummary}) رسیدید اما ست‌ها خیلی سخت حس شدند. همین وزنه (${lastWorkingWeightKg} کیلو) را یک جلسه دیگر با کنترل بهتر تثبیت کنید و سپس وزنه را اضافه کنید.`,
+        en: `You hit target reps (${lastRepsSummary}), though the sets felt very tough. Consolidate ${lastWorkingWeightKg} kg for one more session with smoother control before adding weight.`,
       },
     };
   }
@@ -607,8 +696,8 @@ export function generateSmartInsights(
           en: 'Complete Your Initial Coach Assessment',
         },
         message: {
-          fa: 'ثبت سن، وزن، سابقه تمرین و آسیب‌دیدگی‌های قبلی در بخش پروفایل به من کمک می‌کند توصیه‌های ایمنی و محدوده RIR مناسب شما را تنظیم کنم.',
-          en: 'Recording your experience, training history, and any past injuries in Profile lets your coach tailor RIR targets and safety reminders.',
+          fa: 'ثبت سن، وزن، سابقه تمرین و آسیب‌دیدگی‌های قبلی در بخش پروفایل به من کمک می‌کند توصیه‌های ایمنی و وزنه‌های مناسب شما را دقیق‌تر تنظیم کنم.',
+          en: 'Recording your experience, training history, and any past injuries in Profile lets your coach tailor safety cues and weight recommendations.',
         },
       });
     }
@@ -621,16 +710,16 @@ export function generateSmartInsights(
       title: {
         fa:
           calibratedCount > 0
-            ? `${calibratedCount} حرکت کالیبره شد — آماده اولین جلسه هستید`
-            : 'شروع هوشمند با کالیبراسیون وزنه',
+            ? `${calibratedCount} حرکت تنظیم شد — آماده اولین جلسه هستید`
+            : 'شروع هوشمند با انتخاب وزنه مناسب',
         en:
           calibratedCount > 0
-            ? `${calibratedCount} Exercise(s) Calibrated — Ready for Session 1`
-            : 'Start Smart With Weight Calibration',
+            ? `${calibratedCount} Exercise(s) Set — Ready for Session 1`
+            : 'Start Smart With Weight Finder',
       },
       message: {
-        fa: 'برای جلسه اول روز ۱، به جای حدس زدن وزنه‌های سنگین، ۲ ست گرم‌کردن سبک بزنید و وزنه اصلی را طوری انتخاب کنید که در پایان ست ۲ تا ۳ تکرار ذخیره (RIR 2–3) با فرم کاملاً کنترل‌شده داشته باشید.',
-        en: 'For your first Day 1 session, avoid guessing heavy loads. Do 2 light warm-up sets and select working weights that leave 2–3 reps in reserve (RIR 2–3) with crisp control.',
+        fa: 'برای جلسه اول روز ۱، به جای حدس زدن وزنه‌های سنگین، ۲ ست گرم‌کردن سبک بزنید و وزنه‌ای انتخاب کنید که ۲ تکرار آخر آن چالشی باشد اما فرم اجرا کاملاً تمیز بماند.',
+        en: 'For your first Day 1 session, avoid guessing heavy loads. Do 2 light warm-up sets and choose weights where the last 2 reps feel challenging while keeping strict form.',
       },
     });
 
@@ -643,8 +732,8 @@ export function generateSmartInsights(
         en: 'Managing High Pressing Volume on Day 1',
       },
       message: {
-        fa: 'روز ۱ شما شامل ۶ حرکت سینه (۱۸ ست کاری) است. برای جلوگیری از افت تکنیک در حرکات پایانی، هیچ ست را تا ناتوانی مطلق نروید و بین حرکات ترکیبی ۲ تا ۲.۵ دقیقه استراحت واقعی بگیرید.',
-        en: 'Day 1 includes 6 chest exercises (18 working sets). Keep 2–3 RIR on early presses and take 2–2.5 minutes rest between compounds so form does not break down later.',
+        fa: 'روز ۱ شما شامل ۶ حرکت سینه (۱۸ ست کاری) است. برای جلوگیری از افت تکنیک در حرکات پایانی، ست‌های اول را تا ناتوانی مطلق نروید و بین حرکات ترکیبی ۲ تا ۲.۵ دقیقه استراحت واقعی بگیرید.',
+        en: 'Day 1 includes 6 chest exercises (18 working sets). Avoid going to absolute failure on early presses and take 2–2.5 minutes rest between compounds so form stays sharp.',
       },
     });
 
@@ -728,8 +817,8 @@ export function generateSmartInsights(
         en: 'Solid Training Consistency',
       },
       message: {
-        fa: 'تمرین‌های شما با نظم در حال ثبت هستند. به ثبت دقیق RIR در هر ست ادامه دهید تا زمان دقیق افزایش وزنه را بدون ریسک آسیب مشخص کنیم.',
-        en: 'Your sessions are logging cleanly. Keep recording RIR on each working set so we can time gradual weight increases without compromising technique.',
+        fa: 'تمرین‌های شما با نظم در حال ثبت هستند. به ثبت منظم وزنه‌ها و تکرارها ادامه دهید تا زمان دقیق افزایش وزنه را بدون ریسک آسیب مشخص کنیم.',
+        en: 'Your sessions are logging cleanly. Keep recording your weights and reps so we can time gradual weight increases safely.',
       },
     });
   }

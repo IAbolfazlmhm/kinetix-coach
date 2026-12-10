@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion } from 'motion/react';
 import {
   AlertTriangle,
   ChevronDown,
@@ -14,6 +15,7 @@ import {
   CalibrationRecord,
   DayId,
   Language,
+  RestSettings,
   WorkoutSession,
 } from '../types/workout';
 import {
@@ -23,12 +25,17 @@ import {
   WORKOUT_DAYS_BY_ID,
 } from '../data/workoutPlan';
 import { UI_TEXT, t } from '../data/i18n';
-import { evaluateProgression, formatWeightDisplay } from '../utils/coachingEngine';
+import {
+  estimateDayDurationMinutes,
+  evaluateProgression,
+  formatWeightDisplay,
+} from '../utils/coachingEngine';
 
 interface WorkoutPlanViewProps {
   lang: Language;
   selectedDay: DayId;
   onSelectDay: (dayId: DayId) => void;
+  restSettings: RestSettings;
   sessions: WorkoutSession[];
   calibrations: Record<string, CalibrationRecord>;
   selectedVariations: Record<string, string>;
@@ -41,6 +48,7 @@ export const WorkoutPlanView: React.FC<WorkoutPlanViewProps> = ({
   lang,
   selectedDay,
   onSelectDay,
+  restSettings,
   sessions,
   calibrations,
   onStartWorkout,
@@ -51,11 +59,12 @@ export const WorkoutPlanView: React.FC<WorkoutPlanViewProps> = ({
   const [showDayNote, setShowDayNote] = useState(false);
 
   const dayPlan = WORKOUT_DAYS_BY_ID[selectedDay];
+  const estimatedMinutes = estimateDayDurationMinutes(dayPlan.exercises, restSettings);
   const ChevronIcon = lang === 'fa' ? ChevronLeft : ChevronRight;
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 pb-8">
-      {/* Compact Day Selector Tabs (Controlled — never resets on Back!) */}
+      {/* Compact Day Selector Tabs with Gliding Spring Indicator */}
       <div className="grid grid-cols-3 gap-1.5 rounded-2xl border border-white/8 bg-[#13161E] p-1.5">
         {WORKOUT_DAYS.map((day) => {
           const isSelected = selectedDay === day.id;
@@ -67,17 +76,22 @@ export const WorkoutPlanView: React.FC<WorkoutPlanViewProps> = ({
                 onSelectDay(day.id);
                 setShowDayNote(false);
               }}
-              className={`min-h-[48px] rounded-xl px-2 py-2 text-center transition ${
-                isSelected
-                  ? 'bg-[#C8F135] text-[#0A0B0E] shadow-sm'
-                  : 'text-zinc-400 hover:bg-white/5 hover:text-white'
+              className={`relative min-h-[48px] rounded-xl px-2 py-2 text-center transition-colors ${
+                isSelected ? 'text-[#0A0B0E]' : 'text-zinc-400 hover:text-white'
               }`}
             >
-              <div className="text-xs font-extrabold">
+              {isSelected && (
+                <motion.span
+                  layoutId="plan-day-pill"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  className="absolute inset-0 rounded-xl bg-[#C8F135] shadow-sm"
+                />
+              )}
+              <div className="relative z-10 text-xs font-extrabold">
                 {lang === 'fa' ? `روز ${day.dayNumber}` : `Day ${day.dayNumber}`}
               </div>
               <div
-                className={`mt-0.5 truncate text-[10px] ${
+                className={`relative z-10 mt-0.5 truncate text-[10px] ${
                   isSelected ? 'font-semibold text-[#0A0B0E]/80' : 'text-zinc-500'
                 }`}
               >
@@ -106,7 +120,7 @@ export const WorkoutPlanView: React.FC<WorkoutPlanViewProps> = ({
               <div className="flex items-center gap-2">
                 <span className="inline-block h-2 w-2 rounded-full bg-[#C8F135]" />
                 <span className="text-[11px] font-semibold text-[#C8F135]">
-                  {dayPlan.subtitle[lang]} · ~<span className="font-num">{dayPlan.estimatedMinutes}</span>{' '}
+                  {dayPlan.subtitle[lang]} · ~<span className="font-num">{estimatedMinutes}</span>{' '}
                   {t(UI_TEXT.common.minutes, lang)}
                 </span>
               </div>
