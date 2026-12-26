@@ -64,6 +64,26 @@
   h2 {
     text-wrap: balance;
   }
+
+  /* High-contrast selection that never washes out text or disappears on Volt pills */
+  ::selection {
+    background-color: rgba(45, 212, 191, 0.24);
+    color: #f4f5f7;
+  }
+
+  .kx-btn-volt::selection,
+  .kx-btn-volt *::selection,
+  [class~="bg-[#C8F135]"]::selection,
+  [class~="bg-[#C8F135]"] *::selection {
+    background-color: #08090c;
+    color: #c8f135;
+  }
+
+  button,
+  [role='tab'] {
+    user-select: none;
+    -webkit-user-select: none;
+  }
 }
 
 /* Unified Obsidian Studio Surfaces — tonal lift instead of nested box borders */
