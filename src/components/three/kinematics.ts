@@ -154,5 +154,6 @@ export function interpolatePose3D(start: Pose3D, peak: Pose3D, p: number): Pose3
     rightKneePole: lerpVec3(start.rightKneePole, peak.rightKneePole, p),
     shoulderLift: lerpNum(start.shoulderLift ?? 0, peak.shoulderLift ?? 0, p),
     gripStyle: start.gripStyle ?? peak.gripStyle,
+    dumbbellTwistRad: lerpNum(start.dumbbellTwistRad ?? 0, peak.dumbbellTwistRad ?? 0, p),
   };
 }

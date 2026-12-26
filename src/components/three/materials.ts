@@ -138,27 +138,27 @@ export function createStudioMaterials(renderer: THREE.WebGLRenderer): StudioMate
   const shadowTex = createContactShadowTexture();
 
   const athleteBody = new THREE.MeshStandardMaterial({
-    color: 0x3b4454,
-    roughness: 0.56,
-    metalness: 0.14,
+    color: 0x353e4e,
+    roughness: 0.48,
+    metalness: 0.16,
   });
 
   const athleteHead = new THREE.MeshStandardMaterial({
-    color: 0x4b5568,
-    roughness: 0.44,
-    metalness: 0.18,
+    color: 0x454f62,
+    roughness: 0.38,
+    metalness: 0.2,
   });
 
   const athleteJoint = new THREE.MeshStandardMaterial({
-    color: 0x333c4c,
-    roughness: 0.48,
-    metalness: 0.22,
+    color: 0x2a3240,
+    roughness: 0.46,
+    metalness: 0.25,
   });
 
   const athleteShorts = new THREE.MeshStandardMaterial({
-    color: 0x1d232f,
-    roughness: 0.78,
-    metalness: 0.05,
+    color: 0x161a23,
+    roughness: 0.74,
+    metalness: 0.06,
   });
 
   const primaryMuscle = new THREE.MeshStandardMaterial({

@@ -39,7 +39,15 @@ export type Equipment3DType =
   | 'seated_cable_row_station'
   | 'cable_face_pull_station'
   | 'cable_side_raise_station'
-  | 'dip_station';
+  | 'dip_station'
+  | 'bulgarian_bench'
+  | 'pullup_bar'
+  | 'smith_machine'
+  | 'hack_squat_sled'
+  | 'smith_seated_press'
+  | 'dual_cable_crossover'
+  | 'standing_barbell'
+  | 'cable_preacher_station';
 
 /**
  * Full 3D anatomical keyframe pose in meters (Y-up, right-handed, floor at y = 0).
@@ -67,6 +75,8 @@ export interface Pose3D {
   shoulderLift?: number;
   /** Optional dumbbell orientation override ('horizontal' | 'vertical' | 'hammer') */
   gripStyle?: 'bar' | 'dumbbell_horiz' | 'dumbbell_hammer' | 'dumbbell_overhead_single';
+  /** Optional extra yaw angle in radians for continuous rotational moves (e.g. Arnold Press) */
+  dumbbellTwistRad?: number;
 }
 
 export interface Exercise3DConfig {
@@ -76,6 +86,12 @@ export interface Exercise3DConfig {
   peak: Pose3D;
   /** Optional mid-point override for alternating or curved movements */
   alternating?: boolean;
+  /** True when start -> peak represents lowering/eccentric (squats, push-ups, dips, RDL) */
+  loweringFirst?: boolean;
+  /** True for static holds like plank */
+  isIsometric?: boolean;
+  /** Continuous procedural override for fluid mobility warm-up loops */
+  cyclicOverride?: 'arm_circles' | 'leg_swings' | 'torso_twist' | 'march' | 'overhead_lat' | 'scap_prep';
   /** Recommended camera framing */
   defaultCamera: CameraPresetId;
   cameraTarget: Vec3;

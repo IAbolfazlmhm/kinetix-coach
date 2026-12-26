@@ -7,13 +7,40 @@
     --font-en-display: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
     --font-en-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+    /* Obsidian Studio Design Tokens */
+    --bg-canvas: #08090c;
+    --bg-sunk: #0b0d12;
+    --bg-surface: #111319;
+    --bg-surface-elevated: #171a22;
+    --bg-surface-hover: #1c202a;
+    --border-hairline: rgba(255, 255, 255, 0.065);
+    --border-strong: rgba(255, 255, 255, 0.12);
+    --accent-volt: #c8f135;
+    --accent-volt-soft: rgba(200, 241, 53, 0.12);
+    --accent-teal: #2dd4bf;
+    --accent-teal-soft: rgba(45, 212, 191, 0.12);
+    --accent-amber: #f59e0b;
+    --accent-amber-soft: rgba(245, 158, 11, 0.12);
+    --text-primary: #f4f5f7;
+    --text-secondary: #98a0ae;
+    --text-muted: #616878;
   }
 
   html {
-    background-color: #0a0b0e;
-    color: #f3f4f6;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
     color-scheme: dark;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    background-image:
+      radial-gradient(ellipse 80% 42% at 50% -12%, rgba(200, 241, 53, 0.045), transparent 65%),
+      radial-gradient(ellipse 60% 35% at 88% 8%, rgba(45, 212, 191, 0.025), transparent 60%);
+    background-attachment: fixed;
+    min-height: 100vh;
   }
 
   html[lang='fa'] body {
@@ -23,19 +50,109 @@
 
   html[lang='en'] body {
     font-family: var(--font-en-body);
-    letter-spacing: 0.01em;
+    letter-spacing: 0.005em;
   }
 
   html[lang='en'] h1,
   html[lang='en'] h2,
   html[lang='en'] h3 {
     font-family: var(--font-en-display);
+    letter-spacing: -0.022em;
   }
 
   h1,
   h2 {
     text-wrap: balance;
   }
+}
+
+/* Unified Obsidian Studio Surfaces — tonal lift instead of nested box borders */
+.kx-surface {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 8px 30px -20px rgba(0, 0, 0, 0.7);
+}
+
+.kx-surface-hero {
+  background:
+    radial-gradient(circle at 88% 18%, rgba(200, 241, 53, 0.095), transparent 48%),
+    linear-gradient(145deg, #161a23 0%, #101319 52%, #0c0e13 100%);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 22px 50px -28px rgba(0, 0, 0, 0.85);
+}
+
+.kx-surface-warmup {
+  background:
+    radial-gradient(circle at 90% 25%, rgba(45, 212, 191, 0.11), transparent 52%),
+    linear-gradient(135deg, #101c1c 0%, #101319 60%, #0c0f14 100%);
+  border: 1px solid rgba(45, 212, 191, 0.2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.kx-well {
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 0.875rem;
+}
+
+.kx-well-sunk {
+  background: var(--bg-sunk);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.kx-input {
+  background: var(--bg-sunk);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: var(--text-primary);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.kx-input:focus {
+  border-color: var(--accent-volt);
+  background: #0d1016;
+  outline: none;
+}
+
+.kx-btn-volt {
+  background: var(--accent-volt);
+  color: #08090c;
+  font-weight: 800;
+  box-shadow: 0 6px 20px -8px rgba(200, 241, 53, 0.55);
+  transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
+}
+
+.kx-btn-volt:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow: 0 8px 26px -8px rgba(200, 241, 53, 0.65);
+}
+
+.kx-btn-volt:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+.kx-btn-tonal {
+  background: rgba(255, 255, 255, 0.055);
+  color: var(--text-primary);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
+}
+
+.kx-btn-tonal:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.095);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.kx-eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+html[lang='fa'] .kx-eyebrow {
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 0.72rem;
 }
 
 .font-num {
@@ -56,6 +173,25 @@ html[lang='fa'] .font-num {
   unicode-bidi: isolate;
 }
 
+/* Tasteful celebratory confetti burst for Victory Recap */
+@keyframes kx-confetti-fall {
+  0% {
+    transform: translate3d(0, -10px, 0) rotate(0deg) scale(1);
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--dx, 0px), 170px, 0) rotate(var(--rot, 360deg)) scale(0.7);
+    opacity: 0;
+  }
+}
+
+.kx-confetti-piece {
+  animation: kx-confetti-fall 1.65s cubic-bezier(0.22, 0.9, 0.32, 1) forwards;
+}
+
 /* Custom subtle scrollbars for dark gym UI */
 ::-webkit-scrollbar {
   width: 6px;
@@ -63,16 +199,16 @@ html[lang='fa'] .font-num {
 }
 
 ::-webkit-scrollbar-track {
-  background: #0a0b0e;
+  background: #08090c;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #272b36;
+  background: #222633;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3b4254;
+  background: #343b4e;
 }
 
 @media (prefers-reduced-motion: reduce) {

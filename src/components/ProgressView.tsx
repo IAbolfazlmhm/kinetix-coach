@@ -1,30 +1,74 @@
 // Performance trends, session comparisons, and body measurement tracking.
 import React, { useMemo, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
-import { BarChart3, ChevronDown, ChevronUp, GitCompare, Pencil, Plus, Scale, Trash2, TrendingUp } from 'lucide-react';
-import { BodyMeasurement, EffortTrackingMode, Language, WeightUnit, WorkoutProgram, WorkoutSession } from '../types/workout';
+import {
+  Award,
+  BarChart3,
+  ChevronDown,
+  ChevronUp,
+  Crown,
+  Dumbbell,
+  Flame,
+  GitCompare,
+  Lock,
+  Pencil,
+  Plus,
+  Scale,
+  Shield,
+  Target,
+  Trash2,
+  TrendingUp,
+  Trophy,
+  Zap,
+} from 'lucide-react';
+import {
+  BodyMeasurement,
+  EffortTrackingMode,
+  Language,
+  WeekStartDay,
+  WeightUnit,
+  WorkoutProgram,
+  WorkoutSession,
+} from '../types/workout';
 import { ALL_EXERCISES, EXERCISES_BY_ID } from '../data/workoutPlan';
-import { UI_TEXT, t } from '../data/i18n';
+import { UI_TEXT, fmtNum, fmtPercent, t } from '../data/i18n';
 import {
   calculateSessionVolumeKg,
+  calculateWeeklyStats,
   formatEffortLabel,
   getCompletedWorkingSets,
   getLocalDateISO,
 } from '../utils/coachingEngine';
-import { findDayInPrograms, formatVolumeValue } from '../utils/programEngine';
+import { analyzeProgramBalance, findDayInPrograms, formatVolumeValue } from '../utils/programEngine';
+import { BadgeItem, computeMotivationSnapshot } from '../utils/motivationEngine';
 import { SessionEditModal } from './SessionEditModal';
 
 interface ProgressViewProps {
   lang: Language;
   weightUnit: WeightUnit;
+  weekStartDay: WeekStartDay;
   programs: WorkoutProgram[];
+  activeProgram: WorkoutProgram;
   effortTrackingMode: EffortTrackingMode;
   sessions: WorkoutSession[];
   bodyMeasurements: BodyMeasurement[];
+  completedWarmupsCount: number;
+  warmupHistoryDates: string[];
   onAddBodyMeasurement: (entry: BodyMeasurement) => void;
   onUpdateSession: (updated: WorkoutSession) => void;
   onDeleteSession: (sessionId: string) => void;
 }
+
+const BADGE_ICON_MAP: Record<BadgeItem['icon'], React.ElementType> = {
+  flame: Flame,
+  dumbbell: Dumbbell,
+  trophy: Trophy,
+  zap: Zap,
+  target: Target,
+  shield: Shield,
+  award: Award,
+  crown: Crown,
+};
 
 interface DataPoint {
   label: string;
@@ -43,7 +87,7 @@ const SimpleLineChart: React.FC<{
 }> = ({ points, unit, emptyText, accent = '#C8F135' }) => {
   if (points.length === 0) {
     return (
-      <div className="flex h-48 items-center justify-center rounded-xl border border-dashed border-white/10 bg-[#0D1016] px-4 text-center text-xs text-zinc-400">
+      <div className="kx-well flex h-44 items-center justify-center border border-dashed border-white/[0.08] px-5 text-center text-xs text-zinc-400">
         {emptyText}
       </div>
     );
@@ -73,8 +117,8 @@ const SimpleLineChart: React.FC<{
   const polyline = points.map((p, i) => `${getX(i)},${getY(p.value)}`).join(' ');
 
   return (
-    <div className="w-full overflow-x-auto rounded-xl border border-white/6 bg-[#0D1016] p-3" dir="ltr">
-      <svg viewBox={`0 0 ${width} ${height}`} className="h-48 w-full min-w-[320px]">
+    <div className="kx-well-sunk w-full overflow-x-auto rounded-2xl p-3" dir="ltr">
+      <svg viewBox={`0 0 ${width} ${height}`} className="h-44 w-full min-w-[320px]">
         {/* Grid lines */}
         {[0, 0.5, 1].map((ratio, idx) => {
           const y = padT + ratio * (height - padT - padB);
@@ -86,7 +130,7 @@ const SimpleLineChart: React.FC<{
                 x={padL - 8}
                 y={y + 4}
                 textAnchor="end"
-                fill="#71717A"
+                fill="#616878"
                 fontSize="10"
                 fontFamily="JetBrains Mono, monospace"
               >
@@ -114,7 +158,7 @@ const SimpleLineChart: React.FC<{
           const cy = getY(p.value);
           return (
             <g key={i}>
-              <circle cx={cx} cy={cy} r="4.5" fill="#0A0B0E" stroke={accent} strokeWidth="2.2" />
+              <circle cx={cx} cy={cy} r="4.5" fill="#08090C" stroke={accent} strokeWidth="2.2" />
               <text
                 x={cx}
                 y={cy - 9}
@@ -130,7 +174,7 @@ const SimpleLineChart: React.FC<{
                 x={cx}
                 y={height - 10}
                 textAnchor="middle"
-                fill="#71717A"
+                fill="#616878"
                 fontSize="9.5"
                 fontFamily="JetBrains Mono, monospace"
               >
@@ -147,14 +191,57 @@ const SimpleLineChart: React.FC<{
 export const ProgressView: React.FC<ProgressViewProps> = ({
   lang,
   weightUnit,
+  weekStartDay,
   programs,
+  activeProgram,
   effortTrackingMode,
   sessions,
   bodyMeasurements,
+  completedWarmupsCount,
+  warmupHistoryDates,
   onAddBodyMeasurement,
   onUpdateSession,
   onDeleteSession,
 }) => {
+  const orderedDayIds = useMemo(() => activeProgram.days.map((d) => d.id), [activeProgram.days]);
+  const weekly = useMemo(
+    () =>
+      calculateWeeklyStats(sessions, new Date(), {
+        orderedDayIds,
+        daysPerWeekGoal: activeProgram.daysPerWeekGoal,
+        weekStartDay,
+      }),
+    [sessions, orderedDayIds, activeProgram.daysPerWeekGoal, weekStartDay]
+  );
+  const planAnalysis = useMemo(
+    () => analyzeProgramBalance(activeProgram, EXERCISES_BY_ID),
+    [activeProgram]
+  );
+  const motivation = useMemo(
+    () =>
+      computeMotivationSnapshot({
+        sessions,
+        exercisesById: EXERCISES_BY_ID,
+        program: activeProgram,
+        balanceScore: planAnalysis.balanceScore,
+        weekStreak: weekly.weekStreak,
+        weeklyCompletedCount: weekly.completedCount,
+        weeklyGoal: weekly.daysPerWeekGoal,
+        completedWarmupsCount,
+        warmupHistoryDates,
+      }),
+    [
+      sessions,
+      activeProgram,
+      planAnalysis.balanceScore,
+      weekly.weekStreak,
+      weekly.completedCount,
+      weekly.daysPerWeekGoal,
+      completedWarmupsCount,
+      warmupHistoryDates,
+    ]
+  );
+
   const getSessionDayLabel = (s: WorkoutSession) => {
     if (s.dayNameSnapshot) return s.dayNameSnapshot[lang];
     const found = findDayInPrograms(programs, s.dayId, s.programId);
@@ -270,16 +357,192 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
 
   return (
     <div className="space-y-6 pb-8">
-      <header className="space-y-1.5">
-        <h1 className="text-2xl font-bold text-white">{t(UI_TEXT.progress.title, lang)}</h1>
-        <p className="text-sm text-zinc-400">{t(UI_TEXT.progress.subtitle, lang)}</p>
+      <header className="space-y-1">
+        <p className="kx-eyebrow">
+          {lang === 'fa' ? 'پایش عملکرد و دستاوردها' : 'Performance & Milestones'}
+        </p>
+        <h1 className="text-2xl font-extrabold tracking-tight text-white">
+          {t(UI_TEXT.progress.title, lang)}
+        </h1>
+        <p className="text-sm text-[#98A0AE]">{t(UI_TEXT.progress.subtitle, lang)}</p>
       </header>
 
+      {/* Athlete Rank & XP Hero + Achievement Cabinet */}
+      <section className="kx-surface-hero rounded-3xl p-5 sm:p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#C8F135]/15 text-[#C8F135]">
+              <Crown className="h-6 w-6" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-num rounded-full bg-[#C8F135] px-2.5 py-0.5 text-[10px] font-extrabold text-[#08090C]">
+                  {lang === 'fa'
+                    ? `سطح ${fmtNum(motivation.rank.level, lang)}`
+                    : `LVL ${motivation.rank.level}`}
+                </span>
+                <h2 className="text-lg font-extrabold text-white">
+                  {motivation.rank.title[lang]}
+                </h2>
+              </div>
+              <p className="mt-0.5 text-xs text-[#98A0AE]">
+                {motivation.nextRank
+                  ? lang === 'fa'
+                    ? `${fmtNum(motivation.nextRank.minXp - motivation.totalXp, lang)} امتیاز تجربه تا ${motivation.nextRank.title.fa}`
+                    : `${motivation.nextRank.minXp - motivation.totalXp} XP to ${motivation.nextRank.title.en}`
+                  : lang === 'fa'
+                    ? 'بالاترین سطح ورزشکاری فعال است'
+                    : 'Peak athlete tier unlocked'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-4 text-center sm:text-end">
+            <div>
+              <div className="kx-eyebrow">{lang === 'fa' ? 'تجربه کل' : 'Total XP'}</div>
+              <div className="font-num mt-0.5 text-xl font-black text-[#C8F135]">
+                {fmtNum(motivation.totalXp, lang)}
+              </div>
+            </div>
+            <div className="h-8 w-px bg-white/[0.08]" />
+            <div>
+              <div className="kx-eyebrow">{lang === 'fa' ? 'نشان‌ها' : 'Badges'}</div>
+              <div className="font-num mt-0.5 text-xl font-black text-white">
+                {fmtNum(motivation.unlockedCount, lang)}/{fmtNum(motivation.badges.length, lang)}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* XP Progress Track */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-[11px] text-[#98A0AE]">
+            <span>
+              {motivation.nextRank ? motivation.nextRank.title[lang] : motivation.rank.title[lang]}
+            </span>
+            <span className="font-num font-bold text-[#C8F135]">
+              {fmtPercent(motivation.levelProgressPct, lang)}
+            </span>
+          </div>
+          <div className="h-2 w-full overflow-hidden rounded-full bg-white/[0.07]" dir="ltr">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-[#C8F135] to-[#2DD4BF] transition-all duration-500"
+              style={{ width: `${motivation.levelProgressPct}%` }}
+            />
+          </div>
+        </div>
+
+        {/* Quick Real-Data Totals Strip */}
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <div className="kx-well p-3">
+            <div className="text-[10px] text-[#616878]">
+              {lang === 'fa' ? 'جلسات تکمیل‌شده' : 'Workouts'}
+            </div>
+            <div className="font-num mt-1 text-lg font-extrabold text-white">
+              {fmtNum(motivation.totalSessions, lang)}
+            </div>
+          </div>
+          <div className="kx-well p-3">
+            <div className="text-[10px] text-[#616878]">
+              {lang === 'fa' ? 'ست کاری واقعی' : 'Working Sets'}
+            </div>
+            <div className="font-num mt-1 text-lg font-extrabold text-white">
+              {fmtNum(motivation.totalWorkingSets, lang)}
+            </div>
+          </div>
+          <div className="kx-well p-3">
+            <div className="text-[10px] text-[#616878]">
+              {lang === 'fa' ? 'حجم کل' : 'Total Volume'}
+            </div>
+            <div className="font-num mt-1 text-lg font-extrabold text-[#2DD4BF]">
+              {formatVolumeValue(motivation.totalVolumeKg, weightUnit, lang)}
+            </div>
+          </div>
+          <div className="kx-well p-3">
+            <div className="text-[10px] text-[#616878]">
+              {lang === 'fa' ? 'رکورد شخصی' : 'Personal Records'}
+            </div>
+            <div className="font-num mt-1 text-lg font-extrabold text-[#F59E0B]">
+              {fmtNum(motivation.totalPrs, lang)}
+            </div>
+          </div>
+        </div>
+
+        {/* 9-Badge Achievement Cabinet */}
+        <div className="border-t border-white/[0.06] pt-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-bold text-white">
+              {lang === 'fa' ? 'کابینت نشان‌ها و دستاوردها' : 'Achievement Badges'}
+            </h3>
+            <span className="text-[11px] text-[#98A0AE]">
+              {lang === 'fa' ? 'مبتنی بر داده‌های واقعی تمرین شما' : 'Earned strictly from logged work'}
+            </span>
+          </div>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {motivation.badges.map((badge) => {
+              const Icon = BADGE_ICON_MAP[badge.icon];
+              const pct = Math.min(100, Math.round((badge.progress / Math.max(1, badge.target)) * 100));
+              return (
+                <div
+                  key={badge.id}
+                  className={`rounded-2xl p-3.5 transition ${
+                    badge.unlocked
+                      ? 'bg-[#C8F135]/[0.07] border border-[#C8F135]/25'
+                      : 'kx-well opacity-85'
+                  }`}
+                >
+                  <div className="flex items-start gap-3">
+                    <div
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                        badge.unlocked
+                          ? 'bg-[#C8F135] text-[#08090C]'
+                          : 'bg-white/[0.05] text-zinc-500'
+                      }`}
+                    >
+                      {badge.unlocked ? <Icon className="h-4.5 w-4.5" /> : <Lock className="h-4 w-4" />}
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`truncate text-xs font-bold ${
+                            badge.unlocked ? 'text-white' : 'text-zinc-300'
+                          }`}
+                        >
+                          {badge.title[lang]}
+                        </span>
+                        <span
+                          className={`font-num shrink-0 text-[10px] font-bold ${
+                            badge.unlocked ? 'text-[#C8F135]' : 'text-[#616878]'
+                          }`}
+                        >
+                          {fmtNum(badge.progress, lang)}/{fmtNum(badge.target, lang)}
+                        </span>
+                      </div>
+                      <p className="text-[11px] leading-snug text-[#98A0AE]">
+                        {badge.description[lang]}
+                      </p>
+                      <div className="h-1 w-full overflow-hidden rounded-full bg-white/[0.07]" dir="ltr">
+                        <div
+                          className={`h-full rounded-full transition-all ${
+                            badge.unlocked ? 'bg-[#C8F135]' : 'bg-white/25'
+                          }`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
       {/* Chart 1: Exercise Progression */}
-      <section className="space-y-4 rounded-2xl border border-white/8 bg-[#13161E] p-5">
+      <section className="kx-surface space-y-4 rounded-3xl p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <TrendingUp className="h-5 w-5 text-[#C8F135]" />
+            <TrendingUp className="h-4.5 w-4.5 text-[#C8F135]" />
             <h2 className="text-base font-bold text-white">
               {t(UI_TEXT.progress.exerciseChartTitle, lang)}
             </h2>
@@ -289,7 +552,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
             aria-label={lang === 'fa' ? 'انتخاب حرکت برای نمودار' : 'Select exercise for chart'}
             value={selectedExerciseId}
             onChange={(e) => setSelectedExerciseId(e.target.value)}
-            className="min-h-[40px] max-w-full rounded-xl border border-white/12 bg-[#0A0B0E] px-3 py-2 text-xs font-medium text-white focus:border-[#C8F135] focus:outline-none"
+            className="kx-input min-h-[38px] max-w-full rounded-xl px-3 py-1.5 text-xs font-medium"
           >
             {ALL_EXERCISES.map((ex) => (
               <option key={ex.id} value={ex.id}>
@@ -312,9 +575,9 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
 
       {/* Charts 2 & 3: Volume & Body Weight */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <section className="space-y-4 rounded-2xl border border-white/8 bg-[#13161E] p-5">
+        <section className="kx-surface space-y-4 rounded-3xl p-5">
           <div className="flex items-center gap-2">
-            <BarChart3 className="h-5 w-5 text-sky-400" />
+            <BarChart3 className="h-4.5 w-4.5 text-[#2DD4BF]" />
             <h2 className="text-base font-bold text-white">
               {t(UI_TEXT.progress.weeklyVolumeTitle, lang)}
             </h2>
@@ -322,7 +585,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
           <SimpleLineChart
             points={volumePoints}
             unit="kg"
-            accent="#38BDF8"
+            accent="#2DD4BF"
             emptyText={
               lang === 'fa'
                 ? 'پس از ثبت اولین تمرین، مجموع حجم وزنه‌های جابه‌جاشده هر جلسه اینجا نمایش داده می‌شود.'
@@ -331,10 +594,10 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
           />
         </section>
 
-        <section className="space-y-4 rounded-2xl border border-white/8 bg-[#13161E] p-5">
+        <section className="kx-surface space-y-4 rounded-3xl p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Scale className="h-5 w-5 text-amber-400" />
+              <Scale className="h-4.5 w-4.5 text-[#F59E0B]" />
               <h2 className="text-base font-bold text-white">
                 {t(UI_TEXT.progress.bodyWeightTitle, lang)}
               </h2>
@@ -342,21 +605,18 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
             <button
               type="button"
               onClick={() => setShowBodyForm((v) => !v)}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#1C202B] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#C8F135] hover:text-[#0A0B0E]"
+              className="kx-btn-tonal inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold"
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus className="h-3.5 w-3.5 text-[#C8F135]" />
               <span>{t(UI_TEXT.progress.logBodyBtn, lang)}</span>
             </button>
           </div>
 
           {showBodyForm && (
-            <form
-              onSubmit={handleSaveBody}
-              className="space-y-3 rounded-xl border border-white/10 bg-[#0D1016] p-4"
-            >
+            <form onSubmit={handleSaveBody} className="kx-well-sunk space-y-3 rounded-2xl p-4">
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label htmlFor="bw-date" className="mb-1 block text-[11px] text-zinc-400">
+                  <label htmlFor="bw-date" className="mb-1 block text-[11px] text-[#98A0AE]">
                     {lang === 'fa' ? 'تاریخ' : 'Date'}
                   </label>
                   <input
@@ -364,11 +624,11 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                     type="date"
                     value={bwDate}
                     onChange={(e) => setBwDate(e.target.value)}
-                    className="font-num w-full rounded-lg border border-white/10 bg-[#141720] px-2.5 py-2 text-xs text-white"
+                    className="kx-input font-num w-full rounded-lg px-2.5 py-2 text-xs"
                   />
                 </div>
                 <div>
-                  <label htmlFor="bw-kg" className="mb-1 block text-[11px] text-zinc-400">
+                  <label htmlFor="bw-kg" className="mb-1 block text-[11px] text-[#98A0AE]">
                     {lang === 'fa' ? 'وزن بدن (کیلو) *' : 'Body Weight (kg) *'}
                   </label>
                   <input
@@ -378,11 +638,11 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                     value={bwKg}
                     onChange={(e) => setBwKg(e.target.value)}
                     placeholder="75.0"
-                    className="font-num w-full rounded-lg border border-white/10 bg-[#141720] px-2.5 py-2 text-xs text-white"
+                    className="kx-input font-num w-full rounded-lg px-2.5 py-2 text-xs"
                   />
                 </div>
                 <div>
-                  <label htmlFor="bw-waist" className="mb-1 block text-[11px] text-zinc-400">
+                  <label htmlFor="bw-waist" className="mb-1 block text-[11px] text-[#98A0AE]">
                     {lang === 'fa' ? 'دور کمر (سانتی‌متر)' : 'Waist (cm, optional)'}
                   </label>
                   <input
@@ -392,11 +652,11 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                     value={waistCm}
                     onChange={(e) => setWaistCm(e.target.value)}
                     placeholder="82"
-                    className="font-num w-full rounded-lg border border-white/10 bg-[#141720] px-2.5 py-2 text-xs text-white"
+                    className="kx-input font-num w-full rounded-lg px-2.5 py-2 text-xs"
                   />
                 </div>
                 <div>
-                  <label htmlFor="bw-arm" className="mb-1 block text-[11px] text-zinc-400">
+                  <label htmlFor="bw-arm" className="mb-1 block text-[11px] text-[#98A0AE]">
                     {lang === 'fa' ? 'دور بازو (سانتی‌متر)' : 'Arm (cm, optional)'}
                   </label>
                   <input
@@ -406,7 +666,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                     value={armCm}
                     onChange={(e) => setArmCm(e.target.value)}
                     placeholder="36"
-                    className="font-num w-full rounded-lg border border-white/10 bg-[#141720] px-2.5 py-2 text-xs text-white"
+                    className="kx-input font-num w-full rounded-lg px-2.5 py-2 text-xs"
                   />
                 </div>
               </div>
@@ -415,13 +675,13 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowBodyForm(false)}
-                  className="rounded-lg px-3 py-1.5 text-xs text-zinc-400"
+                  className="rounded-lg px-3 py-1.5 text-xs text-zinc-400 hover:text-white"
                 >
                   {t(UI_TEXT.common.cancel, lang)}
                 </button>
                 <button
                   type="submit"
-                  className="rounded-lg bg-[#C8F135] px-4 py-1.5 text-xs font-bold text-[#0A0B0E]"
+                  className="kx-btn-volt rounded-lg px-4 py-1.5 text-xs"
                 >
                   {t(UI_TEXT.common.save, lang)}
                 </button>
@@ -443,16 +703,16 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
       </div>
 
       {/* Compare Two Training Sessions */}
-      <section className="space-y-4 rounded-2xl border border-white/8 bg-[#13161E] p-5">
+      <section className="kx-surface space-y-4 rounded-3xl p-5">
         <div className="flex items-center gap-2">
-          <GitCompare className="h-5 w-5 text-[#C8F135]" />
+          <GitCompare className="h-4.5 w-4.5 text-[#C8F135]" />
           <h2 className="text-base font-bold text-white">
             {t(UI_TEXT.progress.compareTitle, lang)}
           </h2>
         </div>
 
         {sessions.length < 2 ? (
-          <p className="rounded-xl border border-dashed border-white/10 bg-[#0D1016] p-4 text-xs text-zinc-400">
+          <p className="kx-well border border-dashed border-white/[0.08] p-4 text-xs text-zinc-400">
             {lang === 'fa'
               ? 'برای مقایسه دو جلسه، حداقل ۲ جلسه تمرینی باید ثبت شده باشد.'
               : 'Log at least 2 workout sessions to compare them side by side.'}
@@ -464,7 +724,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                 aria-label={lang === 'fa' ? 'انتخاب جلسه اول' : 'Select Session A'}
                 value={compareA}
                 onChange={(e) => setCompareA(e.target.value)}
-                className="min-h-[42px] rounded-xl border border-white/10 bg-[#0A0B0E] px-3 py-2 text-xs text-white"
+                className="kx-input min-h-[40px] rounded-xl px-3 py-2 text-xs"
               >
                 <option value="">{lang === 'fa' ? 'انتخاب جلسه اول...' : 'Select Session A...'}</option>
                 {sortedAsc.map((s) => (
@@ -478,7 +738,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                 aria-label={lang === 'fa' ? 'انتخاب جلسه دوم' : 'Select Session B'}
                 value={compareB}
                 onChange={(e) => setCompareB(e.target.value)}
-                className="min-h-[42px] rounded-xl border border-white/10 bg-[#0A0B0E] px-3 py-2 text-xs text-white"
+                className="kx-input min-h-[40px] rounded-xl px-3 py-2 text-xs"
               >
                 <option value="">{lang === 'fa' ? 'انتخاب جلسه دوم...' : 'Select Session B...'}</option>
                 {sortedAsc.map((s) => (
@@ -490,8 +750,8 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
             </div>
 
             {sessionObjA && sessionObjB && (
-              <div className="grid grid-cols-2 gap-3 rounded-xl border border-white/8 bg-[#0D1016] p-4 text-xs">
-                {[sessionObjA, sessionObjB].map((sess) => {
+              <div className="kx-well grid grid-cols-2 gap-4 divide-x divide-white/[0.06] rtl:divide-x-reverse p-4 text-xs">
+                {[sessionObjA, sessionObjB].map((sess, i) => {
                   const vol = calculateSessionVolumeKg(sess, EXERCISES_BY_ID);
                   const workingSets = sess.exercises.reduce(
                     (sum, e) => sum + getCompletedWorkingSets(e).length,
@@ -502,20 +762,28 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                     0
                   );
                   return (
-                    <div key={sess.id} className="space-y-1.5">
+                    <div key={sess.id} className={`space-y-1.5 ${i === 1 ? 'ps-4' : ''}`}>
                       <div className="font-num font-bold text-[#C8F135]">{sess.dateISO}</div>
-                      <div className="text-zinc-300">{getSessionDayLabel(sess)}</div>
-                      <div className="font-num text-zinc-400">
-                        {t(UI_TEXT.live.totalVolume, lang)}: <strong className="text-white">{formatVolumeValue(vol, weightUnit, lang)}</strong>
+                      <div className="font-medium text-zinc-200">{getSessionDayLabel(sess)}</div>
+                      <div className="text-[#98A0AE]">
+                        {t(UI_TEXT.live.totalVolume, lang)}:{' '}
+                        <strong className="font-num text-white">{formatVolumeValue(vol, weightUnit, lang)}</strong>
                       </div>
-                      <div className="font-num text-zinc-400">
-                        {t(UI_TEXT.live.workingSetsDone, lang)}: <strong className="text-white">{workingSets}</strong>
+                      <div className="text-[#98A0AE]">
+                        {t(UI_TEXT.live.workingSetsDone, lang)}:{' '}
+                        <strong className="font-num text-white">{fmtNum(workingSets, lang)}</strong>
                       </div>
-                      <div className="font-num text-zinc-400">
-                        {t(UI_TEXT.live.totalReps, lang)}: <strong className="text-white">{totalReps}</strong>
+                      <div className="text-[#98A0AE]">
+                        {t(UI_TEXT.live.totalReps, lang)}:{' '}
+                        <strong className="font-num text-white">{fmtNum(totalReps, lang)}</strong>
                       </div>
-                      <div className="font-num text-zinc-400">
-                        {t(UI_TEXT.live.duration, lang)}: <strong className="text-white">{sess.durationMinutes}m</strong>
+                      <div className="text-[#98A0AE]">
+                        {t(UI_TEXT.live.duration, lang)}:{' '}
+                        <strong className="font-num text-white">
+                          {lang === 'fa'
+                            ? `${fmtNum(sess.durationMinutes, lang)} دقیقه`
+                            : `${sess.durationMinutes}m`}
+                        </strong>
                       </div>
                     </div>
                   );
@@ -527,17 +795,17 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
       </section>
 
       {/* Historical Workout Logs */}
-      <section className="space-y-3 rounded-2xl border border-white/8 bg-[#13161E] p-5">
+      <section className="kx-surface space-y-3 rounded-3xl p-5">
         <h2 className="text-base font-bold text-white">{t(UI_TEXT.progress.historyTitle, lang)}</h2>
 
         {sessions.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-white/10 bg-[#0D1016] p-6 text-center text-xs text-zinc-400">
+          <div className="kx-well border border-dashed border-white/[0.08] p-6 text-center text-xs text-zinc-400">
             {lang === 'fa'
               ? 'هنوز هیچ جلسه تمرینی ثبت نشده است. اولین جلسه خود را از داشبورد یا برنامه من شروع کنید.'
               : 'No workout logs recorded yet. Start your first session from Dashboard or My Plan.'}
           </div>
         ) : (
-          <div className="space-y-2.5">
+          <div className="divide-y divide-white/[0.055]">
             {[...sortedAsc].reverse().map((sess) => {
               const isOpen = expandedSessionId === sess.id;
               const vol = calculateSessionVolumeKg(sess, EXERCISES_BY_ID);
@@ -549,42 +817,43 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
               const isPendingDelete = pendingDeleteId === sess.id;
 
               return (
-                <div
-                  key={sess.id}
-                  className="overflow-hidden rounded-xl border border-white/8 bg-[#0D1016]"
-                >
-                  <div className="flex items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
+                <div key={sess.id} className="py-2 first:pt-0 last:pb-0">
+                  <div className="flex items-center justify-between gap-2 rounded-xl px-1 py-1.5 transition hover:bg-white/[0.025]">
                     <button
                       type="button"
                       onClick={() => setExpandedSessionId(isOpen ? null : sess.id)}
                       aria-expanded={isOpen}
-                      className="flex min-h-[44px] min-w-0 flex-1 items-center justify-between gap-2 text-start transition hover:opacity-90"
+                      className="flex min-h-[42px] min-w-0 flex-1 items-center justify-between gap-2 text-start transition"
                     >
                       <div className="min-w-0">
                         <div className="truncate text-sm font-bold text-white">
                           {getSessionDayLabel(sess)}
                         </div>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-zinc-400">
+                        <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[#98A0AE]">
                           <span className="font-num" dir="ltr">{sess.dateISO}</span>
                           <span aria-hidden="true">·</span>
                           <span>
-                            <span className="font-num">{setsDone}</span> {t(UI_TEXT.common.sets, lang)}
+                            <span className="font-num">{fmtNum(setsDone, lang)}</span> {t(UI_TEXT.common.sets, lang)}
                           </span>
                           <span aria-hidden="true">·</span>
                           <span className="font-num" dir={lang === 'fa' ? 'rtl' : 'ltr'}>{formatVolumeValue(vol, weightUnit, lang)}</span>
                           <span aria-hidden="true">·</span>
-                          <span className="font-num" dir="ltr">{sess.durationMinutes}m</span>
+                          <span className="font-num" dir={lang === 'fa' ? 'rtl' : 'ltr'}>
+                            {lang === 'fa'
+                              ? `${fmtNum(sess.durationMinutes, lang)} دقیقه`
+                              : `${sess.durationMinutes}m`}
+                          </span>
                         </div>
                       </div>
                       {isOpen ? (
                         <ChevronUp className="h-4 w-4 shrink-0 text-zinc-400" />
                       ) : (
-                        <ChevronDown className="h-4 w-4 shrink-0 text-zinc-400" />
+                        <ChevronDown className="h-4 w-4 shrink-0 text-zinc-500" />
                       )}
                     </button>
 
                     {/* Quick Edit & Delete Actions */}
-                    <div className="flex shrink-0 items-center gap-1.5">
+                    <div className="flex shrink-0 items-center gap-1">
                       {!isPendingDelete ? (
                         <>
                           <button
@@ -598,7 +867,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                                 ? `ویرایش جلسه ${sess.dateISO}`
                                 : `Edit session ${sess.dateISO}`
                             }
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-[#141720] text-zinc-300 transition hover:border-[#C8F135]/50 hover:text-[#C8F135]"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-white/[0.06] hover:text-[#C8F135]"
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </button>
@@ -610,7 +879,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                                 ? `حذف جلسه ${sess.dateISO}`
                                 : `Delete session ${sess.dateISO}`
                             }
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-[#141720] text-zinc-400 transition hover:border-red-500/40 hover:text-red-400"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-red-500/10 hover:text-red-400"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -626,14 +895,14 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                               if (compareB === sess.id) setCompareB('');
                               if (expandedSessionId === sess.id) setExpandedSessionId(null);
                             }}
-                            className="min-h-[36px] rounded-lg bg-red-500 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-red-600"
+                            className="min-h-[32px] rounded-lg bg-red-500 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-red-600"
                           >
                             {lang === 'fa' ? 'حذف' : 'Delete'}
                           </button>
                           <button
                             type="button"
                             onClick={() => setPendingDeleteId(null)}
-                            className="min-h-[36px] rounded-lg border border-white/10 bg-[#141720] px-2 py-1 text-[11px] text-zinc-300"
+                            className="kx-btn-tonal min-h-[32px] rounded-lg px-2 py-1 text-[11px]"
                           >
                             {lang === 'fa' ? 'لغو' : 'Cancel'}
                           </button>
@@ -643,9 +912,9 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                   </div>
 
                   {isOpen && (
-                    <div className="space-y-2.5 border-t border-white/6 px-4 py-3 text-xs">
+                    <div className="kx-well mt-1.5 space-y-2.5 p-3.5 text-xs">
                       {sess.sessionNotes && (
-                        <div className="rounded-lg border border-white/6 bg-[#13161E] px-3 py-2 text-[11px] text-zinc-300">
+                        <div className="rounded-lg bg-white/[0.04] px-3 py-2 text-[11px] text-zinc-300">
                           {sess.sessionNotes}
                         </div>
                       )}
@@ -657,13 +926,13 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                         return (
                           <div
                             key={exLog.exerciseId}
-                            className="space-y-0.5 border-b border-white/5 pb-2 last:border-b-0 last:pb-0"
+                            className="space-y-0.5 border-b border-white/[0.05] pb-2 last:border-b-0 last:pb-0"
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <span className="font-semibold text-zinc-200">
                                 {ex ? (lang === 'fa' ? ex.nameFa : ex.nameEn) : exLog.exerciseId}
                               </span>
-                              <span className="font-num text-zinc-400">
+                              <span className="font-num text-[#98A0AE]">
                                 {working
                                   .map((s) => {
                                     const eff = formatEffortLabel(s.rir, effortTrackingMode, lang);
@@ -681,13 +950,13 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                         );
                       })}
 
-                      <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-white/6">
+                      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-white/[0.05] pt-2">
                         <button
                           type="button"
                           onClick={() => setEditingSession(sess)}
-                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-white/12 bg-[#141720] px-3 py-1.5 text-xs font-semibold text-zinc-200 transition hover:border-[#C8F135]/50 hover:text-[#C8F135]"
+                          className="kx-btn-tonal inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold"
                         >
-                          <Pencil className="h-3.5 w-3.5" />
+                          <Pencil className="h-3.5 w-3.5 text-[#C8F135]" />
                           <span>{lang === 'fa' ? 'ویرایش جزئیات این روز' : 'Edit Session Details'}</span>
                         </button>
                       </div>

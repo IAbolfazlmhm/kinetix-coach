@@ -103,7 +103,24 @@ export type MotionPatternId =
   | 'cable_face_pull'
   | 'parallel_bar_dips'
   | 'hammer_curl'
-  | 'plank';
+  | 'plank'
+  | 'wide_grip_pull_up'
+  | 'smith_machine_squat'
+  | 'hack_squat_machine'
+  | 'smith_seated_shoulder_press'
+  | 'reverse_grip_ohp'
+  | 'arnold_press'
+  | 'cable_rear_delt_crossover'
+  | 'barbell_upright_row'
+  | 'barbell_bicep_curl'
+  | 'cable_preacher_curl'
+  | 'warmup_cardio'
+  | 'warmup_arm_circles'
+  | 'warmup_scap_wrist'
+  | 'warmup_overhead_lat'
+  | 'warmup_torso_twist'
+  | 'warmup_leg_swings'
+  | 'warmup_cat_cow';
 
 export interface MistakeItem {
   title: LocalizedText;
@@ -328,6 +345,8 @@ export interface AppState {
   selectedVariations: Record<string, string>;
   favoriteExerciseIds: string[];
   bodyMeasurements: BodyMeasurement[];
+  completedWarmupsCount?: number;
+  warmupHistoryDates?: string[];
 }
 
 export interface ProgressionRecommendation {

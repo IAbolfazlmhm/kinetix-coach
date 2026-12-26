@@ -386,6 +386,19 @@ export default function App() {
     setState((prev) => ({ ...prev, restSettings }));
   };
 
+  const handleWarmupCompleted = () => {
+    const today = new Date().toISOString().slice(0, 10);
+    setState((prev) => {
+      const existingDates = prev.warmupHistoryDates ?? [];
+      const nextDates = existingDates.includes(today) ? existingDates : [...existingDates, today];
+      return {
+        ...prev,
+        completedWarmupsCount: (prev.completedWarmupsCount ?? 0) + 1,
+        warmupHistoryDates: nextDates,
+      };
+    });
+  };
+
   const handleResetAllData = () => {
     clearAppState();
     const fresh = createInitialAppState(state.language);
@@ -467,9 +480,9 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-[#0A0B0E] text-[#F3F4F6]">
+      <div className="min-h-screen text-[#F4F5F7]">
         {/* Top Navigation Bar */}
-        <header className="sticky top-0 z-30 border-b border-white/8 bg-[#0A0B0E]/92 backdrop-blur-md">
+        <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-[#08090C]/88 backdrop-blur-xl">
           <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:h-16 sm:px-6">
             {/* Brand Wordmark + Offline Status */}
             <div className="flex min-w-0 items-center gap-2.5">
@@ -478,7 +491,9 @@ export default function App() {
                 onClick={() => handleNavClick('dashboard')}
                 className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-base font-extrabold tracking-tight text-white active:scale-[0.98] transition-transform"
               >
-                <Dumbbell className="h-5 w-5 text-[#C8F135]" />
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#C8F135]/12 text-[#C8F135]">
+                  <Dumbbell className="h-4.5 w-4.5" />
+                </span>
                 <span>{t(UI_TEXT.brand, lang)}</span>
               </button>
               <OfflineIndicator lang={lang} />
@@ -558,7 +573,11 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => handleStartWorkout(selectedPlanDay)}
-                  className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#C8F135] px-3.5 py-1.5 text-xs font-bold text-[#0A0B0E] transition hover:brightness-105 active:scale-[0.97] sm:min-h-[40px] sm:px-4"
+                  className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs font-bold transition active:scale-[0.97] sm:min-h-[40px] sm:px-4 ${
+                    activeTab === 'dashboard' && !activeExercise && !inLiveWorkout
+                      ? 'kx-btn-tonal text-zinc-200 hover:text-white'
+                      : 'kx-btn-volt'
+                  }`}
                 >
                   <Play className="h-3.5 w-3.5 fill-current" />
                   <span>{t(UI_TEXT.common.startWorkout, lang)}</span>
@@ -601,6 +620,9 @@ export default function App() {
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
                   onSaveCalibration={handleSaveCalibration}
+                  weekStartDay={state.weekStartDay}
+                  completedWarmupsCount={state.completedWarmupsCount ?? 0}
+                  warmupHistoryDates={state.warmupHistoryDates ?? []}
                 />
               ) : activeExercise ? (
                 <ExerciseDetailView
@@ -638,6 +660,8 @@ export default function App() {
                   sessions={state.sessions}
                   activeDraft={state.activeDraft}
                   calibrations={state.calibrations}
+                  completedWarmupsCount={state.completedWarmupsCount ?? 0}
+                  warmupHistoryDates={state.warmupHistoryDates ?? []}
                   onStartWorkout={handleStartWorkout}
                   onResumeDraft={handleResumeDraft}
                   onOpenPlanDay={(dayId) => {
@@ -653,6 +677,7 @@ export default function App() {
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
                   onOpenExercise={openExerciseFromBrowse}
+                  onOpenProgress={() => handleNavClick('progress')}
                   onQuickLogCompletedDay={handleQuickLogCompletedDay}
                 />
               ) : activeTab === 'plan' ? (
@@ -697,11 +722,15 @@ export default function App() {
               ) : activeTab === 'warmup' ? (
                 <WarmupView
                   lang={lang}
+                  weightUnit={state.weightUnit}
                   program={activeProgram}
                   walksToGym={Boolean(state.profile.walksToGym)}
                   selectedDay={selectedPlanDay}
+                  sessions={state.sessions}
+                  calibrations={state.calibrations}
                   onSelectDay={setSelectedPlanDay}
                   onStartWorkout={handleStartWorkout}
+                  onWarmupCompleted={handleWarmupCompleted}
                 />
               ) : activeTab === 'library' ? (
                 <ExerciseLibraryView
@@ -716,10 +745,14 @@ export default function App() {
                 <ProgressView
                   lang={lang}
                   weightUnit={state.weightUnit}
+                  weekStartDay={state.weekStartDay}
                   programs={state.programs}
+                  activeProgram={activeProgram}
                   effortTrackingMode={state.effortTrackingMode}
                   sessions={state.sessions}
                   bodyMeasurements={state.bodyMeasurements}
+                  completedWarmupsCount={state.completedWarmupsCount ?? 0}
+                  warmupHistoryDates={state.warmupHistoryDates ?? []}
                   onAddBodyMeasurement={handleAddBodyMeasurement}
                   onUpdateSession={handleUpdateSession}
                   onDeleteSession={handleDeleteSession}

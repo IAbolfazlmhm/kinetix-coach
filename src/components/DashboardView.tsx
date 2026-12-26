@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
+import { motion } from 'motion/react';
 import {
   AlertTriangle,
+  Award,
   CalendarCheck2,
   CheckCircle2,
   ChevronDown,
@@ -8,11 +10,12 @@ import {
   ChevronRight,
   ChevronUp,
   Flame,
-  Footprints,
   Info,
   Play,
   SlidersHorizontal,
+  Sparkles,
   Trophy,
+  Zap,
 } from 'lucide-react';
 import {
   ActiveWorkoutDraft,
@@ -27,7 +30,7 @@ import {
   WorkoutSession,
 } from '../types/workout';
 import { ALL_EXERCISES, EXERCISES_BY_ID } from '../data/workoutPlan';
-import { UI_TEXT, fmtNum, fmtPercent, t } from '../data/i18n';
+import { UI_TEXT, fmtNum, fmtPercent, t, toFaDigits } from '../data/i18n';
 import {
   calculateSessionMetrics,
   calculateWeeklyStats,
@@ -41,6 +44,7 @@ import {
   resolveDayExercises,
   summarizeDaySubtitle,
 } from '../utils/programEngine';
+import { computeMotivationSnapshot } from '../utils/motivationEngine';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface DashboardViewProps {
@@ -53,12 +57,15 @@ interface DashboardViewProps {
   sessions: WorkoutSession[];
   activeDraft: ActiveWorkoutDraft | null;
   calibrations: Record<string, CalibrationRecord>;
+  completedWarmupsCount: number;
+  warmupHistoryDates: string[];
   onStartWorkout: (dayId: DayId) => void;
   onResumeDraft: () => void;
   onOpenPlanDay: (dayId: DayId) => void;
   onOpenBuilder: () => void;
   onOpenWarmup: (dayId: DayId) => void;
   onOpenExercise: (exerciseId: string) => void;
+  onOpenProgress: () => void;
   onQuickLogCompletedDay: (dayId: DayId, dateISO: string, durationMinutes?: number) => void;
 }
 
@@ -68,21 +75,21 @@ const WeeklyProgressRing: React.FC<{
   rate: number;
   lang: Language;
 }> = ({ completed, goal, rate, lang }) => {
-  const size = 68;
-  const stroke = 6;
+  const size = 86;
+  const stroke = 6.5;
   const r = (size - stroke) / 2;
   const circ = 2 * Math.PI * r;
   const offset = circ * (1 - Math.min(1, rate / 100));
 
   return (
-    <div className="relative flex h-[68px] w-[68px] shrink-0 items-center justify-center">
+    <div className="relative flex h-[86px] w-[86px] shrink-0 items-center justify-center">
       <svg width={size} height={size} className="-rotate-90">
         <circle
           cx={size / 2}
           cy={size / 2}
           r={r}
           fill="none"
-          stroke="rgba(255,255,255,0.08)"
+          stroke="rgba(255,255,255,0.075)"
           strokeWidth={stroke}
         />
         <circle
@@ -95,12 +102,15 @@ const WeeklyProgressRing: React.FC<{
           strokeLinecap="round"
           strokeDasharray={circ}
           strokeDashoffset={offset}
-          style={{ transition: 'stroke-dashoffset 0.5s ease' }}
+          style={{ transition: 'stroke-dashoffset 0.55s cubic-bezier(0.22,1,0.36,1)' }}
         />
       </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="font-num text-sm font-black text-white leading-none" dir="ltr">
+      <div className="absolute inset-0 flex flex-col items-center justify-center gap-0.5">
+        <span className="font-num text-base font-extrabold text-white leading-none" dir="ltr">
           {fmtNum(completed, lang)}/{fmtNum(goal, lang)}
+        </span>
+        <span className="font-num text-[10px] font-semibold text-[#C8F135]">
+          {fmtPercent(rate, lang)}
         </span>
       </div>
     </div>
@@ -117,12 +127,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   sessions,
   activeDraft,
   calibrations,
+  completedWarmupsCount,
+  warmupHistoryDates,
   onStartWorkout,
   onResumeDraft,
   onOpenPlanDay,
   onOpenBuilder,
   onOpenWarmup,
   onOpenExercise,
+  onOpenProgress,
   onQuickLogCompletedDay,
 }) => {
   const [quickLogDayId, setQuickLogDayId] = useState<DayId | null>(null);
@@ -146,6 +159,31 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     [program]
   );
 
+  const motivation = useMemo(
+    () =>
+      computeMotivationSnapshot({
+        sessions,
+        exercisesById: EXERCISES_BY_ID,
+        program,
+        balanceScore: planAnalysis.balanceScore,
+        weekStreak: weekly.weekStreak,
+        weeklyCompletedCount: weekly.completedCount,
+        weeklyGoal: weekly.daysPerWeekGoal,
+        completedWarmupsCount,
+        warmupHistoryDates,
+      }),
+    [
+      sessions,
+      program,
+      planAnalysis.balanceScore,
+      weekly.weekStreak,
+      weekly.completedCount,
+      weekly.daysPerWeekGoal,
+      completedWarmupsCount,
+      warmupHistoryDates,
+    ]
+  );
+
   const insights = useMemo(
     () =>
       generateSmartInsights(
@@ -158,7 +196,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     [sessions, calibrations, profile, planAnalysis.insights]
   );
 
-  const visibleInsights = showAllInsights ? insights : insights.slice(0, 1);
+  const visibleInsights = showAllInsights ? insights : insights.slice(0, 2);
   const nextPlan = program.days.find((d) => d.id === weekly.nextPlannedDay) ?? program.days[0];
   const nextPlanIndex = program.days.findIndex((d) => d.id === nextPlan?.id);
   const nextPlanExercises = useMemo(
@@ -176,15 +214,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     setQuickLogDate(getLocalDateISO());
     setQuickLogDuration(String(est || 45));
     setQuickLogDayId(dayId);
-  };
-
-  const getLastSessionLabel = () => {
-    const last = weekly.lastSession;
-    if (!last) return '—';
-    const match = program.days.find((d) => d.id === last.dayId);
-    if (match) return match.name[lang];
-    if (last.dayNameSnapshot) return last.dayNameSnapshot[lang];
-    return lang === 'fa' ? 'جلسه قبلی' : 'Logged';
   };
 
   const recentPrs = useMemo(() => {
@@ -235,20 +264,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     : '';
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 pb-8">
-      {/* Unfinished Workout Resume Banner */}
+    <div className="mx-auto max-w-5xl space-y-5 pb-10">
+      {/* Unfinished Workout Resume Strip */}
       {activeDraft && (
-        <section className="flex items-center justify-between gap-3 rounded-2xl border border-[#C8F135]/40 bg-[#C8F135]/10 p-4">
+        <section className="flex items-center justify-between gap-3 rounded-2xl bg-[#C8F135]/10 px-4 py-3 border border-[#C8F135]/30">
           <div className="min-w-0">
             <div className="text-[11px] font-bold text-[#C8F135]">
-              {lang === 'fa' ? 'جلسه ناتمام ذخیره شده' : 'Workout in Progress'}
+              {lang === 'fa' ? 'جلسه ناتمام ذخیره شده' : 'Session in Progress'}
             </div>
-            <p className="mt-0.5 truncate text-sm font-bold text-white">{draftDayTitle}</p>
+            <p className="truncate text-sm font-bold text-white">{draftDayTitle}</p>
           </div>
           <button
             type="button"
             onClick={onResumeDraft}
-            className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl bg-[#C8F135] px-4 py-2 text-xs font-bold text-[#090B0E] transition hover:brightness-105"
+            className="kx-btn-volt inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl px-4 text-xs"
           >
             <Play className="h-3.5 w-3.5 fill-current" />
             <span>{t(UI_TEXT.common.resumeWorkout, lang)}</span>
@@ -256,30 +285,25 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </section>
       )}
 
-      {/* Command-Center Focal Hero Card */}
-      <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#171C28] via-[#121620] to-[#0C0F16] p-5 sm:p-6">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -end-24 h-64 w-64 rounded-full bg-[#C8F135]/10 blur-3xl"
-        />
-
-        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-3 min-w-0 flex-1">
+      {/* Primary Hero Cockpit — Obsidian Studio Focal Point */}
+      <section className="kx-surface-hero rounded-3xl p-6 sm:p-7">
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 flex-1 space-y-3.5">
             <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-zinc-400">
               <span className="text-[#C8F135] font-bold">
                 {profile.name
                   ? lang === 'fa'
                     ? `سلام ${profile.name}`
-                    : `Hi ${profile.name}`
+                    : `Welcome back, ${profile.name}`
                   : program.name[lang]}
               </span>
-              <span>·</span>
+              <span className="text-zinc-600">·</span>
               <span>
-                {lang === 'fa' ? 'تمرین بعدی' : 'Up Next'}
+                {lang === 'fa' ? `هفته ${fmtNum(weekly.currentTrainingWeek, lang)}` : `Week ${weekly.currentTrainingWeek}`}
               </span>
               {nextPlan && (
                 <>
-                  <span>·</span>
+                  <span className="text-zinc-600">·</span>
                   <span className="text-zinc-300">
                     {lang === 'fa' ? (
                       <span className="font-num" dir="rtl">
@@ -297,10 +321,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
 
             <div>
-              <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+              <h1 className="text-2xl font-extrabold text-white sm:text-[34px] leading-[1.12]">
                 {nextPlan ? nextPlan.name[lang] : program.name[lang]}
               </h1>
-              <p className="mt-1 text-xs font-medium text-zinc-400">
+              <p className="mt-1.5 text-xs font-medium text-zinc-400 sm:text-sm">
                 {nextPlan
                   ? summarizeDaySubtitle(nextPlan, EXERCISES_BY_ID, lang)
                   : lang === 'fa'
@@ -314,12 +338,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onStartWorkout(nextPlan.id)}
-                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#C8F135] px-6 py-3 text-sm font-extrabold text-[#090B0E] transition hover:brightness-105 active:scale-[0.98]"
+                  className="kx-btn-volt inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl px-6 text-sm"
                 >
                   <Play className="h-4 w-4 fill-current" />
                   <span>
                     {lang === 'fa'
-                      ? `شروع تمرین روز ${fmtNum(nextPlanIndex + 1, lang)}`
+                      ? `شروع روز ${fmtNum(nextPlanIndex + 1, lang)}`
                       : `Start Day ${nextPlanIndex + 1}`}
                   </span>
                 </button>
@@ -329,7 +353,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenPlanDay(nextPlan.id)}
-                  className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.04] px-4 py-2.5 text-xs font-semibold text-zinc-200 transition hover:bg-white/[0.08]"
+                  className="kx-btn-tonal inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-2xl px-4 text-xs font-semibold"
                 >
                   <span>{lang === 'fa' ? 'مرور حرکات' : 'Preview'}</span>
                   <ChevronIcon className="h-4 w-4" />
@@ -339,16 +363,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <button
                 type="button"
                 onClick={onOpenBuilder}
-                className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-transparent px-3.5 py-2.5 text-xs font-semibold text-zinc-300 transition hover:bg-white/[0.06] hover:text-white"
+                className="inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-2xl px-3.5 text-xs font-semibold text-zinc-400 transition hover:bg-white/[0.05] hover:text-white"
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" />
-                <span>{lang === 'fa' ? 'ساخت / ویرایش برنامه' : 'Customize Plan'}</span>
+                <span>{lang === 'fa' ? 'ویرایش برنامه' : 'Customize'}</span>
               </button>
             </div>
           </div>
 
-          {/* Sleek Weekly Goal Ring */}
-          <div className="flex items-center gap-3.5 rounded-2xl border border-white/8 bg-[#0B0E14]/80 px-4 py-3 sm:flex-col sm:gap-2 sm:py-4 shrink-0">
+          <div className="flex items-center gap-4 sm:flex-col sm:gap-2 shrink-0">
             <WeeklyProgressRing
               completed={weekly.completedCount}
               goal={weekly.daysPerWeekGoal}
@@ -357,128 +380,160 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             />
             <div className="sm:text-center">
               <div className="text-[11px] font-bold text-white">
-                {lang === 'fa' ? 'هدف هفتگی' : 'Weekly Goal'}
+                {lang === 'fa' ? 'هدف هفتگی' : 'Weekly Ring'}
               </div>
-              <div className="font-num text-[11px] text-[#C8F135]">
-                {fmtPercent(weekly.weeklyCompletionRate, lang)}
+              <div className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-amber-400">
+                <Flame className="h-3.5 w-3.5" />
+                <span className="font-num">
+                  {lang === 'fa'
+                    ? `${fmtNum(weekly.weekStreak, lang)} هفته`
+                    : `${weekly.weekStreak}w streak`}
+                </span>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Dynamic Warm-Up Entry Card */}
+      {/* Motivation & Habit Bar: Athlete Rank XP + 14-Day Momentum Strip */}
+      <section className="kx-surface rounded-3xl p-5 space-y-4">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-center">
+          {/* Athlete Rank & XP */}
+          <div className="space-y-2.5 lg:col-span-5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-400/14 text-amber-400">
+                  <Zap className="h-4.5 w-4.5" />
+                </span>
+                <div>
+                  <div className="text-xs font-extrabold text-white">
+                    {lang === 'fa'
+                      ? `سطح ${fmtNum(motivation.rank.level, lang)} · ${motivation.rank.title.fa}`
+                      : `Lv.${motivation.rank.level} · ${motivation.rank.title.en}`}
+                  </div>
+                  <div className="font-num text-[11px] text-zinc-400" dir="ltr">
+                    {fmtNum(motivation.totalXp, lang)} XP
+                    {motivation.nextRank && ` / ${fmtNum(motivation.nextRank.minXp, lang)}`}
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={onOpenProgress}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#C8F135] hover:underline"
+              >
+                <Award className="h-3.5 w-3.5" />
+                <span className="font-num" dir="ltr">
+                  {fmtNum(motivation.unlockedCount, lang)}/{fmtNum(motivation.badges.length, lang)}
+                </span>
+              </button>
+            </div>
+
+            <div className="h-2 w-full overflow-hidden rounded-full bg-white/[0.06]" dir="ltr">
+              <motion.div
+                className="h-full rounded-full bg-gradient-to-r from-amber-400 to-[#C8F135]"
+                initial={false}
+                animate={{ width: `${Math.max(4, motivation.levelProgressPct)}%` }}
+                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              />
+            </div>
+
+            <p className="text-[11px] leading-relaxed text-zinc-400">
+              {lang === 'fa' ? toFaDigits(motivation.nextNudge.fa) : motivation.nextNudge.en}
+            </p>
+          </div>
+
+          {/* 14-Day Visual Consistency Strip */}
+          <div className="space-y-2.5 lg:col-span-7 lg:border-s lg:border-white/[0.06] lg:ps-5">
+            <div className="flex items-center justify-between gap-2 text-[11px]">
+              <span className="kx-eyebrow">
+                {lang === 'fa' ? 'ریتم ۱۴ روز اخیر' : '14-Day Momentum'}
+              </span>
+              <span className="text-zinc-400">
+                <span className="font-num font-bold text-white">{fmtNum(sessions.length, lang)}</span>{' '}
+                {lang === 'fa' ? 'جلسه ثبت‌شده' : 'total sessions'} ·{' '}
+                <span className="font-num font-bold text-[#C8F135]">
+                  {fmtNum(planAnalysis.balanceScore, lang)}
+                </span>
+                /{fmtNum(100, lang)} {lang === 'fa' ? 'تعادل' : 'balance'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-14 gap-1.5" dir="ltr">
+              {motivation.momentumDays.map((d) => (
+                <div key={d.dateISO} className="flex flex-col items-center gap-1.5">
+                  <div
+                    title={d.dateISO}
+                    className={`h-7 w-full max-w-[26px] rounded-lg transition-transform ${
+                      d.trained
+                        ? 'bg-[#C8F135] shadow-[0_0_12px_-3px_rgba(200,241,53,0.6)]'
+                        : d.warmedUp
+                          ? 'bg-[#2DD4BF]/35 border border-[#2DD4BF]/60'
+                          : d.isToday
+                            ? 'bg-white/[0.06] border border-dashed border-white/35'
+                            : 'bg-white/[0.04]'
+                    }`}
+                  />
+                  <span
+                    className={`text-[9px] font-bold ${
+                      d.isToday ? 'text-[#C8F135]' : 'text-zinc-500'
+                    }`}
+                  >
+                    {d.dayShort[lang]}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Guided 3D Warm-Up Launch Strip */}
       {nextPlan && (
         <button
           type="button"
           onClick={() => onOpenWarmup(nextPlan.id)}
-          className="group flex w-full items-center gap-3.5 rounded-2xl border border-emerald-500/25 bg-gradient-to-r from-[#0F1A16] to-[#12161F] p-4 text-start transition hover:border-emerald-400/45 active:scale-[0.99]"
+          className="kx-surface-warmup group flex w-full items-center gap-4 rounded-3xl p-4 sm:p-5 text-start transition hover:border-[#2DD4BF]/45 active:scale-[0.995]"
         >
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400">
-            <Footprints className="h-5 w-5" />
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#2DD4BF]/14 text-[#2DD4BF]">
+            <Flame className="h-5.5 w-5.5" />
           </div>
-          <div className="min-w-0 flex-1">
-            <div className="text-xs font-bold text-white">
-              {lang === 'fa'
-                ? `گرم‌کردن هوشمند: ${nextPlan.name.fa}`
-                : `Smart Warm-Up: ${nextPlan.name.en}`}
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-extrabold text-white">
+                {lang === 'fa'
+                  ? `استودیوی گرم‌کردن سه‌بعدی: ${nextPlan.name.fa}`
+                  : `3D Warm-Up Studio: ${nextPlan.name.en}`}
+              </span>
+              <span className="rounded-full bg-[#2DD4BF]/14 px-2 py-0.5 text-[10px] font-bold text-[#2DD4BF]">
+                {lang === 'fa' ? '+۲۵ امتیاز' : '+25 XP'}
+              </span>
             </div>
-            <p className="mt-0.5 truncate text-[11px] text-emerald-300/90">
+            <p className="truncate text-xs text-zinc-400">
               {profile.walksToGym
                 ? lang === 'fa'
-                  ? 'پیاده‌روی تا باشگاه هوازی را پوشش می‌دهد — مستقیم نرمش مفصلی'
-                  : 'Commute walk covers cardio — jump into joint prep'
+                  ? 'نرمش مفصلی هدایت‌شده با مدل سه‌بعدی + محاسبه وزنه ست آماده‌سازی (بدون تردمیل)'
+                  : 'Guided 3D joint prep + auto-calculated 40%/65% ramp-up sets (treadmill skipped)'
                 : lang === 'fa'
-                  ? 'تولیدشده اختصاصی بر اساس عضلات اصلی امروز (۴–۶ دقیقه)'
-                  : 'Generated dynamically for today’s target muscles (4–6 min)'}
+                  ? 'تایمر زنده، نمایش سه‌بعدی تحرک مفصلی و ست‌های آماده‌سازی قبل از اولین حرکت سنگین'
+                  : 'Live timer, interactive 3D mobility loops, and ramp-up sets tailored to today’s split'}
             </p>
           </div>
-          <ChevronIcon className="h-4 w-4 shrink-0 text-emerald-400 transition group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
+          <ChevronIcon className="h-5 w-5 shrink-0 text-[#2DD4BF] transition group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
         </button>
       )}
 
-      {/* Clean 4-Card KPI Strip */}
-      <section className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-        <div className="rounded-2xl border border-white/8 bg-[#12161F] p-3.5">
-          <div className="text-[11px] text-zinc-400">{t(UI_TEXT.dashboard.trainingWeek, lang)}</div>
-          <div className="mt-1 flex items-baseline gap-1">
-            <span className="text-xs font-semibold text-zinc-400">
-              {lang === 'fa' ? 'هفته' : 'Week'}
-            </span>
-            <span className="font-num text-xl font-extrabold text-white">
-              {fmtNum(weekly.currentTrainingWeek, lang)}
-            </span>
-          </div>
-          <div className="mt-1 text-[11px] text-zinc-500">
-            <span className="font-num">{fmtNum(sessions.length, lang)}</span>{' '}
-            {lang === 'fa' ? 'جلسه ثبت‌شده' : 'logged'}
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-white/8 bg-[#12161F] p-3.5">
-          <div className="text-[11px] text-zinc-400">
-            {lang === 'fa' ? 'امتیاز تعادل برنامه' : 'Balance Score'}
-          </div>
-          <div className="mt-1 flex items-baseline gap-1" dir="ltr" style={{ justifyContent: lang === 'fa' ? 'flex-end' : 'flex-start' }}>
-            <span className="font-num text-xl font-extrabold text-[#C8F135]">
-              {fmtNum(planAnalysis.balanceScore, lang)}
-            </span>
-            <span className="font-num text-[11px] text-zinc-500">
-              /{fmtNum(100, lang)}
-            </span>
-          </div>
-          <div className="mt-1 text-[11px] text-zinc-500 truncate">
-            <span className="font-num">{fmtNum(planAnalysis.totalWeeklySets, lang)}</span>{' '}
-            {lang === 'fa' ? 'ست هفتگی' : 'sets/wk'}
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-white/8 bg-[#12161F] p-3.5">
-          <div className="text-[11px] text-zinc-400">{t(UI_TEXT.dashboard.streak, lang)}</div>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="font-num text-xl font-extrabold text-white">
-              {fmtNum(weekly.weekStreak, lang)}
-            </span>
-            <span className="text-xs text-zinc-400">{t(UI_TEXT.dashboard.weeksUnit, lang)}</span>
-          </div>
-          <div className="mt-1 truncate text-[11px] text-zinc-500">
-            {weekly.weekStreak > 0
-              ? lang === 'fa'
-                ? 'تداوم فعال'
-                : 'Active streak'
-              : lang === 'fa'
-                ? 'آماده شروع'
-                : 'Ready to start'}
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-white/8 bg-[#12161F] p-3.5">
-          <div className="text-[11px] text-zinc-400">{t(UI_TEXT.dashboard.lastSession, lang)}</div>
-          <div className="mt-1 truncate text-sm font-extrabold text-white">
-            {getLastSessionLabel()}
-          </div>
-          <div className="mt-1 truncate text-[11px] text-zinc-500">
-            {weekly.lastSession ? (
-              <span className="font-num">{fmtNum(weekly.lastSession.dateISO, lang)}</span>
-            ) : (
-              t(UI_TEXT.dashboard.noneLogged, lang)
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* Dynamic Active Plan Split Cards */}
-      <section className="space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base font-extrabold text-white">
-            {program.name[lang]}
-          </h2>
+      {/* Your Weekly Split (Clean Tonal Cards — zero nested border soup) */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between gap-2 px-1">
+          <h2 className="text-base font-extrabold text-white">{program.name[lang]}</h2>
           <button
             type="button"
             onClick={onOpenBuilder}
-            className="text-[11px] font-semibold text-[#C8F135] hover:underline"
+            className="text-xs font-semibold text-[#C8F135] hover:underline"
           >
-            {lang === 'fa' ? 'ویرایش برنامه' : 'Edit Split'}
+            {lang === 'fa' ? 'ویرایش / تعویض برنامه' : 'Edit Split'}
           </button>
         </div>
 
@@ -499,36 +554,30 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             return (
               <article
                 key={day.id}
-                className={`flex flex-col justify-between rounded-2xl border bg-[#12161F] p-4 transition ${
-                  isNext ? 'border-[#C8F135]/40' : 'border-white/8 hover:border-white/18'
+                className={`flex flex-col justify-between rounded-2xl p-4.5 transition ${
+                  isNext
+                    ? 'bg-[#151A24] border border-[#C8F135]/35 shadow-[0_14px_30px_-20px_rgba(200,241,53,0.3)]'
+                    : 'kx-surface hover:bg-[#151820]'
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 text-[11px] font-bold">
-                      <span className="text-zinc-400">
-                        {lang === 'fa' ? `روز ${fmtNum(idx + 1, lang)}` : `Day ${idx + 1}`}
+                      <span className="font-num text-zinc-500">
+                        {lang === 'fa' ? `روز ${fmtNum(idx + 1, lang)}` : `DAY ${idx + 1}`}
                       </span>
-                      <span
-                        className={`inline-flex items-center gap-1 ${
-                          doneThisWeek
-                            ? 'text-emerald-400'
-                            : isNext
-                              ? 'text-[#C8F135]'
-                              : 'text-zinc-500'
-                        }`}
-                      >
-                        {doneThisWeek && <CheckCircle2 className="h-3 w-3" />}
-                        {doneThisWeek
-                          ? t(UI_TEXT.common.completed, lang)
-                          : isNext
-                            ? lang === 'fa'
-                              ? 'نوبت بعدی'
-                              : 'Up Next'
-                            : ''}
-                      </span>
+                      {doneThisWeek ? (
+                        <span className="inline-flex items-center gap-1 text-[#2DD4BF]">
+                          <CheckCircle2 className="h-3 w-3" />
+                          {t(UI_TEXT.common.completed, lang)}
+                        </span>
+                      ) : isNext ? (
+                        <span className="text-[#C8F135]">
+                          {lang === 'fa' ? 'نوبت بعدی' : 'Up Next'}
+                        </span>
+                      ) : null}
                     </div>
-                    <h3 className="mt-1 truncate text-sm font-extrabold text-white">
+                    <h3 className="mt-1.5 truncate text-base font-extrabold text-white">
                       {day.name[lang]}
                     </h3>
                     <p className="mt-0.5 text-[11px] text-zinc-400">
@@ -536,26 +585,24 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     </p>
                   </div>
 
-                  <span
-                    className={`font-num flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-black ${
-                      isNext
-                        ? 'bg-[#C8F135]/15 text-[#C8F135]'
-                        : 'bg-white/5 text-zinc-500'
-                    }`}
+                  <button
+                    type="button"
+                    onClick={() => openQuickLogModal(day.id)}
+                    aria-label={t(UI_TEXT.dashboard.markManualLog, lang)}
+                    title={t(UI_TEXT.dashboard.markManualLog, lang)}
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-white/[0.06] hover:text-white"
                   >
-                    {fmtNum(`0${idx + 1}`, lang)}
-                  </span>
+                    <CalendarCheck2 className="h-4 w-4" />
+                  </button>
                 </div>
 
-                <div className="mt-3.5 flex items-center gap-2">
+                <div className="mt-4 flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => onStartWorkout(day.id)}
                     disabled={day.exercises.length === 0}
-                    className={`min-h-[40px] flex-1 rounded-xl px-3 py-2 text-xs font-bold transition disabled:opacity-40 ${
-                      isNext
-                        ? 'bg-[#C8F135] text-[#090B0E] hover:brightness-105'
-                        : 'bg-[#1D222E] text-white hover:bg-[#272E3E]'
+                    className={`min-h-[40px] flex-1 rounded-xl px-3 text-xs transition disabled:opacity-40 ${
+                      isNext ? 'kx-btn-volt' : 'kx-btn-tonal font-bold'
                     }`}
                   >
                     {t(UI_TEXT.common.startWorkout, lang)}
@@ -563,18 +610,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenPlanDay(day.id)}
-                    className="min-h-[40px] rounded-xl border border-white/10 px-3 py-2 text-xs font-semibold text-zinc-300 transition hover:bg-white/5 hover:text-white"
+                    className="min-h-[40px] rounded-xl px-3 text-xs font-semibold text-zinc-400 transition hover:bg-white/[0.06] hover:text-white"
                   >
                     {lang === 'fa' ? 'حرکات' : 'Moves'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => openQuickLogModal(day.id)}
-                    aria-label={t(UI_TEXT.dashboard.markManualLog, lang)}
-                    title={t(UI_TEXT.dashboard.markManualLog, lang)}
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 text-zinc-400 transition hover:bg-white/5 hover:text-white"
-                  >
-                    <CalendarCheck2 className="h-4 w-4" />
                   </button>
                 </div>
               </article>
@@ -583,17 +621,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </section>
 
-      {/* Bottom Row: Dynamic Smart Coach + Recent PRs */}
+      {/* Bottom Row: Hairline Smart Coach + Recent PRs */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <section className="space-y-3 rounded-2xl border border-white/8 bg-[#12161F] p-4 lg:col-span-7">
+        <section className="kx-surface rounded-3xl p-5 space-y-3 lg:col-span-7">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Flame className="h-4 w-4 text-[#C8F135]" />
+              <Sparkles className="h-4 w-4 text-[#C8F135]" />
               <h2 className="text-sm font-extrabold text-white">
                 {t(UI_TEXT.dashboard.smartCoachTitle, lang)}
               </h2>
             </div>
-            {insights.length > 1 && (
+            {insights.length > 2 && (
               <button
                 type="button"
                 onClick={() => setShowAllInsights((prev) => !prev)}
@@ -613,20 +651,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             )}
           </div>
 
-          <div className="space-y-2.5">
+          <div className="divide-y divide-white/[0.06]">
             {visibleInsights.map((ins) => (
-              <div
-                key={ins.id}
-                className="flex items-start gap-2.5 rounded-xl border border-white/6 bg-[#0C0F16] p-3"
-              >
+              <div key={ins.id} className="flex items-start gap-3 py-3 first:pt-1 last:pb-1">
                 {ins.severity === 'caution' ? (
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
                 ) : ins.severity === 'positive' ? (
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#C8F135]" />
                 ) : (
-                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" />
+                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#2DD4BF]" />
                 )}
-                <div className="min-w-0 flex-1 space-y-1">
+                <div className="min-w-0 flex-1 space-y-0.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-xs font-bold text-white">{ins.title[lang]}</h3>
                     {ins.exerciseId && (
@@ -646,25 +681,34 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         </section>
 
-        <section className="space-y-3 rounded-2xl border border-white/8 bg-[#12161F] p-4 lg:col-span-5">
-          <div className="flex items-center gap-2">
-            <Trophy className="h-4 w-4 text-amber-400" />
-            <h2 className="text-sm font-extrabold text-white">
-              {t(UI_TEXT.dashboard.recentPrs, lang)}
-            </h2>
+        <section className="kx-surface rounded-3xl p-5 space-y-3 lg:col-span-5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Trophy className="h-4 w-4 text-amber-400" />
+              <h2 className="text-sm font-extrabold text-white">
+                {t(UI_TEXT.dashboard.recentPrs, lang)}
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenProgress}
+              className="text-[11px] font-semibold text-zinc-400 hover:text-white"
+            >
+              {lang === 'fa' ? 'نشان‌ها و آمار' : 'All stats'}
+            </button>
           </div>
 
           {recentPrs.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-white/10 bg-[#0C0F16] p-4 text-xs leading-relaxed text-zinc-400">
+            <div className="kx-well p-4 text-xs leading-relaxed text-zinc-400">
               {t(UI_TEXT.dashboard.noPrsYet, lang)}
             </div>
           ) : (
-            <div className="divide-y divide-white/8 rounded-xl border border-white/6 bg-[#0C0F16]">
+            <div className="divide-y divide-white/[0.06]">
               {recentPrs.map((pr, idx) => {
                 const ex = EXERCISES_BY_ID[pr.exerciseId];
                 if (!ex) return null;
                 return (
-                  <div key={idx} className="flex items-center justify-between gap-3 p-3">
+                  <div key={idx} className="flex items-center justify-between gap-3 py-2.5 first:pt-1 last:pb-1">
                     <div className="min-w-0">
                       <button
                         type="button"
@@ -673,7 +717,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       >
                         {lang === 'fa' ? ex.nameFa : ex.nameEn}
                       </button>
-                      <div className="font-num text-[11px] text-zinc-500">
+                      <div className="font-num text-[10px] text-zinc-500">
                         {fmtNum(pr.sessionDate, lang)}
                       </div>
                     </div>
@@ -701,9 +745,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         >
           <form
             onSubmit={handleConfirmQuickLog}
-            className="w-full max-w-md space-y-4 rounded-2xl border border-white/10 bg-[#12161F] p-5"
+            className="kx-surface w-full max-w-md space-y-4 rounded-3xl p-6"
           >
-            <h3 className="text-base font-bold text-white">
+            <h3 className="text-base font-extrabold text-white">
               {lang === 'fa' ? 'ثبت سریع تکمیل جلسه تمرین' : 'Quick Log Completed Workout'}
             </h3>
             <p className="text-xs leading-relaxed text-zinc-400">{quickLogDay.name[lang]}</p>
@@ -718,7 +762,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   required
                   value={quickLogDate}
                   onChange={(e) => setQuickLogDate(e.target.value)}
-                  className="font-num w-full rounded-xl border border-white/12 bg-[#0A0B0E] px-3.5 py-2.5 text-sm text-white focus:border-[#C8F135] focus:outline-none"
+                  className="kx-input font-num w-full rounded-xl px-3.5 py-2.5 text-sm"
                 />
               </div>
               <div>
@@ -734,7 +778,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   required
                   value={quickLogDuration}
                   onChange={(e) => setQuickLogDuration(e.target.value)}
-                  className="font-num w-full rounded-xl border border-white/12 bg-[#0A0B0E] px-3.5 py-2.5 text-sm text-white focus:border-[#C8F135] focus:outline-none"
+                  className="kx-input font-num w-full rounded-xl px-3.5 py-2.5 text-sm"
                 />
               </div>
             </div>
@@ -742,13 +786,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <button
                 type="button"
                 onClick={() => setQuickLogDayId(null)}
-                className="min-h-[42px] rounded-xl border border-white/10 px-4 py-2 text-xs font-semibold text-zinc-300 hover:bg-white/5"
+                className="kx-btn-tonal min-h-[42px] rounded-xl px-4 text-xs font-semibold"
               >
                 {t(UI_TEXT.common.cancel, lang)}
               </button>
               <button
                 type="submit"
-                className="min-h-[42px] rounded-xl bg-[#C8F135] px-4 py-2 text-xs font-bold text-[#090B0E]"
+                className="kx-btn-volt min-h-[42px] rounded-xl px-5 text-xs"
               >
                 {t(UI_TEXT.common.save, lang)}
               </button>

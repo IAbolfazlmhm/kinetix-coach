@@ -1,4 +1,4 @@
-// Searchable and filterable universal exercise library across all 45 coached movements.
+// Searchable and filterable universal exercise library across all 55 coached movements.
 import React, { useMemo, useState } from 'react';
 import { Bookmark, ChevronLeft, ChevronRight, Plus, Search, Wrench, X } from 'lucide-react';
 import {

@@ -141,6 +141,13 @@ export function loadAppState(): AppState {
         : [],
       calibrations: parsed.calibrations ?? {},
       activeDraft: parsed.activeDraft ?? null,
+      completedWarmupsCount:
+        typeof parsed.completedWarmupsCount === 'number' && parsed.completedWarmupsCount >= 0
+          ? Math.floor(parsed.completedWarmupsCount)
+          : 0,
+      warmupHistoryDates: Array.isArray(parsed.warmupHistoryDates)
+        ? parsed.warmupHistoryDates.filter((d): d is string => typeof d === 'string')
+        : [],
     };
   } catch {
     return createInitialAppState();

@@ -471,11 +471,17 @@ export interface DynamicWarmupItem {
   title: LocalizedText;
   durationOrReps: LocalizedText;
   detail: LocalizedText;
+  motionPattern: Exercise['motionPattern'];
+  primaryMuscles: MuscleId[];
+  secondaryMuscles: MuscleId[];
+  recommendedSeconds: number;
+  rampExerciseId?: string;
 }
 
 /**
  * Generates a tailored warm-up routine dynamically for ANY custom workout day
- * based on the actual muscles and first compound lift scheduled that day.
+ * based on the actual muscles and first compound lift scheduled that day,
+ * complete with 3D mobility patterns and timer durations.
  */
 export function generateDynamicWarmup(
   day: WorkoutDayConfig | undefined,
@@ -488,23 +494,31 @@ export function generateDynamicWarmup(
     items.push({
       id: 'gen-walk',
       phase: 'general',
-      title: { fa: 'پیاده‌روی تا باشگاه انجام شده', en: 'Commute Walk Already Complete' },
-      durationOrReps: { fa: 'تردمیل لازم نیست', en: 'Skip Treadmill' },
+      title: { fa: 'پیاده‌روی تا باشگاه انجام شده', en: 'Commute Walk Complete' },
+      durationOrReps: { fa: '۳۰ ثانیه تنفس و آمادگی', en: '30s settle & breathe' },
       detail: {
-        fa: 'چون تا باشگاه پیاده یا با دوچرخه می‌روید، دمای مرکزی بدن و جریان خون شما بالاست و نیازی به هوازی اضافه قبل از وزنه نیست.',
-        en: 'Walking or cycling to the gym already elevates core temperature and blood flow — jump right into targeted joint prep.',
+        fa: 'چون تا باشگاه پیاده یا با دوچرخه آمده‌اید، دمای مرکزی بدن بالاست و نیازی به تردمیل نیست — ۳۰ ثانیه نرم نفس بکشید و مستقیم سراغ نرمش مفصلی بروید.',
+        en: 'Your walk or bike ride already raised core temperature — skip the treadmill, take 30s to reset breath, and head straight into joint prep.',
       },
+      motionPattern: 'warmup_cardio',
+      primaryMuscles: ['quads', 'calves'],
+      secondaryMuscles: ['glutes', 'abs'],
+      recommendedSeconds: 30,
     });
   } else {
     items.push({
       id: 'gen-cardio',
       phase: 'general',
       title: { fa: 'افزایش ملایم ضربان قلب', en: 'Light Pulse Raiser' },
-      durationOrReps: { fa: '۳ تا ۵ دقیقه', en: '3–5 min' },
+      durationOrReps: { fa: '۹۰ ثانیه ریتم آرام', en: '90s steady pace' },
       detail: {
-        fa: 'پیاده‌روی سریع روی شیب کم، دوچرخه سبک یا روئینگ آرام — فقط تا حدی که بدن گرم شود، نه خسته.',
-        en: 'Brisk incline walk, easy stationary bike, or light row — aim to break a light warmth without fatiguing.',
+        fa: 'درجا قدم زدن پرانرژی، پیاده‌روی سریع روی شیب کم یا دوچرخه سبک — فقط تا حدی که بدن گرم شود، نه خسته.',
+        en: 'Brisk marching in place, incline walk, or easy bike spin — raise warmth smoothly without tiring your legs.',
       },
+      motionPattern: 'warmup_cardio',
+      primaryMuscles: ['quads', 'glutes', 'calves'],
+      secondaryMuscles: ['abs', 'hamstrings'],
+      recommendedSeconds: 90,
     });
   }
 
@@ -520,22 +534,30 @@ export function generateDynamicWarmup(
     items.push({
       id: 'mob-shoulder',
       phase: 'mobility',
-      title: { fa: 'چرخش نرم شانه و باز کردن سینه', en: 'Arm Circles & Chest Openers' },
-      durationOrReps: { fa: '۱۲ تکرار هر جهت', en: '12 reps each way' },
+      title: { fa: 'چرخش نرم شانه و باز کردن سینه', en: 'Arm Circles & Shoulder Mobility' },
+      durationOrReps: { fa: '۴۵ ثانیه (جلو و عقب)', en: '45s (fwd & back)' },
       detail: {
-        fa: 'دست‌ها را آرام جلو و عقب بچرخانید و جلوی سینه باز و بسته کنید تا مفصل شانه روان شود.',
-        en: 'Smooth forward/backward arm circles and standing chest hugs to lubricate the shoulder capsule before pressing.',
+        fa: 'دست‌ها را آرام در دایره‌های کنترل‌شده بچرخانید تا کپسول مفصل شانه قبل از پرس‌ها روان شود.',
+        en: 'Draw smooth, controlled circles with both arms to lubricate the shoulder capsule before pressing.',
       },
+      motionPattern: 'warmup_arm_circles',
+      primaryMuscles: ['front_delts', 'side_delts', 'chest'],
+      secondaryMuscles: ['rear_delts', 'upper_chest', 'traps'],
+      recommendedSeconds: 45,
     });
     items.push({
       id: 'act-wrist',
       phase: 'activation',
-      title: { fa: 'آماده‌سازی مچ، آرنج و کتف‌ها', en: 'Wrist, Elbow & Scapular Prep' },
-      durationOrReps: { fa: '۳۰ تا ۴۵ ثانیه', en: '30–45 sec' },
+      title: { fa: 'باز کردن سینه و فعال‌سازی کتف‌ها', en: 'Chest Openers & Scapular Prep' },
+      durationOrReps: { fa: '۴۵ ثانیه (۱۲ تکرار)', en: '45s (12 smooth reps)' },
       detail: {
-        fa: 'چرخش ملایم مچ، خم‌و‌راست کردن آرنج و ۱۰ تکرار عقب‌کشیدن کتف (Scapular Retraction).',
-        en: 'Gentle wrist rolls, light elbow bends, and 10 shoulder-blade squeezes to lock in upper-back stability.',
+        fa: 'دست‌ها را جلوی سینه باز و بسته کنید و در عقب کتف‌ها را به هم نزدیک کنید تا پشت شانه قفل و پایدار شود.',
+        en: 'Open arms wide then squeeze shoulder blades together to wake up upper-back stability before bench or overhead work.',
       },
+      motionPattern: 'warmup_scap_wrist',
+      primaryMuscles: ['mid_back', 'rear_delts'],
+      secondaryMuscles: ['chest', 'forearms'],
+      recommendedSeconds: 45,
     });
   }
 
@@ -543,23 +565,31 @@ export function generateDynamicWarmup(
     items.push({
       id: 'mob-pull',
       phase: 'mobility',
-      title: { fa: 'کشش بالاسر و فعال‌سازی لت', en: 'Overhead Reach & Scapular Pulldowns' },
-      durationOrReps: { fa: '۱۲ تکرار آرام', en: '12 slow reps' },
+      title: { fa: 'کشش بالاسر و فعال‌سازی لت', en: 'Overhead Reach & Lat Pulldowns' },
+      durationOrReps: { fa: '۴۵ ثانیه (۱۲ تکرار آرام)', en: '45s (12 slow reps)' },
       detail: {
-        fa: 'دست‌ها را بالای سر بکشید و سپس آرنج‌ها را به سمت پهلو پایین بیاورید تا عضلات پشت بیدار شوند.',
-        en: 'Reach tall overhead then pull elbows toward your ribs while depressing shoulder blades to prime the lats.',
+        fa: 'دست‌ها را بلند بالای سر بکشید و سپس آرنج‌ها را به پهلو پایین بیاورید تا عضلات زیربغل بیدار شوند.',
+        en: 'Reach tall overhead then drive elbows down toward your ribs while depressing shoulder blades to prime the lats.',
       },
+      motionPattern: 'warmup_overhead_lat',
+      primaryMuscles: ['lats', 'mid_back'],
+      secondaryMuscles: ['biceps', 'rear_delts'],
+      recommendedSeconds: 45,
     });
     if (!hasUpperPush) {
       items.push({
         id: 'act-thoracic',
         phase: 'activation',
-        title: { fa: 'چرخش نرم ستون فقرات و بازوی کشش', en: 'Gentle Torso Twists & Elbow Prep' },
-        durationOrReps: { fa: '۴۵ ثانیه', en: '45 sec' },
+        title: { fa: 'چرخش نرم ستون فقرات سینه‌ای', en: 'Controlled Torso Rotations' },
+        durationOrReps: { fa: '۴۵ ثانیه آرام', en: '45s smooth flow' },
         detail: {
-          fa: 'چرخش کنترل‌شده بالاتنه و نرمش آرنج و مچ قبل از شروع حرکات سنگین کششی.',
-          en: 'Controlled standing torso rotations plus elbow/wrist circles to protect tendons on pulling lifts.',
+          fa: 'لگن را ثابت نگه دارید و بالاتنه را با بازدم نرم به چپ و راست بچرخانید تا ستون فقرات آزاد شود.',
+          en: 'Keep hips square and gently rotate your upper torso side to side to unlock thoracic mobility before rowing.',
         },
+        motionPattern: 'warmup_torso_twist',
+        primaryMuscles: ['abs', 'mid_back'],
+        secondaryMuscles: ['lower_back', 'lats'],
+        recommendedSeconds: 45,
       });
     }
   }
@@ -568,22 +598,30 @@ export function generateDynamicWarmup(
     items.push({
       id: 'mob-hips',
       phase: 'mobility',
-      title: { fa: 'چرخش لگن، زانو و مچ پا + تاب پا', en: 'Hip, Knee, Ankle Circles & Leg Swings' },
-      durationOrReps: { fa: '۸ تا ۱۰ تکرار هر پا', en: '8–10 per leg' },
+      title: { fa: 'تاب پا و آزادسازی مفصل لگن', en: 'Dynamic Leg Swings & Hip Prep' },
+      durationOrReps: { fa: '۴۵ ثانیه (۱۰ تکرار هر پا)', en: '45s (10 per leg)' },
       detail: {
-        fa: 'با تکیه یک دست به پایه، هر پا را به جلو/عقب و پهلو تاب دهید تا دامنه لگن و زانو باز شود.',
-        en: 'Hold a rack for support and swing each leg smoothly front-to-back and side-to-side to unlock hip mobility.',
+        fa: 'با تکیه دست به پایه یا دیوار، هر پا را نرم جلو و عقب تاب دهید تا دامنه لگن و همسترینگ باز شود.',
+        en: 'Hold a rack lightly and swing each leg smoothly front-to-back to unlock hip flexion and warm hamstrings.',
       },
+      motionPattern: 'warmup_leg_swings',
+      primaryMuscles: ['hip_flexors', 'hamstrings', 'glutes'],
+      secondaryMuscles: ['quads', 'calves'],
+      recommendedSeconds: 45,
     });
     items.push({
       id: 'act-squat',
       phase: 'activation',
-      title: { fa: 'اسکوات نرمشی بدون وزنه + لولای لگن', en: 'Slow Bodyweight Squats & Hip Hinges' },
-      durationOrReps: { fa: '۸ اسکوات + ۸ لولا', en: '8 squats + 8 hinges' },
+      title: { fa: 'اسکوات نرمشی آرام (بدون وزنه)', en: 'Slow Bodyweight Squats' },
+      durationOrReps: { fa: '۴۵ ثانیه (۸ تا ۱۰ تکرار)', en: '45s (8–10 slow reps)' },
       detail: {
-        fa: 'بسیار آرام و کنترل‌شده پایین بروید تا زانو، باسن و همسترینگ برای بار اصلی آماده شوند.',
-        en: 'Move slowly into depth to wake up quads, glutes, and hamstrings before loading working sets.',
+        fa: 'بسیار آرام و کنترل‌شده تا عمق راحت پایین بنشینید تا زانو، چهارسر و باسن برای ست‌های سنگین آماده شوند.',
+        en: 'Lower slowly into comfortable depth to prime quads, glutes, and ankles before touching working loads.',
       },
+      motionPattern: 'bodyweight_squat',
+      primaryMuscles: ['quads', 'glutes'],
+      secondaryMuscles: ['hamstrings', 'calves', 'abs'],
+      recommendedSeconds: 45,
     });
   }
 
@@ -591,16 +629,20 @@ export function generateDynamicWarmup(
     items.push({
       id: 'mob-core',
       phase: 'mobility',
-      title: { fa: 'کشش گربه-گاو و فعال‌سازی میان‌تنه', en: 'Cat-Cow & Gentle Core Bracing' },
-      durationOrReps: { fa: '۶۰ ثانیه', en: '60 sec' },
+      title: { fa: 'کشش گربه-گاو ستون فقرات', en: 'Cat-Cow Spine Flow' },
+      durationOrReps: { fa: '۶۰ ثانیه آرام', en: '60s calm flow' },
       detail: {
-        fa: 'ستون فقرات را آرام خم و صاف کنید و با بازدم عمیق عضلات شکم را فعال کنید.',
-        en: 'Slowly flex and extend your spine with calm breathing to prep your trunk.',
+        fa: 'همگام با دم و بازدم عمیق، کمر را آرام قوس دهید و گرد کنید تا ستون فقرات و شکم بیدار شوند.',
+        en: 'Flow smoothly between spinal extension and flexion synced to calm diaphragmatic breathing.',
       },
+      motionPattern: 'warmup_cat_cow',
+      primaryMuscles: ['lower_back', 'abs'],
+      secondaryMuscles: ['mid_back', 'glutes'],
+      recommendedSeconds: 60,
     });
   }
 
-  // Specific ramp-up recommendation based on the day's first compound/opening movement
+  // Specific ramp-up recommendation showcasing the day's ACTUAL first compound lift in 3D!
   const resolved = resolveDayExercises(day, exercisesById);
   const firstCompound = resolved.find((e) => e.exerciseType === 'compound') ?? resolved[0];
   if (firstCompound) {
@@ -609,13 +651,18 @@ export function generateDynamicWarmup(
       phase: 'specific',
       title: {
         fa: `ست‌های آماده‌سازی سبک: ${firstCompound.nameFa}`,
-        en: `Light Ramp-Up Sets: ${firstCompound.nameEn}`,
+        en: `Ramp-Up Sets: ${firstCompound.nameEn}`,
       },
-      durationOrReps: { fa: '۲ ست سبک (۴۰٪ و ۶۵٪)', en: '2 ramp sets (40% & 65%)' },
+      durationOrReps: { fa: '۲ ست سبک (۴۰٪ و ۶۵٪)', en: '2 sets (40% & 65%)' },
       detail: {
-        fa: `قبل از شروع ست‌های اصلی، ۱ ست × ۱۰ تکرار با وزنه خیلی سبک و ۱ ست × ۵ تکرار با حدود ۶۵٪ وزنه کاری بزنید (جزو ست کاری حساب نمی‌شوند).`,
-        en: `Before working sets, hit 1 light set × 10 reps at ~40% load and 1 crisp set × 5 reps at ~65% load (excluded from working set totals).`,
+        fa: 'قبل از ست‌های اصلی، ۱ ست × ۱۰ تکرار با حدود ۴۰٪ وزنه کاری و ۱ ست × ۵ تکرار با حدود ۶۵٪ بزنید (جزو ست کاری محاسبه نمی‌شوند).',
+        en: 'Before working sets, perform 1 crisp set × 10 reps at ~40% load and 1 set × 5 reps at ~65% load (excluded from working volume).',
       },
+      motionPattern: firstCompound.motionPattern,
+      primaryMuscles: firstCompound.primaryMuscles,
+      secondaryMuscles: firstCompound.secondaryMuscles,
+      recommendedSeconds: 90,
+      rampExerciseId: firstCompound.id,
     });
   }
 

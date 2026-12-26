@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Pause, Play, RotateCcw, Route } from 'lucide-react';
-import { Exercise, Language } from '../types/workout';
+import { Exercise, Language, MotionPatternId, MuscleId } from '../types/workout';
 import { createEquipment3D, EquipmentInstance } from './three/equipmentBuilder';
 import { evaluateExercisePose, EXERCISE_3D_CONFIGS } from './three/exerciseAnimations';
 import { createHumanRig3D, HumanRig3D } from './three/humanRig';
@@ -12,7 +12,12 @@ import { CameraPresetId, Exercise3DConfig } from './three/types';
 import { MuscleAnatomyMap } from './MuscleAnatomyMap';
 
 interface ExerciseMotionDemoProps {
-  exercise: Exercise;
+  exercise?: Exercise;
+  patternOverride?: MotionPatternId;
+  primaryMusclesOverride?: MuscleId[];
+  secondaryMusclesOverride?: MuscleId[];
+  badgeLabel?: string;
+  tempoOverride?: string;
   lang: Language;
   compact?: boolean;
 }
@@ -79,7 +84,7 @@ function buildTrajectoryGroup(config: Exercise3DConfig): {
   const leftPts: THREE.Vector3[] = [];
   const rightPts: THREE.Vector3[] = [];
   for (let i = 0; i <= samples; i++) {
-    const t = (i / samples) * 0.5; // 0..0.5 traces full start -> peak stroke
+    const t = config.cyclicOverride ? i / samples : (i / samples) * 0.5;
     const { pose } = evaluateExercisePose(config, config.alternating ? t * 2 : t);
     leftPts.push(new THREE.Vector3(pose.leftHand[0], pose.leftHand[1], pose.leftHand[2]));
     rightPts.push(new THREE.Vector3(pose.rightHand[0], pose.rightHand[1], pose.rightHand[2]));
@@ -105,9 +110,19 @@ function buildTrajectoryGroup(config: Exercise3DConfig): {
 
 export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
   exercise,
+  patternOverride,
+  primaryMusclesOverride,
+  secondaryMusclesOverride,
+  badgeLabel,
+  tempoOverride,
   lang,
   compact = false,
 }) => {
+  const resolvedPattern: MotionPatternId = patternOverride ?? exercise?.motionPattern ?? 'pushup';
+  const resolvedPrimary: MuscleId[] = primaryMusclesOverride ?? exercise?.primaryMuscles ?? [];
+  const resolvedSecondary: MuscleId[] = secondaryMusclesOverride ?? exercise?.secondaryMuscles ?? [];
+  const resolvedKey = exercise?.id ?? resolvedPattern;
+
   const mountRef = useRef<HTMLDivElement | null>(null);
 
   const [isPlaying, setIsPlaying] = useState(true);
@@ -126,7 +141,7 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
   const cycleRef = useRef(0);
   const isScrubbingRef = useRef(false);
   const configRef = useRef<Exercise3DConfig>(
-    EXERCISE_3D_CONFIGS[exercise.motionPattern] ?? EXERCISE_3D_CONFIGS.pushup
+    EXERCISE_3D_CONFIGS[resolvedPattern] ?? EXERCISE_3D_CONFIGS.pushup
   );
   const sceneObjectsRef = useRef<{
     scene: THREE.Scene;
@@ -294,7 +309,7 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
     const initialCfg = configRef.current;
     const initialEq = createEquipment3D(initialCfg.equipment, materials);
     scene.add(initialEq.group);
-    rig.setActiveMuscles(exercise.primaryMuscles, exercise.secondaryMuscles);
+    rig.setActiveMuscles(resolvedPrimary, resolvedSecondary);
 
     const initialTrajectory = buildTrajectoryGroup(initialCfg);
     initialTrajectory.group.visible = false;
@@ -428,9 +443,9 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Hot-swap exercise rig muscles, 3D equipment, trajectory path, and framing when `exercise` changes
+  // Hot-swap exercise rig muscles, 3D equipment, trajectory path, and framing when target changes
   useEffect(() => {
-    const cfg = EXERCISE_3D_CONFIGS[exercise.motionPattern] ?? EXERCISE_3D_CONFIGS.pushup;
+    const cfg = EXERCISE_3D_CONFIGS[resolvedPattern] ?? EXERCISE_3D_CONFIGS.pushup;
     configRef.current = cfg;
     cycleRef.current = 0;
     setPhasePct(0);
@@ -456,10 +471,10 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
     ctx.scene.add(nextTraj.group);
     ctx.trajectory = nextTraj;
 
-    ctx.rig.setActiveMuscles(exercise.primaryMuscles, exercise.secondaryMuscles);
+    ctx.rig.setActiveMuscles(resolvedPrimary, resolvedSecondary);
     ctx.applyPreset(cfg.defaultCamera, cfg);
     ctx.renderOnce();
-  }, [exercise.id, exercise.motionPattern, exercise.primaryMuscles, exercise.secondaryMuscles]);
+  }, [resolvedKey, resolvedPattern, resolvedPrimary, resolvedSecondary]);
 
   useEffect(() => {
     const ctx = sceneObjectsRef.current;
@@ -487,25 +502,33 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
     sceneObjectsRef.current?.renderOnce();
   };
 
-  const phaseText =
-    phaseLabel === 'concentric'
+  const currentCfg = EXERCISE_3D_CONFIGS[resolvedPattern] ?? EXERCISE_3D_CONFIGS.pushup;
+  const phaseText = currentCfg.cyclicOverride
+    ? lang === 'fa'
+      ? 'تحرک پیوسته'
+      : 'Fluid Mobility'
+    : currentCfg.isIsometric
       ? lang === 'fa'
-        ? 'انقباض (فشار)'
-        : 'Lift / Drive'
-      : phaseLabel === 'hold'
+        ? 'ثبات و تنفس'
+        : 'Brace & Hold'
+      : phaseLabel === 'concentric'
         ? lang === 'fa'
-          ? 'مکث اوج'
-          : 'Peak Hold'
-        : lang === 'fa'
-          ? 'بازگشت کنترل‌شده'
-          : 'Control Lower';
+          ? 'انقباض (فشار)'
+          : 'Drive / Lift'
+        : phaseLabel === 'hold'
+          ? lang === 'fa'
+            ? 'مکث کنترل‌شده'
+            : 'Control Hold'
+          : lang === 'fa'
+            ? 'پایین‌رفتن کنترل‌شده'
+            : 'Control Lower';
 
   return (
-    <div className="rounded-3xl bg-[#0B0F17] border border-white/[0.08] overflow-hidden shadow-xl">
+    <div className="rounded-3xl bg-[#0B0D12] border border-white/[0.075] overflow-hidden shadow-[0_20px_48px_-24px_rgba(0,0,0,0.8)]">
       {/* 3D WebGL Interactive Stage */}
       <div
         className={`relative w-full overflow-hidden select-none ${
-          compact ? 'h-[235px] sm:h-[260px]' : 'h-[290px] sm:h-[340px]'
+          compact ? 'h-[245px] sm:h-[268px]' : 'h-[296px] sm:h-[348px]'
         }`}
       >
         <div
@@ -514,24 +537,24 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
           aria-label={lang === 'fa' ? 'نمایش سه‌بعدی حرکت' : '3D Exercise Demonstration'}
         />
 
-        {/* Subtle Solid Corner Badges (NO backdrop-blur over WebGL, NO pulsing dots) */}
+        {/* Subtle Solid Corner Badges */}
         <div className="pointer-events-none absolute top-3 start-3 flex items-center gap-1.5">
-          <span className="px-2.5 py-1 rounded-lg bg-[#141923]/92 border border-white/10 text-[10px] font-bold text-[#C8F135] tracking-wide">
-            3D
+          <span className="px-2.5 py-1 rounded-lg bg-[#12151E]/92 border border-white/10 text-[10px] font-bold text-[#C8F135] tracking-wide">
+            {badgeLabel ?? '3D'}
           </span>
-          <span className="px-2.5 py-1 rounded-lg bg-[#141923]/92 border border-white/10 text-[10px] font-semibold text-zinc-200">
+          <span className="px-2.5 py-1 rounded-lg bg-[#12151E]/92 border border-white/10 text-[10px] font-semibold text-zinc-200">
             {phaseText}
           </span>
         </div>
 
         {!hasInteracted && !contextLost && (
-          <div className="pointer-events-none absolute top-3 end-3 px-2.5 py-1 rounded-lg bg-[#141923]/92 border border-white/10 text-[10px] font-medium text-zinc-300">
+          <div className="pointer-events-none absolute top-3 end-3 px-2.5 py-1 rounded-lg bg-[#12151E]/92 border border-white/10 text-[10px] font-medium text-zinc-300">
             {lang === 'fa' ? '۳۶۰° بچرخانید' : 'Drag 360°'}
           </div>
         )}
 
         {/* Muscle Legend (Bottom-Start inside canvas corner) */}
-        <div className="pointer-events-none absolute bottom-2.5 start-3 flex items-center gap-2.5 px-2.5 py-1 rounded-lg bg-[#141923]/90 border border-white/10 text-[10px] text-zinc-300">
+        <div className="pointer-events-none absolute bottom-2.5 start-3 flex items-center gap-2.5 px-2.5 py-1 rounded-lg bg-[#12151E]/90 border border-white/10 text-[10px] text-zinc-300">
           <span className="inline-flex items-center gap-1">
             <span className="w-2 h-2 rounded-full bg-[#C8F135]" />
             {lang === 'fa' ? 'اصلی' : 'Primary'}
@@ -543,10 +566,10 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
         </div>
 
         {contextLost && (
-          <div className="absolute inset-0 overflow-auto bg-[#0B0F17] p-4">
+          <div className="absolute inset-0 overflow-auto bg-[#0B0D12] p-4">
             <MuscleAnatomyMap
-              primaryMuscles={exercise.primaryMuscles}
-              secondaryMuscles={exercise.secondaryMuscles}
+              primaryMuscles={resolvedPrimary}
+              secondaryMuscles={resolvedSecondary}
               lang={lang}
               compact
             />
@@ -555,14 +578,14 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
       </div>
 
       {/* Compact Mobile-First 3D Control Dock (Outside WebGL Canvas) */}
-      <div className="px-3.5 py-3 bg-[#12161F] border-t border-white/[0.06] space-y-2.5">
+      <div className="px-3.5 py-3 bg-[#111319] border-t border-white/[0.06] space-y-2.5">
         {/* Phase Scrubber */}
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setIsPlaying((p) => !p)}
             aria-label={isPlaying ? 'Pause' : 'Play'}
-            className="w-9 h-9 rounded-xl bg-[#C8F135] text-zinc-950 flex items-center justify-center shrink-0 active:scale-95 transition-transform"
+            className="w-9 h-9 rounded-xl bg-[#C8F135] text-[#08090C] flex items-center justify-center shrink-0 active:scale-95 transition-transform"
           >
             {isPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current" />}
           </button>
@@ -591,7 +614,7 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
             className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${
               showPath
                 ? 'bg-[#C8F135]/15 border-[#C8F135]/40 text-[#C8F135]'
-                : 'bg-white/[0.04] border-white/10 text-zinc-300 hover:text-white'
+                : 'bg-white/[0.04] border-white/8 text-zinc-300 hover:text-white'
             }`}
           >
             <Route className="w-3.5 h-3.5" />
@@ -603,7 +626,7 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
             className={`px-2.5 h-9 rounded-xl text-xs font-extrabold border transition-colors shrink-0 ${
               speed === 0.5
                 ? 'bg-[#C8F135]/15 border-[#C8F135]/40 text-[#C8F135]'
-                : 'bg-white/[0.04] border-white/10 text-zinc-300 hover:bg-white/[0.08]'
+                : 'bg-white/[0.04] border-white/8 text-zinc-300 hover:bg-white/[0.08]'
             }`}
           >
             {speed === 0.5 ? '0.5×' : '1×'}
@@ -613,7 +636,7 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
             type="button"
             onClick={() => handleCameraPreset(configRef.current.defaultCamera)}
             aria-label={lang === 'fa' ? 'بازنشانی زاویه دوربین' : 'Reset camera view'}
-            className="w-9 h-9 rounded-xl bg-white/[0.04] border border-white/10 text-zinc-300 hover:text-white flex items-center justify-center shrink-0 active:scale-95 transition-transform"
+            className="w-9 h-9 rounded-xl bg-white/[0.04] border border-white/8 text-zinc-300 hover:text-white flex items-center justify-center shrink-0 active:scale-95 transition-transform"
           >
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
@@ -631,8 +654,8 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
                   onClick={() => handleCameraPreset(preset.id)}
                   className={`py-1.5 rounded-xl text-[11px] font-bold transition-colors ${
                     active
-                      ? 'bg-white/14 text-white border border-white/20'
-                      : 'bg-white/[0.03] text-zinc-400 border border-transparent hover:text-zinc-200 hover:bg-white/[0.06]'
+                      ? 'bg-white/14 text-white'
+                      : 'bg-white/[0.03] text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.06]'
                   }`}
                 >
                   {lang === 'fa' ? preset.fa : preset.en}
@@ -640,9 +663,12 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
               );
             })}
           </div>
-          <span className="font-num hidden sm:inline-flex shrink-0 items-center rounded-lg border border-white/8 bg-white/[0.03] px-2 py-1 text-[10px] font-semibold text-zinc-400">
-            {exercise.tempo.eccentric} · {exercise.tempo.pause} · {exercise.tempo.concentric}
-          </span>
+          {(tempoOverride || exercise) && (
+            <span className="font-num hidden sm:inline-flex shrink-0 items-center rounded-lg bg-white/[0.04] px-2 py-1 text-[10px] font-semibold text-zinc-400">
+              {tempoOverride ??
+                `${exercise!.tempo.eccentric} · ${exercise!.tempo.pause} · ${exercise!.tempo.concentric}`}
+            </span>
+          )}
         </div>
       </div>
     </div>

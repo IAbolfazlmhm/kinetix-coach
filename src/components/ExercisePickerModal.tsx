@@ -71,13 +71,13 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 16 }}
         transition={{ duration: 0.2 }}
-        className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-white/10 bg-[#12161F] sm:rounded-3xl"
+        className="kx-surface flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl"
       >
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-white/8 px-5 py-4">
+        <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] px-5 py-4">
           <div>
             <h3 className="text-base font-extrabold text-white">
-              {title ?? (lang === 'fa' ? 'افزودن حرکت از بانک ۴۵ حرکتی' : 'Add Exercise (45 Moves)')}
+              {title ?? (lang === 'fa' ? 'افزودن حرکت از بانک ۵۵ حرکتی' : 'Add Exercise (55 Moves)')}
             </h3>
             <p className="text-[11px] text-zinc-400">
               {lang === 'fa'

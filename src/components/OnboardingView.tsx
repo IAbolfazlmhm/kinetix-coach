@@ -106,7 +106,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-          className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#161B27] via-[#11151E] to-[#0C0F16] p-6 sm:p-10"
+          className="kx-surface-hero relative overflow-hidden rounded-3xl p-6 sm:p-10"
         >
           <div
             aria-hidden="true"
@@ -119,17 +119,17 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
                 ? 'برنامه تمرینی خودتان را بسازید. هر حرکت را اصولی اجرا کنید.'
                 : 'Build your own split. Master every rep in 3D.'}
             </h1>
-            <p className="text-sm leading-relaxed text-zinc-400 sm:text-base">
+            <p className="text-sm leading-relaxed text-[#98A0AE] sm:text-base">
               {lang === 'fa'
-                ? 'با ۴۵ حرکت استاندارد و مدل سه‌بعدی تعاملی، قالب‌های علمی آماده، تحلیل تعادل عضلات و محاسبه هوشمند وزنه شروع — کاملاً آفلاین و بدون نیاز به ثبت‌نام.'
-                : '45 coached exercises with interactive Three.js biomechanics, customizable weekly splits, live muscle-balance heatmaps, and smart weight calibration — offline-ready from day one.'}
+                ? 'با ۵۵ حرکت استاندارد و مدل سه‌بعدی تعاملی، استودیو گرم‌کردن سه‌بعدی، قالب‌های علمی آماده، تحلیل تعادل عضلات و محاسبه هوشمند وزنه شروع — کاملاً آفلاین و بدون نیاز به ثبت‌نام.'
+                : '55 coached exercises with interactive Three.js biomechanics, a Guided 3D Warm-Up Studio, customizable weekly splits, live muscle-balance heatmaps, and smart weight calibration — offline-ready from day one.'}
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => onBuildCustom(walksToGym)}
-                className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-[#C8F135] px-5 py-3 text-sm font-extrabold text-[#090B0E] transition hover:brightness-105 active:scale-[0.98]"
+                className="kx-btn-volt inline-flex min-h-[48px] items-center gap-2 rounded-2xl px-5 py-3 text-sm"
               >
                 <Plus className="h-4 w-4" />
                 <span>

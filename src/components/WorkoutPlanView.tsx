@@ -121,7 +121,7 @@ export const WorkoutPlanView: React.FC<WorkoutPlanViewProps> = ({
       </div>
 
       {/* Scrollable Dynamic Day Selector Pills */}
-      <div className="flex gap-1.5 overflow-x-auto rounded-2xl border border-white/8 bg-[#12161F] p-1.5">
+      <div className="kx-surface flex gap-1.5 overflow-x-auto rounded-2xl p-1.5">
         {program.days.map((day, idx) => {
           const isSelected = day.id === dayPlan.id;
           return (
@@ -129,8 +129,8 @@ export const WorkoutPlanView: React.FC<WorkoutPlanViewProps> = ({
               key={day.id}
               type="button"
               onClick={() => onSelectDay(day.id)}
-              className={`relative min-h-[48px] min-w-[96px] flex-1 shrink-0 rounded-xl px-3 py-2 text-center transition-colors ${
-                isSelected ? 'text-[#090B0E]' : 'text-zinc-400 hover:text-white'
+              className={`relative min-h-[46px] min-w-[96px] flex-1 shrink-0 rounded-xl px-3 py-2 text-center transition-colors ${
+                isSelected ? 'text-[#08090C]' : 'text-[#98A0AE] hover:text-white'
               }`}
             >
               {isSelected && (
@@ -145,7 +145,7 @@ export const WorkoutPlanView: React.FC<WorkoutPlanViewProps> = ({
               </div>
               <div
                 className={`relative z-10 mt-0.5 truncate text-[10px] max-w-[130px] mx-auto ${
-                  isSelected ? 'font-semibold text-[#090B0E]/80' : 'text-zinc-500'
+                  isSelected ? 'font-semibold text-[#08090C]/75' : 'text-[#616878]'
                 }`}
               >
                 {day.name[lang]}
@@ -156,11 +156,11 @@ export const WorkoutPlanView: React.FC<WorkoutPlanViewProps> = ({
       </div>
 
       {/* Clean Day Summary Card */}
-      <section className="overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#161B27] via-[#12161F] to-[#0E1118] p-4 sm:p-5 space-y-4">
+      <section className="kx-surface-hero overflow-hidden rounded-3xl p-5 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="text-lg font-extrabold text-white">{dayPlan.name[lang]}</h2>
-            <p className="mt-0.5 text-xs text-zinc-400">
+            <p className="mt-0.5 text-xs text-[#98A0AE]">
               {summarizeDaySubtitle(dayPlan, EXERCISES_BY_ID, lang)}
               {' · '}
               {lang === 'fa' ? (
@@ -177,7 +177,7 @@ export const WorkoutPlanView: React.FC<WorkoutPlanViewProps> = ({
                 {focusMuscles.slice(0, 5).map((m) => (
                   <span
                     key={m}
-                    className="rounded-lg bg-white/[0.05] border border-white/8 px-2 py-0.5 text-[10px] font-semibold text-zinc-300"
+                    className="rounded-lg bg-white/[0.06] px-2 py-0.5 text-[10px] font-semibold text-zinc-300"
                   >
                     {MUSCLE_LABELS[m][lang].split(' (')[0]}
                   </span>
@@ -195,7 +195,7 @@ export const WorkoutPlanView: React.FC<WorkoutPlanViewProps> = ({
             type="button"
             onClick={() => onStartWorkout(dayPlan.id)}
             disabled={resolvedExercises.length === 0}
-            className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#C8F135] px-4 py-2.5 text-xs font-extrabold text-[#090B0E] transition hover:brightness-105 disabled:opacity-40"
+            className="kx-btn-volt inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-xs disabled:opacity-40"
           >
             <Play className="h-3.5 w-3.5 fill-current" />
             <span>{t(UI_TEXT.common.startWorkout, lang)}</span>
@@ -204,7 +204,7 @@ export const WorkoutPlanView: React.FC<WorkoutPlanViewProps> = ({
           <button
             type="button"
             onClick={() => onOpenWarmup(dayPlan.id)}
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs font-bold text-emerald-300 transition hover:bg-emerald-500/15"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border border-[#2DD4BF]/25 bg-[#2DD4BF]/10 px-4 py-2.5 text-xs font-bold text-[#2DD4BF] transition hover:bg-[#2DD4BF]/16"
           >
             <Flame className="h-3.5 w-3.5" />
             <span>{t(UI_TEXT.nav.warmup, lang)}</span>
@@ -213,14 +213,14 @@ export const WorkoutPlanView: React.FC<WorkoutPlanViewProps> = ({
       </section>
 
       {/* Exercises / Balance Audit Sub-Tabs */}
-      <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-white/8 bg-[#12161F] p-1">
+      <div className="kx-surface grid grid-cols-2 gap-1.5 rounded-xl p-1">
         <button
           type="button"
           onClick={() => setSubTab('exercises')}
-          className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition ${
+          className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition ${
             subTab === 'exercises'
-              ? 'bg-white/12 text-white'
-              : 'text-zinc-400 hover:text-zinc-200'
+              ? 'bg-white/[0.11] text-white'
+              : 'text-[#98A0AE] hover:text-zinc-200'
           }`}
         >
           <ListChecks className="h-3.5 w-3.5" />
@@ -229,10 +229,10 @@ export const WorkoutPlanView: React.FC<WorkoutPlanViewProps> = ({
         <button
           type="button"
           onClick={() => setSubTab('review')}
-          className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition ${
+          className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition ${
             subTab === 'review'
-              ? 'bg-white/12 text-white'
-              : 'text-zinc-400 hover:text-zinc-200'
+              ? 'bg-white/[0.11] text-white'
+              : 'text-[#98A0AE] hover:text-zinc-200'
           }`}
         >
           <Sparkles className="h-3.5 w-3.5 text-[#C8F135]" />
@@ -243,8 +243,8 @@ export const WorkoutPlanView: React.FC<WorkoutPlanViewProps> = ({
       {subTab === 'review' ? (
         <ProgramBalancePanel program={program} exercisesById={EXERCISES_BY_ID} lang={lang} />
       ) : resolvedExercises.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-white/15 bg-[#12161F] p-8 text-center space-y-3">
-          <p className="text-xs text-zinc-400">
+        <div className="kx-surface rounded-3xl border-dashed p-8 text-center space-y-3">
+          <p className="text-xs text-[#98A0AE]">
             {lang === 'fa'
               ? 'هنوز حرکتی به این روز اضافه نشده است.'
               : 'No exercises in this day yet.'}
@@ -252,14 +252,14 @@ export const WorkoutPlanView: React.FC<WorkoutPlanViewProps> = ({
           <button
             type="button"
             onClick={onOpenBuilder}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#C8F135] px-4 text-xs font-bold text-[#090B0E]"
+            className="kx-btn-volt inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-4 text-xs"
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
             <span>{lang === 'fa' ? 'افزودن حرکت در سازنده برنامه' : 'Add Moves in Builder'}</span>
           </button>
         </div>
       ) : (
-        <div className="space-y-2.5">
+        <div className="kx-surface divide-y divide-white/[0.055] overflow-hidden rounded-3xl">
           {resolvedExercises.map((ex, idx) => {
             const prog = evaluateProgression(ex, sessions, calibrations[ex.id]);
             const restSec = getExerciseRestSeconds(ex, restSettings);
@@ -268,17 +268,17 @@ export const WorkoutPlanView: React.FC<WorkoutPlanViewProps> = ({
                 key={`${ex.id}-${idx}`}
                 type="button"
                 onClick={() => onSelectExercise(ex.id)}
-                className="group flex w-full items-center gap-3.5 rounded-2xl border border-white/8 bg-[#12161F] p-3.5 text-start transition hover:border-white/20 hover:bg-[#171C27]"
+                className="group flex w-full items-center gap-3.5 px-4 py-3.5 text-start transition hover:bg-white/[0.03]"
               >
-                <span className="font-num flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.04] text-xs font-extrabold text-zinc-400 group-hover:bg-[#C8F135]/15 group-hover:text-[#C8F135] transition-colors">
+                <span className="font-num flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.045] text-xs font-extrabold text-[#98A0AE] transition-colors group-hover:bg-[#C8F135]/15 group-hover:text-[#C8F135]">
                   {fmtNum(idx + 1, lang)}
                 </span>
 
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-bold text-white group-hover:text-[#C8F135] transition-colors">
+                  <div className="truncate text-sm font-bold text-white transition-colors group-hover:text-[#C8F135]">
                     {lang === 'fa' ? ex.nameFa : ex.nameEn}
                   </div>
-                  <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
+                  <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-[#98A0AE]">
                     <span className="font-num font-semibold text-zinc-200" dir="ltr">
                       {fmtNum(ex.prescribedSets, lang)}×{fmtNum(ex.targetReps, lang)}
                       {ex.motionPattern === 'plank' ? (lang === 'fa' ? 'ث' : 's') : ''}
@@ -298,7 +298,7 @@ export const WorkoutPlanView: React.FC<WorkoutPlanViewProps> = ({
                   )}
                 </div>
 
-                <ChevronIcon className="h-4 w-4 shrink-0 text-zinc-500 transition group-hover:text-white" />
+                <ChevronIcon className="h-4 w-4 shrink-0 text-zinc-600 transition group-hover:text-white" />
               </button>
             );
           })}

@@ -439,7 +439,7 @@ export const PlanBuilderView: React.FC<PlanBuilderViewProps> = ({
           </div>
 
           {selectedDay && (
-            <section className="space-y-4 rounded-2xl border border-white/10 bg-[#12161F] p-4 sm:p-5">
+            <section className="kx-surface space-y-4 rounded-3xl p-4 sm:p-5">
               {/* Day Name & Controls */}
               <div className="flex flex-wrap items-center gap-2">
                 <input
@@ -447,14 +447,14 @@ export const PlanBuilderView: React.FC<PlanBuilderViewProps> = ({
                   value={selectedDay.name[lang]}
                   onChange={(e) => handleRenameDay(selectedDay.id, e.target.value)}
                   aria-label={lang === 'fa' ? 'نام روز تمرینی' : 'Workout day name'}
-                  className="min-h-[42px] flex-1 min-w-[180px] rounded-xl border border-white/10 bg-[#0C0F16] px-3.5 text-sm font-bold text-white focus:border-[#C8F135] focus:outline-none"
+                  className="kx-input min-h-[40px] flex-1 min-w-[180px] rounded-xl px-3.5 text-sm font-bold"
                 />
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
                     onClick={() => handleMoveDay(activeProgram.days.indexOf(selectedDay), -1)}
                     disabled={activeProgram.days.indexOf(selectedDay) === 0}
-                    className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-[#0C0F16] text-zinc-300 disabled:opacity-30 hover:bg-white/5"
+                    className="kx-btn-tonal flex h-9 w-9 items-center justify-center rounded-xl disabled:opacity-30"
                     aria-label="Move day earlier"
                   >
                     <ArrowUp className="h-4 w-4" />
@@ -463,7 +463,7 @@ export const PlanBuilderView: React.FC<PlanBuilderViewProps> = ({
                     type="button"
                     onClick={() => handleMoveDay(activeProgram.days.indexOf(selectedDay), 1)}
                     disabled={activeProgram.days.indexOf(selectedDay) === activeProgram.days.length - 1}
-                    className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-[#0C0F16] text-zinc-300 disabled:opacity-30 hover:bg-white/5"
+                    className="kx-btn-tonal flex h-9 w-9 items-center justify-center rounded-xl disabled:opacity-30"
                     aria-label="Move day later"
                   >
                     <ArrowDown className="h-4 w-4" />
@@ -472,7 +472,7 @@ export const PlanBuilderView: React.FC<PlanBuilderViewProps> = ({
                     <button
                       type="button"
                       onClick={() => handleDeleteDay(selectedDay.id)}
-                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-red-500/20 bg-red-500/8 text-red-400 hover:bg-red-500/15"
+                      className="flex h-9 w-9 items-center justify-center rounded-xl bg-red-500/10 text-red-400 transition hover:bg-red-500/20"
                       aria-label={lang === 'fa' ? 'حذف روز' : 'Delete day'}
                     >
                       <Trash2 className="h-4 w-4" />
@@ -481,7 +481,7 @@ export const PlanBuilderView: React.FC<PlanBuilderViewProps> = ({
                 </div>
               </div>
 
-              <div className="flex items-center justify-between text-xs text-zinc-400">
+              <div className="flex items-center justify-between text-xs text-[#98A0AE]">
                 <span>
                   {lang === 'fa'
                     ? `${fmtNum(selectedDay.exercises.length, lang)} حرکت · حدود ${fmtNum(dayDuration, lang)} دقیقه`
@@ -490,60 +490,128 @@ export const PlanBuilderView: React.FC<PlanBuilderViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowPicker(true)}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#C8F135] px-3 py-1.5 text-xs font-bold text-[#090B0E] hover:brightness-105"
+                  className="kx-btn-volt inline-flex min-h-[34px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>{lang === 'fa' ? 'افزودن حرکت' : 'Add Exercise'}</span>
                 </button>
               </div>
 
-              {/* Exercise Rows */}
+              {/* Exercise Rows — Clean Hairline-Separated List with Compact Inputs */}
               {selectedDay.exercises.length === 0 ? (
                 <button
                   type="button"
                   onClick={() => setShowPicker(true)}
-                  className="flex w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-white/15 bg-[#0C0F16] py-10 text-zinc-400 hover:border-[#C8F135]/40 hover:text-[#C8F135] transition"
+                  className="kx-well flex w-full flex-col items-center justify-center gap-2 border border-dashed border-white/15 py-10 text-zinc-400 transition hover:border-[#C8F135]/40 hover:text-[#C8F135]"
                 >
                   <Plus className="h-6 w-6" />
                   <span className="text-xs font-semibold">
                     {lang === 'fa'
-                      ? 'اولین حرکت را از بانک ۴۵ حرکتی اضافه کنید'
-                      : 'Add your first exercise from the 45-move library'}
+                      ? 'اولین حرکت را از بانک ۵۵ حرکتی اضافه کنید'
+                      : 'Add your first exercise from the 55-move library'}
                   </span>
                 </button>
               ) : (
-                <div className="space-y-2.5">
+                <div className="divide-y divide-white/[0.055] border-t border-white/[0.06]">
                   {selectedDay.exercises.map((entry, exIdx) => {
                     const ex = EXERCISES_BY_ID[entry.exerciseId];
                     if (!ex) return null;
                     return (
                       <div
                         key={`${entry.exerciseId}-${exIdx}`}
-                        className="rounded-xl border border-white/8 bg-[#0C0F16] p-3 space-y-2.5"
+                        className="flex flex-col gap-2.5 py-3 sm:flex-row sm:items-center sm:justify-between"
                       >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                              <span className="font-num flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-white/[0.06] text-[10px] font-bold text-zinc-400">
-                                {fmtNum(exIdx + 1, lang)}
-                              </span>
-                              <span className="truncate text-sm font-bold text-white">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2.5">
+                            <span className="font-num flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white/[0.05] text-[10px] font-extrabold text-[#98A0AE]">
+                              {fmtNum(exIdx + 1, lang)}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="truncate text-sm font-bold text-white">
                                 {lang === 'fa' ? ex.nameFa : ex.nameEn}
-                              </span>
-                            </div>
-                            <div className="mt-0.5 ps-7 text-[11px] text-zinc-500">
-                              {ex.primaryMuscles
-                                .map((m) => MUSCLE_LABELS[m][lang].split(' (')[0])
-                                .join(' · ')}
+                              </div>
+                              <div className="truncate text-[11px] text-[#616878]">
+                                {ex.primaryMuscles
+                                  .map((m) => MUSCLE_LABELS[m][lang].split(' (')[0])
+                                  .join(' · ')}
+                              </div>
                             </div>
                           </div>
+                        </div>
 
-                          <div className="flex items-center gap-1 shrink-0">
+                        {/* Compact Inline Sets / Reps / Rest Controls + Actions */}
+                        <div className="flex flex-wrap items-center justify-between gap-2 ps-8 sm:ps-0 sm:flex-nowrap sm:justify-end">
+                          <div className="flex items-end gap-1.5">
+                            <label className="space-y-0.5 text-center">
+                              <span className="block text-[9px] font-semibold text-[#616878]">
+                                {lang === 'fa' ? 'ست' : 'Sets'}
+                              </span>
+                              <input
+                                type="number"
+                                min={1}
+                                max={12}
+                                value={entry.prescribedSets}
+                                onChange={(e) =>
+                                  handleUpdateEntry(exIdx, {
+                                    prescribedSets: Math.max(1, Math.min(12, parseInt(e.target.value, 10) || 1)),
+                                  })
+                                }
+                                className="kx-input font-num h-8 w-12 rounded-lg px-1 text-center text-xs font-bold"
+                              />
+                            </label>
+                            <label className="space-y-0.5 text-center">
+                              <span className="block text-[9px] font-semibold text-[#616878]">
+                                {ex.motionPattern === 'plank'
+                                  ? lang === 'fa'
+                                    ? 'ثانیه'
+                                    : 'Sec'
+                                  : lang === 'fa'
+                                    ? 'تکرار'
+                                    : 'Reps'}
+                              </span>
+                              <input
+                                type="number"
+                                min={1}
+                                max={180}
+                                value={entry.targetReps}
+                                onChange={(e) =>
+                                  handleUpdateEntry(exIdx, {
+                                    targetReps: Math.max(1, Math.min(180, parseInt(e.target.value, 10) || 1)),
+                                  })
+                                }
+                                className="kx-input font-num h-8 w-14 rounded-lg px-1 text-center text-xs font-bold"
+                              />
+                            </label>
+                            <label className="space-y-0.5 text-center">
+                              <span className="block text-[9px] font-semibold text-[#616878]">
+                                {lang === 'fa' ? 'استراحت' : 'Rest'}
+                              </span>
+                              <input
+                                type="number"
+                                min={15}
+                                max={360}
+                                step={15}
+                                placeholder={String(restSettings[ex.restCategory])}
+                                value={entry.restSecondsOverride ?? ''}
+                                onChange={(e) => {
+                                  const raw = e.target.value.trim();
+                                  handleUpdateEntry(exIdx, {
+                                    restSecondsOverride: raw
+                                      ? Math.max(15, Math.min(360, parseInt(raw, 10) || 90))
+                                      : undefined,
+                                  });
+                                }}
+                                className="kx-input font-num h-8 w-14 rounded-lg px-1 text-center text-xs font-bold placeholder-zinc-500"
+                              />
+                            </label>
+                          </div>
+
+                          <div className="flex items-center gap-0.5 shrink-0 border-s border-white/[0.06] ps-1.5">
                             <button
                               type="button"
                               onClick={() => handleMoveEntry(exIdx, -1)}
                               disabled={exIdx === 0}
-                              className="flex h-7 w-7 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/5 disabled:opacity-25"
+                              className="flex h-7 w-7 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/[0.06] disabled:opacity-25"
                             >
                               <ArrowUp className="h-3.5 w-3.5" />
                             </button>
@@ -551,85 +619,19 @@ export const PlanBuilderView: React.FC<PlanBuilderViewProps> = ({
                               type="button"
                               onClick={() => handleMoveEntry(exIdx, 1)}
                               disabled={exIdx === selectedDay.exercises.length - 1}
-                              className="flex h-7 w-7 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/5 disabled:opacity-25"
+                              className="flex h-7 w-7 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/[0.06] disabled:opacity-25"
                             >
                               <ArrowDown className="h-3.5 w-3.5" />
                             </button>
                             <button
                               type="button"
                               onClick={() => handleRemoveEntry(exIdx)}
-                              className="flex h-7 w-7 items-center justify-center rounded-lg text-red-400 hover:bg-red-500/10"
+                              className="flex h-7 w-7 items-center justify-center rounded-lg text-red-400/80 hover:bg-red-500/10 hover:text-red-400"
                               aria-label="Remove exercise"
                             >
                               <X className="h-3.5 w-3.5" />
                             </button>
                           </div>
-                        </div>
-
-                        {/* Inline Sets / Reps / Rest Controls */}
-                        <div className="grid grid-cols-3 gap-2 ps-7">
-                          <label className="space-y-0.5">
-                            <span className="block text-[10px] text-zinc-500">
-                              {lang === 'fa' ? 'ست' : 'Sets'}
-                            </span>
-                            <input
-                              type="number"
-                              min={1}
-                              max={12}
-                              value={entry.prescribedSets}
-                              onChange={(e) =>
-                                handleUpdateEntry(exIdx, {
-                                  prescribedSets: Math.max(1, Math.min(12, parseInt(e.target.value, 10) || 1)),
-                                })
-                              }
-                              className="font-num h-9 w-full rounded-lg border border-white/10 bg-[#12161F] px-2 text-xs text-white focus:border-[#C8F135] focus:outline-none"
-                            />
-                          </label>
-                          <label className="space-y-0.5">
-                            <span className="block text-[10px] text-zinc-500">
-                              {ex.motionPattern === 'plank'
-                                ? lang === 'fa'
-                                  ? 'ثانیه'
-                                  : 'Sec'
-                                : lang === 'fa'
-                                  ? 'تکرار'
-                                  : 'Reps'}
-                            </span>
-                            <input
-                              type="number"
-                              min={1}
-                              max={180}
-                              value={entry.targetReps}
-                              onChange={(e) =>
-                                handleUpdateEntry(exIdx, {
-                                  targetReps: Math.max(1, Math.min(180, parseInt(e.target.value, 10) || 1)),
-                                })
-                              }
-                              className="font-num h-9 w-full rounded-lg border border-white/10 bg-[#12161F] px-2 text-xs text-white focus:border-[#C8F135] focus:outline-none"
-                            />
-                          </label>
-                          <label className="space-y-0.5">
-                            <span className="block text-[10px] text-zinc-500">
-                              {lang === 'fa' ? 'استراحت (ث)' : 'Rest (s)'}
-                            </span>
-                            <input
-                              type="number"
-                              min={15}
-                              max={360}
-                              step={15}
-                              placeholder={String(restSettings[ex.restCategory])}
-                              value={entry.restSecondsOverride ?? ''}
-                              onChange={(e) => {
-                                const raw = e.target.value.trim();
-                                handleUpdateEntry(exIdx, {
-                                  restSecondsOverride: raw
-                                    ? Math.max(15, Math.min(360, parseInt(raw, 10) || 90))
-                                    : undefined,
-                                });
-                              }}
-                              className="font-num h-9 w-full rounded-lg border border-white/10 bg-[#12161F] px-2 text-xs text-white placeholder-zinc-400 focus:border-[#C8F135] focus:outline-none"
-                            />
-                          </label>
                         </div>
                       </div>
                     );

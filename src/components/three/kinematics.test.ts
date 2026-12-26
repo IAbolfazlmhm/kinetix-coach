@@ -56,8 +56,8 @@ test('evaluateRepPhase follows concentric -> peak squeeze -> controlled eccentri
   assert.equal(evaluateRepPhase(0.97), 0, 'Reset pause should return to 0');
 });
 
-test('all 45 workout exercises map to a valid 3D animation config with finite evaluated poses', () => {
-  assert.equal(ALL_EXERCISES.length, 45, 'Exercise catalog should contain all 45 movements');
+test('all 55 workout exercises map to a valid 3D animation config with finite evaluated poses', () => {
+  assert.equal(ALL_EXERCISES.length, 55, 'Exercise catalog should contain all 55 movements');
   for (const ex of ALL_EXERCISES) {
     const cfg = EXERCISE_3D_CONFIGS[ex.motionPattern];
     assert.ok(cfg, `Missing 3D animation config for motionPattern: ${ex.motionPattern}`);
@@ -82,4 +82,54 @@ test('all 45 workout exercises map to a valid 3D animation config with finite ev
       }
     }
   }
+});
+
+test('all 7 guided warm-up mobility patterns evaluate finite 3D poses smoothly', () => {
+  const warmupPatterns = [
+    'warmup_cardio',
+    'warmup_arm_circles',
+    'warmup_scap_wrist',
+    'warmup_overhead_lat',
+    'warmup_torso_twist',
+    'warmup_leg_swings',
+    'warmup_cat_cow',
+  ] as const;
+
+  for (const pattern of warmupPatterns) {
+    const cfg = EXERCISE_3D_CONFIGS[pattern];
+    assert.ok(cfg, `Missing warm-up 3D config for ${pattern}`);
+    assert.ok(cfg.cycleSeconds > 0, `Invalid cycleSeconds for ${pattern}`);
+
+    for (const norm of [0, 0.15, 0.35, 0.5, 0.75, 0.95]) {
+      const evaluated = evaluateExercisePose(cfg, norm);
+      for (const coord of [
+        ...evaluated.pose.pelvis,
+        ...evaluated.pose.chest,
+        ...evaluated.pose.head,
+        ...evaluated.pose.leftHand,
+        ...evaluated.pose.rightHand,
+        ...evaluated.pose.leftFoot,
+        ...evaluated.pose.rightFoot,
+      ]) {
+        assert.ok(Number.isFinite(coord), `Non-finite coordinate in warm-up ${pattern}`);
+      }
+    }
+  }
+});
+
+test('arnold_press interpolates wrist rotation (dumbbellTwistRad) smoothly and loweringFirst flips squat phase', () => {
+  const arnold = EXERCISE_3D_CONFIGS.arnold_press;
+  assert.ok(arnold.start.dumbbellTwistRad !== undefined && arnold.peak.dumbbellTwistRad !== undefined);
+  const midArnold = interpolatePose3D(arnold.start, arnold.peak, 0.5);
+  assert.ok(
+    midArnold.dumbbellTwistRad !== undefined &&
+      midArnold.dumbbellTwistRad > 0 &&
+      midArnold.dumbbellTwistRad < Math.PI,
+    `Expected mid-rotation wrist twist, got ${midArnold.dumbbellTwistRad}`
+  );
+
+  const squat = EXERCISE_3D_CONFIGS.barbell_squat;
+  assert.equal(squat.loweringFirst, true);
+  assert.equal(evaluateExercisePose(squat, 0.25).phaseLabel, 'eccentric');
+  assert.equal(evaluateExercisePose(squat, 0.75).phaseLabel, 'concentric');
 });

@@ -17,8 +17,10 @@ import {
   RotateCcw,
   SkipForward,
   SlidersHorizontal,
+  Sparkles,
   Trophy,
   X,
+  Zap,
 } from 'lucide-react';
 import {
   ActiveWorkoutDraft,
@@ -31,14 +33,16 @@ import {
   SessionSummaryMetrics,
   SetLog,
   UserProfile,
+  WeekStartDay,
   WeightUnit,
   WorkoutProgram,
   WorkoutSession,
 } from '../types/workout';
 import { ALL_EXERCISES, EXERCISES_BY_ID, MUSCLE_LABELS } from '../data/workoutPlan';
-import { UI_TEXT, t } from '../data/i18n';
+import { UI_TEXT, fmtNum, fmtPercent, t } from '../data/i18n';
 import {
   calculateSessionMetrics,
+  calculateWeeklyStats,
   computeActiveElapsedSeconds,
   evaluateProgression,
   formatStopwatch,
@@ -47,11 +51,13 @@ import {
   getLocalDateISO,
 } from '../utils/coachingEngine';
 import {
+  analyzeProgramBalance,
   findDayInPrograms,
   generateDynamicWarmup,
   getExerciseRestSeconds,
   getSwapCandidates,
 } from '../utils/programEngine';
+import { computeMotivationSnapshot, computeSessionXpGain } from '../utils/motivationEngine';
 import { WeightCalibrationModal } from './WeightCalibrationModal';
 
 const ExerciseMotionDemo = lazy(() =>
@@ -62,6 +68,7 @@ interface LiveWorkoutViewProps {
   draft: ActiveWorkoutDraft;
   lang: Language;
   weightUnit: WeightUnit;
+  weekStartDay?: WeekStartDay;
   programs: WorkoutProgram[];
   effortTrackingMode: EffortTrackingMode;
   profile: UserProfile;
@@ -69,6 +76,8 @@ interface LiveWorkoutViewProps {
   sessions: WorkoutSession[];
   calibrations: Record<string, CalibrationRecord>;
   selectedVariations: Record<string, string>;
+  completedWarmupsCount?: number;
+  warmupHistoryDates?: string[];
   onChangeEffortMode: (mode: EffortTrackingMode) => void;
   onUpdateDraft: (next: ActiveWorkoutDraft) => void;
   onFinishWorkout: (session: WorkoutSession) => void;
@@ -143,6 +152,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
   draft,
   lang,
   weightUnit,
+  weekStartDay = 'saturday',
   programs,
   effortTrackingMode,
   profile,
@@ -150,6 +160,8 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
   sessions,
   calibrations,
   selectedVariations,
+  completedWarmupsCount = 0,
+  warmupHistoryDates = [],
   onChangeEffortMode,
   onUpdateDraft,
   onFinishWorkout,
@@ -465,13 +477,72 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
           : 'Feel'
         : 'RIR';
 
-  // POST-WORKOUT SUMMARY SCREEN WITH EDITABLE ACCURATE DURATION
+  // POST-WORKOUT VICTORY RECAP WITH CONFETTI, XP, BADGES & EDITABLE DURATION
   if (finishedSummary) {
     const { session, metrics } = finishedSummary;
     const finalSession: WorkoutSession = {
       ...session,
       durationMinutes: Math.max(1, editedDurationMinutes),
     };
+    const activeProgram = resolvedDayMeta?.program ?? programs[0];
+    const orderedIds = activeProgram?.days.map((d) => d.id) ?? ['day1', 'day2', 'day3'];
+    const goalPerWeek = activeProgram?.daysPerWeekGoal ?? 3;
+    const balanceScore = activeProgram
+      ? analyzeProgramBalance(activeProgram, EXERCISES_BY_ID).balanceScore
+      : 0;
+    const beforeWeekly = calculateWeeklyStats(sessions, new Date(), {
+      orderedDayIds: orderedIds,
+      daysPerWeekGoal: goalPerWeek,
+      weekStartDay,
+    });
+    const afterSessions = [...sessions, finalSession];
+    const afterWeekly = calculateWeeklyStats(afterSessions, new Date(), {
+      orderedDayIds: orderedIds,
+      daysPerWeekGoal: goalPerWeek,
+      weekStartDay,
+    });
+    const hitWeeklyGoalNow =
+      beforeWeekly.completedCount < beforeWeekly.daysPerWeekGoal &&
+      afterWeekly.completedCount >= afterWeekly.daysPerWeekGoal;
+    const beforeSnap = computeMotivationSnapshot({
+      sessions,
+      exercisesById: EXERCISES_BY_ID,
+      program: activeProgram,
+      balanceScore,
+      weekStreak: beforeWeekly.weekStreak,
+      weeklyCompletedCount: beforeWeekly.completedCount,
+      weeklyGoal: beforeWeekly.daysPerWeekGoal,
+      completedWarmupsCount,
+      warmupHistoryDates,
+    });
+    const afterSnap = computeMotivationSnapshot({
+      sessions: afterSessions,
+      exercisesById: EXERCISES_BY_ID,
+      program: activeProgram,
+      balanceScore,
+      weekStreak: afterWeekly.weekStreak,
+      weeklyCompletedCount: afterWeekly.completedCount,
+      weeklyGoal: afterWeekly.daysPerWeekGoal,
+      completedWarmupsCount,
+      warmupHistoryDates,
+    });
+    const streakExtended = afterWeekly.weekStreak > beforeWeekly.weekStreak;
+    const xpEarned = Math.max(
+      computeSessionXpGain(metrics.workingSetsCompleted, metrics.personalRecords.length, false),
+      afterSnap.totalXp - beforeSnap.totalXp
+    );
+    const newlyUnlocked = afterSnap.badges.filter(
+      (b) => b.unlocked && !beforeSnap.badges.find((prev) => prev.id === b.id)?.unlocked
+    );
+    const rankedUp = afterSnap.rank.level > beforeSnap.rank.level;
+    const confettiPalette = ['#C8F135', '#2DD4BF', '#F59E0B', '#F4F5F7'];
+    const confettiPieces = Array.from({ length: 18 }, (_, i) => ({
+      left: `${6 + ((i * 5.2) % 88)}%`,
+      dx: `${((i % 2 === 0 ? 1 : -1) * (18 + (i % 5) * 14))}px`,
+      rot: `${(i % 2 === 0 ? 1 : -1) * (200 + i * 32)}deg`,
+      delay: `${(i % 6) * 0.08}s`,
+      color: confettiPalette[i % confettiPalette.length],
+    }));
 
     return (
       <motion.div
@@ -479,48 +550,95 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
         animate={{ opacity: 1, y: 0 }}
         className="mx-auto max-w-2xl space-y-6 pb-10"
       >
-        <section className="rounded-2xl border border-[#C8F135]/30 bg-[#13161E] p-6 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#C8F135]/15 text-[#C8F135]">
+        <section className="kx-surface-hero relative overflow-hidden rounded-3xl p-6 text-center sm:p-7">
+          {/* Lightweight CSS confetti burst */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-44 overflow-hidden" aria-hidden="true">
+            {confettiPieces.map((p, idx) => (
+              <span
+                key={idx}
+                className="kx-confetti-piece absolute top-2 h-2.5 w-1.5 rounded-sm"
+                style={
+                  {
+                    left: p.left,
+                    backgroundColor: p.color,
+                    animationDelay: p.delay,
+                    '--dx': p.dx,
+                    '--rot': p.rot,
+                  } as React.CSSProperties
+                }
+              />
+            ))}
+          </div>
+
+          <div className="relative mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#C8F135] text-[#08090C] shadow-[0_12px_30px_-8px_rgba(200,241,53,0.55)]">
             <Trophy className="h-7 w-7" />
           </div>
-          <h1 className="mt-4 text-2xl font-bold text-white">
+          <p className="kx-eyebrow relative mt-4 text-[#C8F135]">
+            {lang === 'fa' ? 'خلاصه پیروزی جلسه' : 'Victory Recap'}
+          </p>
+          <h1 className="relative mt-1 text-2xl font-extrabold text-white">
             {t(UI_TEXT.live.summaryTitle, lang)}
           </h1>
-          <p className="mt-1 text-sm text-zinc-400">
+          <p className="relative mt-1 text-sm text-[#98A0AE]">
             {dayTitle[lang]} · <span className="font-num">{session.dateISO}</span>
           </p>
 
-          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border border-white/8 bg-[#0E1016] p-3.5">
-              <div className="text-[11px] text-zinc-400">{t(UI_TEXT.live.exercisesDone, lang)}</div>
-              <div className="font-num mt-1 text-xl font-bold text-white">
-                {metrics.exercisesCompleted}/{metrics.totalExercisesInDay}
+          {/* XP Earned Banner */}
+          <div className="relative mt-5 inline-flex flex-wrap items-center justify-center gap-2 rounded-2xl bg-[#C8F135]/12 border border-[#C8F135]/30 px-4 py-2.5">
+            <Zap className="h-4 w-4 text-[#C8F135]" />
+            <span className="font-num text-base font-black text-[#C8F135]">
+              +{fmtNum(xpEarned, lang)} XP
+            </span>
+            {streakExtended && (
+              <span className="rounded-full bg-[#F59E0B]/20 px-2 py-0.5 text-[10px] font-bold text-[#F59E0B]">
+                {lang === 'fa' ? 'زنجیره هفتگی (+۸۰)' : 'Streak Bonus (+80)'}
+              </span>
+            )}
+            {rankedUp && (
+              <span className="rounded-full bg-[#C8F135] px-2 py-0.5 text-[10px] font-extrabold text-[#08090C]">
+                {lang === 'fa'
+                  ? `ارتقا به ${afterSnap.rank.title.fa}!`
+                  : `Rank Up: ${afterSnap.rank.title.en}!`}
+              </span>
+            )}
+            {hitWeeklyGoalNow && (
+              <span className="rounded-full bg-[#2DD4BF]/20 px-2 py-0.5 text-[10px] font-bold text-[#2DD4BF]">
+                {lang === 'fa' ? 'هدف هفتگی تکمیل شد' : 'Weekly Ring Closed'}
+              </span>
+            )}
+          </div>
+
+          <div className="relative mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+            <div className="kx-well p-3.5">
+              <div className="text-[11px] text-[#98A0AE]">{t(UI_TEXT.live.exercisesDone, lang)}</div>
+              <div className="font-num mt-1 text-xl font-extrabold text-white">
+                {fmtNum(metrics.exercisesCompleted, lang)}/{fmtNum(metrics.totalExercisesInDay, lang)}
               </div>
             </div>
-            <div className="rounded-xl border border-white/8 bg-[#0E1016] p-3.5">
-              <div className="text-[11px] text-zinc-400">{t(UI_TEXT.live.workingSetsDone, lang)}</div>
-              <div className="font-num mt-1 text-xl font-bold text-[#C8F135]">
-                {metrics.workingSetsCompleted}
+            <div className="kx-well p-3.5">
+              <div className="text-[11px] text-[#98A0AE]">{t(UI_TEXT.live.workingSetsDone, lang)}</div>
+              <div className="font-num mt-1 text-xl font-extrabold text-[#C8F135]">
+                {fmtNum(metrics.workingSetsCompleted, lang)}
               </div>
             </div>
-            <div className="rounded-xl border border-white/8 bg-[#0E1016] p-3.5">
-              <div className="text-[11px] text-zinc-400">{t(UI_TEXT.live.totalReps, lang)}</div>
-              <div className="font-num mt-1 text-xl font-bold text-white">
-                {metrics.totalWorkingReps}
+            <div className="kx-well p-3.5">
+              <div className="text-[11px] text-[#98A0AE]">{t(UI_TEXT.live.totalReps, lang)}</div>
+              <div className="font-num mt-1 text-xl font-extrabold text-white">
+                {fmtNum(metrics.totalWorkingReps, lang)}
               </div>
             </div>
-            <div className="rounded-xl border border-white/8 bg-[#0E1016] p-3.5">
-              <div className="text-[11px] text-zinc-400">{t(UI_TEXT.live.totalVolume, lang)}</div>
-              <div className="font-num mt-1 text-xl font-bold text-white">
-                {metrics.totalVolumeKg.toLocaleString()} kg
+            <div className="kx-well p-3.5">
+              <div className="text-[11px] text-[#98A0AE]">{t(UI_TEXT.live.totalVolume, lang)}</div>
+              <div className="font-num mt-1 text-xl font-extrabold text-white">
+                {fmtNum(metrics.totalVolumeKg.toLocaleString(), lang)} kg
               </div>
             </div>
 
-            {/* Editable Accurate Duration Card */}
-            <div className="col-span-2 rounded-xl border border-[#C8F135]/25 bg-[#0E1016] p-3.5 sm:col-span-2">
-              <div className="flex items-center justify-between text-[11px] text-zinc-400">
+            {/* Editable Accurate Duration */}
+            <div className="kx-well-sunk col-span-2 rounded-2xl p-3.5">
+              <div className="flex items-center justify-between text-[11px] text-[#98A0AE]">
                 <span>{t(UI_TEXT.live.duration, lang)}</span>
-                <span className="text-[#C8F135]">
+                <span className="text-[#2DD4BF]">
                   {lang === 'fa' ? 'قابل ویرایش قبل از ذخیره' : 'Adjustable before saving'}
                 </span>
               </div>
@@ -529,9 +647,9 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                   type="button"
                   onClick={() => setEditedDurationMinutes((m) => Math.max(1, m - 5))}
                   aria-label="-5 minutes"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-[#171C26] text-zinc-200 hover:bg-white/10"
+                  className="kx-btn-tonal flex h-8 w-8 items-center justify-center rounded-lg"
                 >
-                  <Minus className="h-4 w-4" />
+                  <Minus className="h-3.5 w-3.5" />
                 </button>
                 <div className="flex items-center gap-1.5">
                   <input
@@ -544,7 +662,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                     onChange={(e) =>
                       setEditedDurationMinutes(Math.max(1, Math.min(360, parseInt(e.target.value, 10) || 1)))
                     }
-                    className="font-num h-9 w-16 rounded-lg border border-white/15 bg-[#151923] text-center text-base font-bold text-white focus:border-[#C8F135] focus:outline-none"
+                    className="kx-input font-num h-8 w-14 rounded-lg text-center text-sm font-bold"
                   />
                   <span className="text-xs font-semibold text-zinc-300">
                     {t(UI_TEXT.common.minutes, lang)}
@@ -554,34 +672,54 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                   type="button"
                   onClick={() => setEditedDurationMinutes((m) => Math.min(360, m + 5))}
                   aria-label="+5 minutes"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-[#171C26] text-zinc-200 hover:bg-white/10"
+                  className="kx-btn-tonal flex h-8 w-8 items-center justify-center rounded-lg"
                 >
-                  <Plus className="h-4 w-4" />
+                  <Plus className="h-3.5 w-3.5" />
                 </button>
               </div>
             </div>
           </div>
 
           {metrics.volumeDeltaPct !== null && (
-            <div className="mt-4 inline-flex items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-2 text-xs font-semibold text-emerald-300">
+            <div className="relative mt-4 inline-flex items-center gap-2 rounded-full bg-[#2DD4BF]/12 px-3.5 py-1.5 text-xs font-semibold text-[#2DD4BF]">
               <span>{t(UI_TEXT.live.vsPrevious, lang)}:</span>
               <span className="font-num font-bold">
                 {metrics.volumeDeltaPct >= 0 ? '+' : ''}
-                {metrics.volumeDeltaPct}%
+                {fmtPercent(metrics.volumeDeltaPct, lang)}
               </span>
             </div>
           )}
 
+          {newlyUnlocked.length > 0 && (
+            <div className="relative mt-5 rounded-2xl border border-[#C8F135]/25 bg-[#C8F135]/[0.06] p-4 text-start space-y-2">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[#C8F135]">
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>{lang === 'fa' ? 'نشان‌های جدید باز شده!' : 'New Badges Unlocked!'}</span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {newlyUnlocked.map((b) => (
+                  <span
+                    key={b.id}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#08090C]/70 px-3 py-1 text-xs font-semibold text-white border border-white/[0.08]"
+                  >
+                    <Trophy className="h-3 w-3 text-[#C8F135]" />
+                    <span>{b.title[lang]}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
           {metrics.personalRecords.length > 0 && (
-            <div className="mt-5 rounded-xl border border-amber-500/25 bg-amber-500/8 p-4 text-start">
-              <div className="text-xs font-bold text-amber-300">
+            <div className="relative mt-4 rounded-2xl border border-[#F59E0B]/25 bg-[#F59E0B]/[0.07] p-4 text-start">
+              <div className="text-xs font-bold text-[#F59E0B]">
                 {lang === 'fa' ? 'رکوردهای شخصی جدید این جلسه' : 'New Personal Records This Session'}
               </div>
-              <ul className="mt-2 space-y-1.5 text-xs text-zinc-200">
+              <ul className="mt-2 divide-y divide-white/[0.06] text-xs text-zinc-200">
                 {metrics.personalRecords.map((pr, idx) => {
                   const ex = EXERCISES_BY_ID[pr.exerciseId];
                   return (
-                    <li key={idx} className="flex items-center justify-between">
+                    <li key={idx} className="flex items-center justify-between py-1.5 first:pt-0 last:pb-0">
                       <span>{ex ? (lang === 'fa' ? ex.nameFa : ex.nameEn) : pr.exerciseId}</span>
                       <span className="font-num font-bold text-[#C8F135]">
                         {pr.type === 'max_weight' ? `${pr.value} kg` : `${pr.value} reps`} (prev{' '}
@@ -597,7 +735,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
           <button
             type="button"
             onClick={() => onFinishWorkout(finalSession)}
-            className="mt-6 min-h-[48px] w-full rounded-xl bg-[#C8F135] px-5 py-3 text-sm font-bold text-[#0A0B0E] transition hover:brightness-105 active:scale-[0.99]"
+            className="kx-btn-volt relative mt-6 min-h-[48px] w-full rounded-2xl px-5 py-3 text-sm"
           >
             {t(UI_TEXT.live.backToDashboard, lang)}
           </button>
@@ -621,11 +759,11 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
 
   return (
     <div className="space-y-4 pb-10">
-      {/* Live Workout Top Strip with Real MM:SS Stopwatch + Pause/Resume */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#13161E] px-4 py-3">
+      {/* Calm Obsidian Live Workout Top Strip (single primary Volt CTA) */}
+      <div className="kx-surface flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-xs font-bold">
-            <span className={isWorkoutPaused ? 'text-amber-300' : 'text-[#C8F135]'}>
+            <span className={isWorkoutPaused ? 'text-[#F59E0B]' : 'text-[#2DD4BF]'}>
               {isWorkoutPaused
                 ? lang === 'fa'
                   ? 'متوقف شده'
@@ -636,7 +774,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
             <button
               type="button"
               onClick={handleToggleWorkoutPause}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#0D1017] px-2 py-0.5 text-xs font-bold text-white hover:border-[#C8F135]/40"
+              className="kx-well inline-flex items-center gap-1.5 rounded-lg px-2 py-0.5 text-xs font-bold text-white hover:bg-white/[0.08]"
               title={isWorkoutPaused ? t(UI_TEXT.live.resume, lang) : t(UI_TEXT.live.pause, lang)}
             >
               <span className="font-num tracking-tight">{formatStopwatch(elapsedSeconds)}</span>
@@ -647,7 +785,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
               )}
             </button>
           </div>
-          <h1 className="mt-0.5 truncate text-sm font-bold text-white sm:text-base">
+          <h1 className="mt-0.5 truncate text-sm font-extrabold text-white sm:text-base">
             {dayTitle[lang]}
           </h1>
         </div>
@@ -656,7 +794,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
           <button
             type="button"
             onClick={() => setShowWarmupChecklist((v) => !v)}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-white/10 bg-[#1A1F2B] px-3 py-1.5 text-xs font-medium text-amber-300 transition hover:bg-[#232938]"
+            className="kx-btn-tonal inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-[#2DD4BF]"
           >
             <Flame className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">{lang === 'fa' ? 'گرم‌کردن' : 'Warm-Up'}</span>
@@ -665,7 +803,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
           <button
             type="button"
             onClick={() => setConfirmDiscard(true)}
-            className="min-h-[40px] rounded-xl border border-white/10 px-3 py-1.5 text-xs font-medium text-zinc-400 transition hover:bg-red-500/10 hover:text-red-300"
+            className="min-h-[38px] rounded-xl px-3 py-1.5 text-xs font-medium text-[#98A0AE] transition hover:bg-red-500/10 hover:text-red-300"
           >
             {t(UI_TEXT.live.discardWorkout, lang)}
           </button>
@@ -673,9 +811,9 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
           <button
             type="button"
             onClick={handleCompleteSession}
-            className="min-h-[40px] rounded-xl bg-[#C8F135] px-4 py-1.5 text-xs font-bold text-[#0A0B0E] transition hover:brightness-105 active:scale-[0.98] whitespace-nowrap"
+            className="kx-btn-volt min-h-[38px] rounded-xl px-4 py-1.5 text-xs whitespace-nowrap"
           >
-            {t(UI_TEXT.live.finishWorkout, lang)} ({totalWorkingDoneOverall})
+            {t(UI_TEXT.live.finishWorkout, lang)} ({fmtNum(totalWorkingDoneOverall, lang)})
           </button>
         </div>
       </div>
@@ -1068,18 +1206,18 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
           </div>
         </section>
 
-        {/* Right/Bottom: One-Handed Clean Set Logger */}
-        <section className="space-y-4 rounded-2xl border border-white/8 bg-[#13161E] p-4 sm:p-5 lg:col-span-7">
+        {/* Right/Bottom: Compact Hevy/Strong Tabular Set Tracker */}
+        <section className="kx-surface space-y-4 rounded-3xl p-4 sm:p-5 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-base font-bold text-white">
+              <h3 className="text-base font-extrabold text-white">
                 {lang === 'fa' ? 'ثبت ست‌ها' : 'Set Tracker'} ·{' '}
                 <span className="font-num text-[#C8F135]">
-                  {completedWorkingInExercise}/{currentExercise.prescribedSets}
+                  {fmtNum(completedWorkingInExercise, lang)}/{fmtNum(currentExercise.prescribedSets, lang)}
                 </span>
               </h3>
               {currentExercise.weightMode === 'per_dumbbell' && (
-                <p className="mt-0.5 text-[11px] text-amber-300">
+                <p className="mt-0.5 text-[11px] text-[#F59E0B]">
                   {lang === 'fa'
                     ? 'وزن هر یک دمبل را وارد کنید (نه مجموع دو دمبل).'
                     : 'Enter weight of EACH individual dumbbell.'}
@@ -1093,18 +1231,18 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                 type="button"
                 onClick={cycleEffortMode}
                 title={lang === 'fa' ? 'تغییر حالت ثبت سختی ست' : 'Switch set effort tracking mode'}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-white/10 bg-[#181C26] px-2.5 py-1 text-[11px] font-semibold text-zinc-300 hover:border-white/25 hover:text-white"
+                className="kx-btn-tonal inline-flex min-h-[32px] items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-[#98A0AE] hover:text-white"
               >
-                <SlidersHorizontal className="h-3.5 w-3.5 text-zinc-400" />
+                <SlidersHorizontal className="h-3 w-3" />
                 <span>{effortModeChipLabel}</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleAddWarmupSet}
-                className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-white/12 bg-[#1A1E28] px-2.5 py-1 text-[11px] font-semibold text-zinc-200 hover:bg-[#242A38]"
+                className="kx-btn-tonal inline-flex min-h-[32px] items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold"
               >
-                <Plus className="h-3.5 w-3.5 text-amber-400" />
+                <Plus className="h-3 w-3 text-[#2DD4BF]" />
                 <span>{lang === 'fa' ? 'ست گرم‌کردن' : 'Warm-Up'}</span>
               </button>
 
@@ -1112,9 +1250,9 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                 <button
                   type="button"
                   onClick={() => startRestCountdown(restSettings[currentExercise.restCategory])}
-                  className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-white/12 bg-[#1A1E28] px-2.5 py-1 text-[11px] font-semibold text-zinc-200 hover:bg-[#242A38]"
+                  className="kx-btn-tonal inline-flex min-h-[32px] items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold"
                 >
-                  <Clock className="h-3.5 w-3.5 text-[#C8F135]" />
+                  <Clock className="h-3 w-3 text-[#C8F135]" />
                   <span className="font-num">
                     {formatClock(restSettings[currentExercise.restCategory])}
                   </span>
@@ -1125,23 +1263,21 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
 
           {/* Warm-up Sets */}
           {warmupSets.length > 0 && (
-            <div className="space-y-2">
-              <div className="text-[11px] font-semibold text-amber-300">
+            <div className="space-y-1.5">
+              <div className="kx-eyebrow text-[#2DD4BF]">
                 {t(UI_TEXT.live.warmupBadge, lang)}
               </div>
-              {warmupSets.map((set) => (
-                <div
-                  key={set.id}
-                  className={`grid grid-cols-12 items-center gap-2 rounded-xl border p-3 transition ${
-                    set.completed
-                      ? 'border-amber-500/30 bg-amber-500/10'
-                      : 'border-white/8 bg-[#0E1016]'
-                  }`}
-                >
-                  <div className="col-span-2 text-xs font-bold text-amber-300">
-                    W{set.setNumber}
-                  </div>
-                  <div className="col-span-3">
+              <div className="divide-y divide-white/[0.05] rounded-2xl bg-white/[0.025] px-2.5">
+                {warmupSets.map((set) => (
+                  <div
+                    key={set.id}
+                    className={`grid grid-cols-[2.25rem_1fr_1fr_auto] items-center gap-2 py-2 transition ${
+                      set.completed ? 'opacity-90' : ''
+                    }`}
+                  >
+                    <div className="font-num text-xs font-extrabold text-[#2DD4BF]">
+                      W{fmtNum(set.setNumber, lang)}
+                    </div>
                     <input
                       type="number"
                       step="0.5"
@@ -1156,10 +1292,8 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                           Math.max(0, parseFloat(e.target.value) || 0)
                         )
                       }
-                      className="font-num min-h-[40px] w-full rounded-lg border border-white/10 bg-[#141720] px-2 text-center text-sm text-white disabled:opacity-40"
+                      className="kx-input font-num mx-auto h-9 w-full max-w-[92px] rounded-lg px-2 text-center text-xs font-semibold disabled:opacity-40"
                     />
-                  </div>
-                  <div className="col-span-3">
                     <input
                       type="number"
                       min="1"
@@ -1172,203 +1306,211 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                           Math.max(1, parseInt(e.target.value, 10) || 1)
                         )
                       }
-                      className="font-num min-h-[40px] w-full rounded-lg border border-white/10 bg-[#141720] px-2 text-center text-sm text-white"
+                      className="kx-input font-num mx-auto h-9 w-full max-w-[76px] rounded-lg px-2 text-center text-xs font-semibold"
                     />
+                    <div className="flex items-center justify-end gap-1">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleSetCompleted(set)}
+                        aria-label={set.completed ? `Unmark warm-up ${set.setNumber}` : `Complete warm-up ${set.setNumber}`}
+                        className={`flex h-9 w-10 items-center justify-center rounded-lg text-xs font-bold transition ${
+                          set.completed
+                            ? 'bg-[#2DD4BF] text-[#08090C]'
+                            : 'bg-white/[0.08] text-zinc-200 hover:bg-white/[0.14]'
+                        }`}
+                      >
+                        <Check className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveWarmupSet(set.id)}
+                        aria-label="Remove warm-up set"
+                        className="flex h-9 w-7 items-center justify-center rounded-lg text-zinc-500 hover:bg-white/5 hover:text-red-400"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
-                  <div className="col-span-4 flex items-center justify-end gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => handleToggleSetCompleted(set)}
-                      className={`min-h-[40px] flex-1 rounded-lg px-2 text-xs font-bold transition ${
-                        set.completed
-                          ? 'bg-amber-400 text-[#0A0B0E]'
-                          : 'bg-white/10 text-zinc-200 hover:bg-white/15'
-                      }`}
-                    >
-                      {set.completed ? '✓' : t(UI_TEXT.live.done, lang)}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveWarmupSet(set.id)}
-                      aria-label="Remove warm-up set"
-                      className="flex h-10 w-8 items-center justify-center rounded-lg text-zinc-500 hover:bg-white/5 hover:text-red-400"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           )}
 
           {/* Assisted Counterweight Hint */}
           {currentExercise.weightMode === 'assisted_counterweight' && (
-            <div className="rounded-xl border border-sky-500/25 bg-sky-500/10 px-3 py-2 text-[11px] leading-relaxed text-sky-200">
+            <div className="rounded-xl bg-[#2DD4BF]/10 px-3 py-2 text-[11px] leading-relaxed text-[#2DD4BF]">
               {lang === 'fa'
                 ? 'وزنه کمکی دستگاه را ثبت کنید (عدد کمتر = قوی‌تر شدن شما).'
                 : 'Log counterweight pin kg (lower number = stronger!).'}
             </div>
           )}
 
-          {/* Prescribed Working Sets (Clean 3-Data-Column Layout by Default!) */}
-          <div className="space-y-2.5">
-            <div className="grid grid-cols-12 gap-2 px-2 text-[11px] font-medium text-zinc-500">
-              <span className={showEffortColumn ? 'col-span-2' : 'col-span-2'}>
-                {t(UI_TEXT.common.sets, lang)}
-              </span>
-              <span className={showEffortColumn ? 'col-span-3 text-center' : 'col-span-4 text-center'}>
+          {/* Prescribed Working Sets — Clean Tabular Rows with Hairline Dividers */}
+          <div className="overflow-hidden rounded-2xl bg-[#0B0D12]/80">
+            <div
+              className={`grid items-center gap-2 border-b border-white/[0.06] px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-[#616878] ${
+                showEffortColumn
+                  ? 'grid-cols-[2rem_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,0.9fr)_3rem]'
+                  : 'grid-cols-[2rem_minmax(0,1fr)_minmax(0,0.85fr)_3.25rem]'
+              }`}
+            >
+              <span>#</span>
+              <span className="text-center">
                 {currentExercise.weightMode === 'bodyweight_only'
                   ? t(UI_TEXT.common.bodyweight, lang)
                   : currentExercise.weightMode === 'assisted_counterweight'
                     ? lang === 'fa'
                       ? 'کمکی (kg)'
-                      : 'Assist (kg)'
-                    : `${t(UI_TEXT.live.weight, lang)} (kg)`}
+                      : 'Assist'
+                    : lang === 'fa'
+                      ? 'وزنه (kg)'
+                      : 'kg'}
               </span>
-              <span className={showEffortColumn ? 'col-span-2 text-center' : 'col-span-3 text-center'}>
-                {t(UI_TEXT.live.reps, lang)}
-              </span>
+              <span className="text-center">{t(UI_TEXT.live.reps, lang)}</span>
               {showEffortColumn && (
-                <span className="col-span-2 text-center">
+                <span className="text-center">
                   {effortTrackingMode === 'rir'
                     ? t(UI_TEXT.live.rir, lang)
                     : t(UI_TEXT.live.effort, lang)}
                 </span>
               )}
-              <span className="col-span-3 text-center">{t(UI_TEXT.live.done, lang)}</span>
+              <span className="text-center">✓</span>
             </div>
 
-            {workingSets.map((set) => {
-              const feelBadge = getSimpleFeelBadge(set.rir, lang);
-              return (
-                <motion.div
-                  key={set.id}
-                  layout
-                  transition={{ duration: 0.16 }}
-                  className={`grid grid-cols-12 items-center gap-2 rounded-xl border p-2.5 transition-colors ${
-                    set.completed
-                      ? 'border-[#C8F135]/40 bg-[#C8F135]/10'
-                      : 'border-white/8 bg-[#0E1016]'
-                  }`}
-                >
-                  <div className="col-span-2 flex items-center gap-1.5 ps-1">
-                    <span className="font-num text-sm font-bold text-white">{set.setNumber}</span>
-                  </div>
-
-                  <div className={showEffortColumn ? 'col-span-3' : 'col-span-4'}>
-                    {currentExercise.weightMode === 'bodyweight_only' ? (
-                      <div className="flex min-h-[44px] items-center justify-center rounded-lg bg-[#141720] text-xs text-zinc-400">
-                        BW
-                      </div>
-                    ) : (
-                      <input
-                        type="number"
-                        step="0.5"
-                        min="0"
-                        inputMode="decimal"
-                        aria-label={`Set ${set.setNumber} weight kg`}
-                        value={set.weightKg}
-                        onChange={(e) =>
-                          handleSetFieldChange(
-                            set.id,
-                            'weightKg',
-                            Math.max(0, parseFloat(e.target.value) || 0)
-                          )
-                        }
-                        className="font-num min-h-[44px] w-full rounded-lg border border-white/10 bg-[#141720] px-2 text-center text-sm font-semibold text-white focus:border-[#C8F135] focus:outline-none"
-                      />
-                    )}
-                  </div>
-
-                  <div className={showEffortColumn ? 'col-span-2' : 'col-span-3'}>
-                    <input
-                      type="number"
-                      min="1"
-                      max="50"
-                      inputMode="numeric"
-                      aria-label={`Set ${set.setNumber} reps`}
-                      value={set.reps}
-                      onChange={(e) =>
-                        handleSetFieldChange(
-                          set.id,
-                          'reps',
-                          Math.max(1, parseInt(e.target.value, 10) || 1)
-                        )
-                      }
-                      className="font-num min-h-[44px] w-full rounded-lg border border-white/10 bg-[#141720] px-1 text-center text-sm font-semibold text-white focus:border-[#C8F135] focus:outline-none"
-                    />
-                  </div>
-
-                  {effortTrackingMode === 'simple' && (
-                    <div className="col-span-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleSetFieldChange(set.id, 'rir', nextSimpleFeelRir(set.rir))
-                        }
-                        aria-label={`Set ${set.setNumber} feel`}
-                        className={`min-h-[44px] w-full rounded-lg border px-1 text-[11px] font-bold transition active:scale-95 ${feelBadge.cls}`}
-                      >
-                        {feelBadge.label}
-                      </button>
-                    </div>
-                  )}
-
-                  {effortTrackingMode === 'rir' && (
-                    <div className="col-span-2">
-                      <select
-                        aria-label={`Set ${set.setNumber} RIR`}
-                        value={set.rir === null ? '' : String(set.rir)}
-                        onChange={(e) =>
-                          handleSetFieldChange(
-                            set.id,
-                            'rir',
-                            e.target.value === '' ? null : parseInt(e.target.value, 10)
-                          )
-                        }
-                        className="font-num min-h-[44px] w-full rounded-lg border border-white/10 bg-[#141720] px-1 text-center text-xs font-semibold text-zinc-200 focus:border-[#C8F135] focus:outline-none"
-                      >
-                        <option value="">—</option>
-                        <option value="0">0</option>
-                        <option value="1">1</option>
-                        <option value="2">2</option>
-                        <option value="3">3</option>
-                        <option value="4">4</option>
-                        <option value="5">5+</option>
-                      </select>
-                    </div>
-                  )}
-
-                  <div className="col-span-3">
-                    <motion.button
-                      whileTap={{ scale: 0.94 }}
-                      type="button"
-                      onClick={() => handleToggleSetCompleted(set)}
-                      aria-label={
-                        set.completed
-                          ? `Unmark set ${set.setNumber}`
-                          : `Complete set ${set.setNumber}`
-                      }
-                      className={`flex min-h-[44px] w-full items-center justify-center gap-1 rounded-xl text-xs font-bold transition-colors ${
-                        set.completed
-                          ? 'bg-[#C8F135] text-[#0A0B0E]'
-                          : 'bg-[#202634] text-white hover:bg-[#2B3245]'
+            <div className="divide-y divide-white/[0.05]">
+              {workingSets.map((set) => {
+                const feelBadge = getSimpleFeelBadge(set.rir, lang);
+                return (
+                  <motion.div
+                    key={set.id}
+                    layout
+                    transition={{ duration: 0.14 }}
+                    className={`grid items-center gap-2 px-3 py-2 transition-colors ${
+                      showEffortColumn
+                        ? 'grid-cols-[2rem_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,0.9fr)_3rem]'
+                        : 'grid-cols-[2rem_minmax(0,1fr)_minmax(0,0.85fr)_3.25rem]'
+                    } ${set.completed ? 'bg-[#C8F135]/[0.07]' : 'hover:bg-white/[0.02]'}`}
+                  >
+                    <span
+                      className={`font-num text-xs font-extrabold ${
+                        set.completed ? 'text-[#C8F135]' : 'text-[#98A0AE]'
                       }`}
                     >
-                      <Check className="h-4 w-4" />
-                      <span className="hidden sm:inline">
-                        {set.completed ? t(UI_TEXT.live.completedSet, lang) : t(UI_TEXT.live.done, lang)}
-                      </span>
-                    </motion.button>
-                  </div>
-                </motion.div>
-              );
-            })}
+                      {fmtNum(set.setNumber, lang)}
+                    </span>
+
+                    <div className="flex justify-center">
+                      {currentExercise.weightMode === 'bodyweight_only' ? (
+                        <div className="flex h-9 w-full max-w-[96px] items-center justify-center rounded-lg bg-white/[0.04] text-[11px] font-semibold text-[#98A0AE]">
+                          BW
+                        </div>
+                      ) : (
+                        <input
+                          type="number"
+                          step="0.5"
+                          min="0"
+                          inputMode="decimal"
+                          aria-label={`Set ${set.setNumber} weight kg`}
+                          value={set.weightKg}
+                          onChange={(e) =>
+                            handleSetFieldChange(
+                              set.id,
+                              'weightKg',
+                              Math.max(0, parseFloat(e.target.value) || 0)
+                            )
+                          }
+                          className="kx-input font-num h-9 w-full max-w-[96px] rounded-lg px-2 text-center text-sm font-bold"
+                        />
+                      )}
+                    </div>
+
+                    <div className="flex justify-center">
+                      <input
+                        type="number"
+                        min="1"
+                        max="50"
+                        inputMode="numeric"
+                        aria-label={`Set ${set.setNumber} reps`}
+                        value={set.reps}
+                        onChange={(e) =>
+                          handleSetFieldChange(
+                            set.id,
+                            'reps',
+                            Math.max(1, parseInt(e.target.value, 10) || 1)
+                          )
+                        }
+                        className="kx-input font-num h-9 w-full max-w-[78px] rounded-lg px-1.5 text-center text-sm font-bold"
+                      />
+                    </div>
+
+                    {effortTrackingMode === 'simple' && (
+                      <div className="flex justify-center">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleSetFieldChange(set.id, 'rir', nextSimpleFeelRir(set.rir))
+                          }
+                          aria-label={`Set ${set.setNumber} feel`}
+                          className={`h-9 w-full max-w-[76px] rounded-lg border px-1.5 text-[11px] font-bold transition active:scale-95 ${feelBadge.cls}`}
+                        >
+                          {feelBadge.label}
+                        </button>
+                      </div>
+                    )}
+
+                    {effortTrackingMode === 'rir' && (
+                      <div className="flex justify-center">
+                        <select
+                          aria-label={`Set ${set.setNumber} RIR`}
+                          value={set.rir === null ? '' : String(set.rir)}
+                          onChange={(e) =>
+                            handleSetFieldChange(
+                              set.id,
+                              'rir',
+                              e.target.value === '' ? null : parseInt(e.target.value, 10)
+                            )
+                          }
+                          className="kx-input font-num h-9 w-full max-w-[66px] rounded-lg px-1 text-center text-xs font-semibold"
+                        >
+                          <option value="">—</option>
+                          <option value="0">0</option>
+                          <option value="1">1</option>
+                          <option value="2">2</option>
+                          <option value="3">3</option>
+                          <option value="4">4</option>
+                          <option value="5">5+</option>
+                        </select>
+                      </div>
+                    )}
+
+                    <div className="flex justify-end">
+                      <motion.button
+                        whileTap={{ scale: 0.9 }}
+                        type="button"
+                        onClick={() => handleToggleSetCompleted(set)}
+                        aria-label={
+                          set.completed
+                            ? `Unmark set ${set.setNumber}`
+                            : `Complete set ${set.setNumber}`
+                        }
+                        className={`flex h-9 w-11 items-center justify-center rounded-xl transition-colors ${
+                          set.completed
+                            ? 'bg-[#C8F135] text-[#08090C] shadow-[0_4px_14px_-4px_rgba(200,241,53,0.6)]'
+                            : 'bg-white/[0.07] text-zinc-300 hover:bg-white/[0.14]'
+                        }`}
+                      >
+                        <Check className="h-4 w-4 stroke-[2.6]" />
+                      </motion.button>
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </div>
           </div>
 
           {/* Exercise Notes Field */}
           <div>
-            <label htmlFor="exercise-notes" className="mb-1.5 block text-xs font-medium text-zinc-400">
+            <label htmlFor="exercise-notes" className="mb-1.5 block text-xs font-medium text-[#98A0AE]">
               {t(UI_TEXT.common.coachNotes, lang)}
             </label>
             <textarea
@@ -1379,17 +1521,17 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                 updateCurrentExerciseLog((log) => ({ ...log, exerciseNotes: e.target.value }))
               }
               placeholder={t(UI_TEXT.live.notesPlaceholder, lang)}
-              className="w-full rounded-xl border border-white/10 bg-[#0A0B0E] p-3 text-xs text-white placeholder-zinc-500 focus:border-[#C8F135] focus:outline-none"
+              className="kx-input w-full rounded-xl p-3 text-xs placeholder-zinc-500"
             />
           </div>
 
           {/* Exercise Navigation Footer */}
-          <div className="flex items-center justify-between gap-3 border-t border-white/8 pt-4">
+          <div className="flex items-center justify-between gap-3 border-t border-white/[0.06] pt-4">
             <button
               type="button"
               disabled={draft.currentExerciseIndex === 0}
               onClick={() => handleGoExercise(draft.currentExerciseIndex - 1)}
-              className="inline-flex min-h-[46px] items-center gap-1.5 rounded-xl border border-white/10 bg-[#191D28] px-4 py-2 text-xs font-semibold text-zinc-200 transition hover:bg-[#232938] disabled:opacity-35"
+              className="kx-btn-tonal inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-35"
             >
               <PrevIcon className="h-4 w-4" />
               <span>{t(UI_TEXT.live.prevExercise, lang)}</span>
@@ -1399,7 +1541,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
               <button
                 type="button"
                 onClick={() => handleGoExercise(draft.currentExerciseIndex + 1)}
-                className="inline-flex min-h-[46px] items-center gap-1.5 rounded-xl bg-white px-5 py-2 text-xs font-bold text-[#0A0B0E] transition hover:bg-zinc-200 active:scale-[0.98]"
+                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-white px-5 py-2 text-xs font-bold text-[#08090C] transition hover:bg-zinc-200 active:scale-[0.98]"
               >
                 <span>{t(UI_TEXT.live.nextExercise, lang)}</span>
                 <NextIcon className="h-4 w-4" />
@@ -1408,7 +1550,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
               <button
                 type="button"
                 onClick={handleCompleteSession}
-                className="inline-flex min-h-[46px] items-center gap-1.5 rounded-xl bg-[#C8F135] px-5 py-2 text-xs font-bold text-[#0A0B0E] transition hover:brightness-105 active:scale-[0.98]"
+                className="kx-btn-volt inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-5 py-2 text-xs"
               >
                 <CheckCircle2 className="h-4 w-4" />
                 <span>{t(UI_TEXT.live.finishWorkout, lang)}</span>
