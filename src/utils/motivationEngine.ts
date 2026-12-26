@@ -1,7 +1,7 @@
 // Real-data motivation engine: Athlete XP, ranks, 14-day momentum strip, milestone badges, and next-goal nudges.
 import { Exercise, LocalizedText, WorkoutProgram, WorkoutSession } from '../types/workout';
 import { toFaDigits } from '../data/i18n';
-import { calculateSessionMetrics, calculateSessionVolumeKg, getLocalDateISO } from './coachingEngine';
+import { calculateSessionVolumeKg, getCompletedWorkingSets, getLocalDateISO } from './coachingEngine';
 
 export interface AthleteRank {
   level: number;
@@ -76,18 +76,48 @@ function computeCountsFromSessions(
   const sortedAsc = [...sessions].sort(
     (a, b) => new Date(a.completedAt).getTime() - new Date(b.completedAt).getTime()
   );
+  const bestByExercise = new Map<string, { maxWeight: number; maxReps: number }>();
   let totalWorkingSets = 0;
   let totalVolumeKg = 0;
   let totalPrs = 0;
 
-  sortedAsc.forEach((sess, idx) => {
-    sess.exercises.forEach((exLog) => {
-      totalWorkingSets += exLog.sets.filter((s) => s.completed && !s.isWarmup).length;
-    });
+  for (const sess of sortedAsc) {
     totalVolumeKg += calculateSessionVolumeKg(sess, exercisesById);
-    const metrics = calculateSessionMetrics(sess, sortedAsc.slice(0, idx), exercisesById, sess.exercises.length);
-    totalPrs += metrics.personalRecords.length;
-  });
+    for (const exLog of sess.exercises) {
+      const working = getCompletedWorkingSets(exLog);
+      if (working.length === 0) continue;
+      totalWorkingSets += working.length;
+
+      let currentMaxWeight = -Infinity;
+      let currentMaxReps = -Infinity;
+      for (const s of working) {
+        if (s.weightKg > currentMaxWeight) currentMaxWeight = s.weightKg;
+        if (s.reps > currentMaxReps) currentMaxReps = s.reps;
+      }
+
+      const prev = bestByExercise.get(exLog.exerciseId);
+      if (prev) {
+        const ex = exercisesById[exLog.exerciseId];
+        if (
+          ex &&
+          ex.weightMode !== 'bodyweight_only' &&
+          currentMaxWeight > 0 &&
+          currentMaxWeight > prev.maxWeight
+        ) {
+          totalPrs += 1;
+        } else if (currentMaxReps > prev.maxReps) {
+          totalPrs += 1;
+        }
+        if (currentMaxWeight > prev.maxWeight) prev.maxWeight = currentMaxWeight;
+        if (currentMaxReps > prev.maxReps) prev.maxReps = currentMaxReps;
+      } else {
+        bestByExercise.set(exLog.exerciseId, {
+          maxWeight: currentMaxWeight,
+          maxReps: currentMaxReps,
+        });
+      }
+    }
+  }
 
   return {
     totalWorkingSets,

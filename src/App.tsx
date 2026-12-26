@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
-import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { MotionConfig, motion } from 'motion/react';
 import {
   BarChart3,
   BookOpen,
@@ -44,30 +44,57 @@ import {
   loadAppState,
   saveAppState,
 } from './utils/storage';
-import { OnboardingView } from './components/OnboardingView';
 import { DashboardView } from './components/DashboardView';
-import { WorkoutPlanView } from './components/WorkoutPlanView';
-import { PlanBuilderView } from './components/PlanBuilderView';
-import { WarmupView } from './components/WarmupView';
-import { ExerciseLibraryView } from './components/ExerciseLibraryView';
-import { ExerciseDetailView } from './components/ExerciseDetailView';
-import { LiveWorkoutView } from './components/LiveWorkoutView';
-import { ProgressView } from './components/ProgressView';
-import { ProfileSettingsView } from './components/ProfileSettingsView';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
+
+// Code-split secondary routes so initial mobile JS parse stays fast & lean
+const OnboardingView = lazy(() =>
+  import('./components/OnboardingView').then((m) => ({ default: m.OnboardingView }))
+);
+const WorkoutPlanView = lazy(() =>
+  import('./components/WorkoutPlanView').then((m) => ({ default: m.WorkoutPlanView }))
+);
+const PlanBuilderView = lazy(() =>
+  import('./components/PlanBuilderView').then((m) => ({ default: m.PlanBuilderView }))
+);
+const WarmupView = lazy(() =>
+  import('./components/WarmupView').then((m) => ({ default: m.WarmupView }))
+);
+const ExerciseLibraryView = lazy(() =>
+  import('./components/ExerciseLibraryView').then((m) => ({ default: m.ExerciseLibraryView }))
+);
+const ExerciseDetailView = lazy(() =>
+  import('./components/ExerciseDetailView').then((m) => ({ default: m.ExerciseDetailView }))
+);
+const LiveWorkoutView = lazy(() =>
+  import('./components/LiveWorkoutView').then((m) => ({ default: m.LiveWorkoutView }))
+);
+const ProgressView = lazy(() =>
+  import('./components/ProgressView').then((m) => ({ default: m.ProgressView }))
+);
+const ProfileSettingsView = lazy(() =>
+  import('./components/ProfileSettingsView').then((m) => ({ default: m.ProfileSettingsView }))
+);
+
+const ViewLoadingFallback: React.FC = () => (
+  <div className="flex min-h-[240px] items-center justify-center">
+    <span className="h-6 w-6 animate-spin rounded-full border-2 border-white/15 border-t-[#C8F135]" />
+  </div>
+);
 
 export default function App() {
   const [state, setState] = useState<AppState>(() => loadAppState());
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
   const [selectedPlanDay, setSelectedPlanDay] = useState<DayId>(() => {
-    const initial = loadAppState();
-    const prog = getActiveProgram(initial.programs, initial.activeProgramId);
+    const prog = getActiveProgram(state.programs, state.activeProgramId);
     return prog?.days[0]?.id ?? 'day1';
   });
   const [isEditingPlan, setIsEditingPlan] = useState<boolean>(false);
   const [selectedExerciseId, setSelectedExerciseId] = useState<string | null>(null);
   const [inLiveWorkout, setInLiveWorkout] = useState<boolean>(false);
   const [openedExerciseFromLive, setOpenedExerciseFromLive] = useState<boolean>(false);
+  const latestStateRef = useRef<AppState>(state);
+  latestStateRef.current = state;
 
   const lang = state.language;
   const activeProgram = useMemo(
@@ -84,9 +111,26 @@ export default function App() {
     }
   }, [activeProgram, selectedPlanDay]);
 
+  // Debounced persistence avoids synchronous JSON.stringify blocking taps/typing on mobile;
+  // flush immediately when the user hides or closes the app so no logged set is ever lost.
   useEffect(() => {
-    saveAppState(state);
+    const timer = window.setTimeout(() => saveAppState(state), 180);
+    return () => window.clearTimeout(timer);
   }, [state]);
+
+  useEffect(() => {
+    const flushNow = () => saveAppState(latestStateRef.current);
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flushNow();
+    };
+    window.addEventListener('pagehide', flushNow);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('pagehide', flushNow);
+      document.removeEventListener('visibilitychange', onVisibility);
+      flushNow();
+    };
+  }, []);
 
   useEffect(() => {
     const html = document.documentElement;
@@ -328,7 +372,7 @@ export default function App() {
     }));
   };
 
-  const handleToggleFavorite = (exerciseId: string) => {
+  const handleToggleFavorite = useCallback((exerciseId: string) => {
     setState((prev) => {
       const exists = prev.favoriteExerciseIds.includes(exerciseId);
       return {
@@ -338,7 +382,7 @@ export default function App() {
           : [...prev.favoriteExerciseIds, exerciseId],
       };
     });
-  };
+  }, []);
 
   const handleSelectVariation = (exerciseId: string, variationId: string) => {
     setState((prev) => ({
@@ -410,19 +454,19 @@ export default function App() {
     setActiveTab('dashboard');
   };
 
-  const openExerciseFromBrowse = (exId: string) => {
+  const openExerciseFromBrowse = useCallback((exId: string) => {
     setOpenedExerciseFromLive(false);
     setSelectedExerciseId(exId);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+    window.scrollTo(0, 0);
+  }, []);
 
-  const openPlanBuilder = () => {
+  const openPlanBuilder = useCallback(() => {
     setInLiveWorkout(false);
     setSelectedExerciseId(null);
     setActiveTab('plan');
     setIsEditingPlan(true);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+    window.scrollTo(0, 0);
+  }, []);
 
   const desktopNavItems: { id: NavTab; label: { fa: string; en: string }; icon: React.ElementType }[] = [
     { id: 'dashboard', label: UI_TEXT.nav.dashboard, icon: Home },
@@ -441,27 +485,29 @@ export default function App() {
     { id: 'profile', label: UI_TEXT.nav.profile, icon: User },
   ];
 
-  const handleNavClick = (tab: NavTab) => {
+  const handleNavClick = useCallback((tab: NavTab) => {
     setInLiveWorkout(false);
     setOpenedExerciseFromLive(false);
     setSelectedExerciseId(null);
     if (tab !== 'plan') setIsEditingPlan(false);
     setActiveTab(tab);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+    window.scrollTo(0, 0);
+  }, []);
 
   // First-run universal onboarding experience
   if (!state.onboardingCompleted) {
     return (
       <MotionConfig reducedMotion="user">
-        <OnboardingView
-          lang={lang}
-          weightUnit={state.weightUnit}
-          onChangeLanguage={handleChangeLanguage}
-          onChangeUnit={handleChangeWeightUnit}
-          onSelectTemplate={handleSelectOnboardingTemplate}
-          onBuildCustom={handleBuildCustomFromOnboarding}
-        />
+        <Suspense fallback={<ViewLoadingFallback />}>
+          <OnboardingView
+            lang={lang}
+            weightUnit={state.weightUnit}
+            onChangeLanguage={handleChangeLanguage}
+            onChangeUnit={handleChangeWeightUnit}
+            onSelectTemplate={handleSelectOnboardingTemplate}
+            onBuildCustom={handleBuildCustomFromOnboarding}
+          />
+        </Suspense>
       </MotionConfig>
     );
   }
@@ -481,15 +527,15 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen text-[#F4F5F7]">
-        {/* Top Navigation Bar */}
-        <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-[#08090C]/88 backdrop-blur-xl">
+        {/* Top Navigation Bar — avoid expensive 24px blur recomputation over 55 cards on mobile */}
+        <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-[#08090C]/95 md:bg-[#08090C]/88 md:backdrop-blur-md">
           <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:h-16 sm:px-6">
             {/* Brand Wordmark + Offline Status */}
             <div className="flex min-w-0 items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => handleNavClick('dashboard')}
-                className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-base font-extrabold tracking-tight text-white active:scale-[0.98] transition-transform"
+                className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-base font-extrabold tracking-tight text-white transition-transform active:scale-[0.98]"
               >
                 <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#C8F135]/12 text-[#C8F135]">
                   <Dumbbell className="h-4.5 w-4.5" />
@@ -546,7 +592,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => handleNavClick('warmup')}
-                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition md:hidden whitespace-nowrap ${
+                className={`inline-flex min-h-[36px] items-center gap-1.5 whitespace-nowrap rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition md:hidden ${
                   isWarmupActive
                     ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-300'
                     : 'border-white/10 bg-[#141821] text-zinc-200 hover:bg-[#1B202C]'
@@ -564,7 +610,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handleResumeDraft}
-                  className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#C8F135] px-3.5 py-1.5 text-xs font-bold text-[#0A0B0E] transition hover:brightness-105 active:scale-[0.97] sm:min-h-[40px] sm:px-4"
+                  className="kx-btn-volt inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs sm:min-h-[40px] sm:px-4"
                 >
                   <Play className="h-3.5 w-3.5 fill-current" />
                   <span>{t(UI_TEXT.common.resumeWorkout, lang)}</span>
@@ -587,16 +633,10 @@ export default function App() {
           </div>
         </header>
 
-        {/* Main Content */}
+        {/* Main Content — instant GPU-composited mount (no blocking 360ms exit/enter wait) */}
         <main className="mx-auto max-w-7xl px-4 pt-4 pb-24 sm:px-6 sm:pt-5 md:pb-10">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeViewKey}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            >
+          <div key={activeViewKey} className="kx-view-enter">
+            <Suspense fallback={<ViewLoadingFallback />}>
               {inLiveWorkout && state.activeDraft ? (
                 <LiveWorkoutView
                   draft={state.activeDraft}
@@ -617,7 +657,7 @@ export default function App() {
                     setOpenedExerciseFromLive(true);
                     setSelectedExerciseId(exId);
                     setInLiveWorkout(false);
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    window.scrollTo(0, 0);
                   }}
                   onSaveCalibration={handleSaveCalibration}
                   weekStartDay={state.weekStartDay}
@@ -668,13 +708,13 @@ export default function App() {
                     setSelectedPlanDay(dayId);
                     setIsEditingPlan(false);
                     setActiveTab('plan');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    window.scrollTo(0, 0);
                   }}
                   onOpenBuilder={openPlanBuilder}
                   onOpenWarmup={(dayId) => {
                     setSelectedPlanDay(dayId);
                     setActiveTab('warmup');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    window.scrollTo(0, 0);
                   }}
                   onOpenExercise={openExerciseFromBrowse}
                   onOpenProgress={() => handleNavClick('progress')}
@@ -713,7 +753,7 @@ export default function App() {
                     onOpenWarmup={(dayId) => {
                       setSelectedPlanDay(dayId);
                       setActiveTab('warmup');
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                      window.scrollTo(0, 0);
                     }}
                     onSelectExercise={openExerciseFromBrowse}
                     onOpenBuilder={() => setIsEditingPlan(true)}
@@ -773,14 +813,14 @@ export default function App() {
                   onResetAllData={handleResetAllData}
                 />
               )}
-            </motion.div>
-          </AnimatePresence>
+            </Suspense>
+          </div>
         </main>
 
-        {/* Mobile Bottom Tab Bar */}
+        {/* Mobile Bottom Tab Bar — opaque surface avoids scroll blur lag on phones */}
         <nav
           aria-label={lang === 'fa' ? 'ناوبری موبایل' : 'Mobile navigation'}
-          className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#0D0F14]/96 backdrop-blur-md md:hidden"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-[#0B0D12]/97 md:hidden"
         >
           <div className="grid h-16 grid-cols-5 items-center">
             {mobileNavItems.map((item) => {

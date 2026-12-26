@@ -519,7 +519,7 @@ export const PlanBuilderView: React.FC<PlanBuilderViewProps> = ({
                     return (
                       <div
                         key={`${entry.exerciseId}-${exIdx}`}
-                        className="flex flex-col gap-2.5 py-3 sm:flex-row sm:items-center sm:justify-between"
+                        className="kx-virtual-row flex flex-col gap-2.5 py-3 sm:flex-row sm:items-center sm:justify-between"
                       >
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2.5">
@@ -671,7 +671,7 @@ export const PlanBuilderView: React.FC<PlanBuilderViewProps> = ({
       {/* Template Picker Modal */}
       {showTemplates && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 sm:backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
         >
@@ -722,7 +722,7 @@ export const PlanBuilderView: React.FC<PlanBuilderViewProps> = ({
       {/* Delete Program Confirmation */}
       {confirmDeleteProg && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 sm:backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
         >

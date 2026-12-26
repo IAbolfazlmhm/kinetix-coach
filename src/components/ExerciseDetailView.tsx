@@ -175,8 +175,8 @@ export const ExerciseDetailView: React.FC<ExerciseDetailViewProps> = ({
       {/* Prominent Lazy-Loaded 3D Demonstration Stage */}
       <Suspense
         fallback={
-          <div className="flex h-[320px] flex-col items-center justify-center gap-2.5 rounded-3xl border border-white/8 bg-[#0B0F17] text-xs font-semibold text-zinc-400 animate-pulse">
-            <span className="h-7 w-7 rounded-full border-2 border-white/15 border-t-[#C8F135] animate-spin" />
+          <div className="flex h-[320px] flex-col items-center justify-center gap-2.5 rounded-3xl border border-white/[0.06] bg-[#0B0F17] text-xs font-semibold text-zinc-400">
+            <span className="h-7 w-7 animate-spin rounded-full border-2 border-white/15 border-t-[#C8F135]" />
             <span>{lang === 'fa' ? 'در حال بارگذاری نمایشگر سه‌بعدی...' : 'Loading 3D studio...'}</span>
           </div>
         }

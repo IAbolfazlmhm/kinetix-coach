@@ -110,7 +110,8 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
         >
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -top-28 -end-24 h-72 w-72 rounded-full bg-[#C8F135]/10 blur-3xl"
+            className="pointer-events-none absolute -top-28 -end-24 h-72 w-72 rounded-full"
+            style={{ background: 'radial-gradient(circle, rgba(200,241,53,0.14) 0%, transparent 70%)' }}
           />
 
           <div className="relative max-w-2xl space-y-4">

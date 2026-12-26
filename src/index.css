@@ -36,11 +36,22 @@
 
   body {
     background-color: var(--bg-canvas);
+    min-height: 100vh;
+    position: relative;
+    overflow-x: clip;
+  }
+
+  /* Isolated compositor-layer glow avoids mobile repaint on every scroll frame */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    transform: translateZ(0);
     background-image:
       radial-gradient(ellipse 80% 42% at 50% -12%, rgba(200, 241, 53, 0.045), transparent 65%),
       radial-gradient(ellipse 60% 35% at 88% 8%, rgba(45, 212, 191, 0.025), transparent 60%);
-    background-attachment: fixed;
-    min-height: 100vh;
   }
 
   html[lang='fa'] body {
@@ -86,11 +97,40 @@
   }
 }
 
+/* Mobile scroll optimization: skip layout/paint for offscreen list cards and rows */
+.kx-virtual-card {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 210px;
+}
+
+.kx-virtual-row {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 64px;
+}
+
+/* Zero-blocking GPU-only view switch animation.
+   CRITICAL: do NOT use `forwards`/`both` fill-mode with `transform`, otherwise a lingering
+   transform creates a containing block that traps `position: fixed` modals inside tall lists. */
+@keyframes kx-view-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.kx-view-enter {
+  animation: kx-view-in 120ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
 /* Unified Obsidian Studio Surfaces — tonal lift instead of nested box borders */
 .kx-surface {
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 8px 30px -20px rgba(0, 0, 0, 0.7);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
 }
 
 .kx-surface-hero {

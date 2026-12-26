@@ -22,6 +22,8 @@ interface ExerciseMotionDemoProps {
   compact?: boolean;
 }
 
+const EMPTY_MUSCLES: MuscleId[] = [];
+
 function detectSoftwareWebGL(): boolean {
   try {
     const probe = document.createElement('canvas');
@@ -37,6 +39,26 @@ function detectSoftwareWebGL(): boolean {
   }
 }
 
+function formatPhaseLabel(
+  cfg: Exercise3DConfig,
+  phase: 'concentric' | 'hold' | 'eccentric',
+  lang: Language
+): string {
+  if (cfg.cyclicOverride) {
+    return lang === 'fa' ? 'تحرک پیوسته' : 'Fluid Mobility';
+  }
+  if (cfg.isIsometric) {
+    return lang === 'fa' ? 'ثبات و تنفس' : 'Brace & Hold';
+  }
+  if (phase === 'concentric') {
+    return lang === 'fa' ? 'انقباض (فشار)' : 'Drive / Lift';
+  }
+  if (phase === 'hold') {
+    return lang === 'fa' ? 'مکث کنترل‌شده' : 'Control Hold';
+  }
+  return lang === 'fa' ? 'پایین‌رفتن کنترل‌شده' : 'Control Lower';
+}
+
 function computeCameraPosition(
   preset: CameraPresetId,
   config: Exercise3DConfig
@@ -44,14 +66,11 @@ function computeCameraPosition(
   const [tx, ty, tz] = config.cameraTarget;
   const d = config.cameraDistance * 1.15;
 
-  // Derive horizontal forward & right vectors from the exercise's facingDir so
-  // "Front" always looks at the athlete's chest/face and "Side" always shows profile.
   const fxRaw = config.start.facingDir[0];
   const fzRaw = config.start.facingDir[2];
   const fLen = Math.hypot(fxRaw, fzRaw);
   const fx = fLen > 0.25 ? fxRaw / fLen : 0;
   const fz = fLen > 0.25 ? fzRaw / fLen : 1;
-  // Horizontal perpendicular right vector (cross(up, forward) = [fz, 0, -fx])
   const rx = fz;
   const rz = -fx;
 
@@ -108,7 +127,7 @@ function buildTrajectoryGroup(config: Exercise3DConfig): {
   };
 }
 
-export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
+export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = React.memo(({
   exercise,
   patternOverride,
   primaryMusclesOverride,
@@ -119,27 +138,32 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
   compact = false,
 }) => {
   const resolvedPattern: MotionPatternId = patternOverride ?? exercise?.motionPattern ?? 'pushup';
-  const resolvedPrimary: MuscleId[] = primaryMusclesOverride ?? exercise?.primaryMuscles ?? [];
-  const resolvedSecondary: MuscleId[] = secondaryMusclesOverride ?? exercise?.secondaryMuscles ?? [];
+  const resolvedPrimary: MuscleId[] = primaryMusclesOverride ?? exercise?.primaryMuscles ?? EMPTY_MUSCLES;
+  const resolvedSecondary: MuscleId[] = secondaryMusclesOverride ?? exercise?.secondaryMuscles ?? EMPTY_MUSCLES;
   const resolvedKey = exercise?.id ?? resolvedPattern;
+  const primaryKey = resolvedPrimary.join(',');
+  const secondaryKey = resolvedSecondary.join(',');
 
   const mountRef = useRef<HTMLDivElement | null>(null);
+  const scrubberRef = useRef<HTMLInputElement | null>(null);
+  const phaseBadgeRef = useRef<HTMLSpanElement | null>(null);
 
   const [isPlaying, setIsPlaying] = useState(true);
   const [speed, setSpeed] = useState<0.5 | 1>(1);
   const [showPath, setShowPath] = useState(false);
   const [cameraPreset, setCameraPreset] = useState<CameraPresetId>('three_quarter');
-  const [phasePct, setPhasePct] = useState(0);
-  const [phaseLabel, setPhaseLabel] = useState<'concentric' | 'hold' | 'eccentric'>('concentric');
   const [hasInteracted, setHasInteracted] = useState(false);
   const [contextLost, setContextLost] = useState(false);
 
-  // Refs shared with the persistent Three.js loop (zero React re-renders per frame)
+  // Refs shared with the persistent Three.js loop (ZERO React re-renders per frame!)
   const isPlayingRef = useRef(isPlaying);
   const speedRef = useRef(speed);
   const showPathRef = useRef(showPath);
+  const langRef = useRef(lang);
   const cycleRef = useRef(0);
+  const lastPhaseRef = useRef<'concentric' | 'hold' | 'eccentric'>('concentric');
   const isScrubbingRef = useRef(false);
+  const isDirtyRef = useRef(true);
   const configRef = useRef<Exercise3DConfig>(
     EXERCISE_3D_CONFIGS[resolvedPattern] ?? EXERCISE_3D_CONFIGS.pushup
   );
@@ -153,10 +177,21 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
     trajectory: { group: THREE.Group; dispose: () => void } | null;
     applyPreset: (preset: CameraPresetId, cfg: Exercise3DConfig) => void;
     renderOnce: () => void;
+    wakeLoop: () => void;
   } | null>(null);
 
   useEffect(() => {
+    langRef.current = lang;
+    if (phaseBadgeRef.current) {
+      phaseBadgeRef.current.textContent = formatPhaseLabel(configRef.current, lastPhaseRef.current, lang);
+    }
+  }, [lang]);
+
+  useEffect(() => {
     isPlayingRef.current = isPlaying;
+    if (isPlaying) {
+      sceneObjectsRef.current?.wakeLoop();
+    }
   }, [isPlaying]);
 
   useEffect(() => {
@@ -173,6 +208,8 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
     if (!container) return;
 
     const isSoftwareGl = detectSoftwareWebGL();
+    const isMobileGpu =
+      window.matchMedia?.('(pointer: coarse)').matches || window.innerWidth < 768;
     const width = Math.max(container.clientWidth, 300);
     const height = Math.max(container.clientHeight, compact ? 220 : 280);
 
@@ -180,7 +217,7 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
     try {
       renderer = new THREE.WebGLRenderer({
         antialias: !isSoftwareGl,
-        powerPreference: 'high-performance',
+        powerPreference: isMobileGpu ? 'default' : 'high-performance',
         alpha: false,
       });
     } catch {
@@ -188,13 +225,15 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
       return;
     }
 
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    // Cap DPR to 1.5 on mobile touchscreens (~44% fewer shaded pixels than 2x with crisp edges)
+    const maxDpr = isSoftwareGl ? 1 : isMobileGpu ? 1.5 : 2;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
     renderer.setSize(width, height, false);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.shadowMap.enabled = !isSoftwareGl;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = isMobileGpu ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 
     const canvas = renderer.domElement;
     canvas.style.width = '100%';
@@ -213,19 +252,16 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
     canvas.addEventListener('webglcontextlost', onContextLost);
     canvas.addEventListener('webglcontextrestored', onContextRestored);
 
-    // Studio Scene & Atmospheric Depth
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0b0f17);
     scene.fog = new THREE.Fog(0x0b0f17, 5.2, 11.5);
 
-    // PMREM IBL Studio Environment (identical for GPU & software GL)
     const pmrem = new THREE.PMREMGenerator(renderer);
     const roomEnv = new RoomEnvironment();
     const envRT = pmrem.fromScene(roomEnv, 0.04);
     scene.environment = envRT.texture;
     roomEnv.dispose();
 
-    // 3-Point Warm/Cool Studio Lighting
     const hemi = new THREE.HemisphereLight(0xdce8ff, 0x161b26, 0.72);
     scene.add(hemi);
 
@@ -233,7 +269,9 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
     keyLight.position.set(2.8, 4.6, 3.2);
     if (!isSoftwareGl) {
       keyLight.castShadow = true;
-      keyLight.shadow.mapSize.set(1024, 1024);
+      // 512 shadow map on phones cuts shadow pass cost by 75% vs 1024
+      const smSize = isMobileGpu ? 512 : 1024;
+      keyLight.shadow.mapSize.set(smSize, smSize);
       keyLight.shadow.camera.near = 0.5;
       keyLight.shadow.camera.far = 11;
       const d = 2.4;
@@ -254,10 +292,9 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
     fillLight.position.set(-1.8, 1.4, 2.6);
     scene.add(fillLight);
 
-    // Shared PBR Studio Materials + Gym Floor + Grounding Contact Shadow
     const materials = createStudioMaterials(renderer);
 
-    const floorGeo = new THREE.CircleGeometry(6.5, 48);
+    const floorGeo = new THREE.CircleGeometry(6.5, isMobileGpu ? 32 : 48);
     const floor = new THREE.Mesh(floorGeo, materials.floorMat);
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = 0;
@@ -270,11 +307,9 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
     shadowPlane.position.y = 0.003;
     scene.add(shadowPlane);
 
-    // 3D Sculpted Athlete Rig
     const rig = createHumanRig3D(materials);
     scene.add(rig.root);
 
-    // Camera & Interactive OrbitControls
     const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 25);
     const controls = new OrbitControls(camera, canvas);
     controls.enablePan = false;
@@ -285,8 +320,29 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
     controls.minPolarAngle = 0.22;
     controls.maxPolarAngle = Math.PI / 2 - 0.04;
 
-    const onControlStart = () => setHasInteracted(true);
-    controls.addEventListener('start', onControlStart);
+    let disposed = false;
+    let rafId = 0;
+    let timerId = 0;
+    let loopActive = false;
+    let inViewport = true;
+    let pageVisible = typeof document !== 'undefined' ? !document.hidden : true;
+    let lastTime = performance.now();
+    let uiSyncAccum = 0;
+    let dampingFramesLeft = 0;
+
+    const syncUiDirect = (curPhase: 'concentric' | 'hold' | 'eccentric') => {
+      if (scrubberRef.current && !isScrubbingRef.current) {
+        scrubberRef.current.value = String(Math.round(cycleRef.current * 100));
+      }
+      if (phaseBadgeRef.current && curPhase !== lastPhaseRef.current) {
+        lastPhaseRef.current = curPhase;
+        phaseBadgeRef.current.textContent = formatPhaseLabel(
+          configRef.current,
+          curPhase,
+          langRef.current
+        );
+      }
+    };
 
     const applyPreset = (preset: CameraPresetId, cfg: Exercise3DConfig) => {
       const [px, py, pz] = computeCameraPosition(preset, cfg);
@@ -294,61 +350,19 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
       camera.position.set(px, py, pz);
       controls.target.set(tx, ty, tz);
       controls.update();
+      isDirtyRef.current = true;
     };
 
     const renderOnce = () => {
       const cfg = configRef.current;
-      const { pose, progress } = evaluateExercisePose(cfg, cycleRef.current);
+      const { pose, progress, phaseLabel: curPhase } = evaluateExercisePose(cfg, cycleRef.current);
       rig.updatePose(pose, progress);
       sceneObjectsRef.current?.equipment?.update(rig, progress, pose);
       controls.update();
       renderer.render(scene, camera);
+      syncUiDirect(curPhase);
+      isDirtyRef.current = false;
     };
-
-    // Build initial equipment & pose
-    const initialCfg = configRef.current;
-    const initialEq = createEquipment3D(initialCfg.equipment, materials);
-    scene.add(initialEq.group);
-    rig.setActiveMuscles(resolvedPrimary, resolvedSecondary);
-
-    const initialTrajectory = buildTrajectoryGroup(initialCfg);
-    initialTrajectory.group.visible = false;
-    scene.add(initialTrajectory.group);
-
-    sceneObjectsRef.current = {
-      scene,
-      camera,
-      controls,
-      rig,
-      materials,
-      equipment: initialEq,
-      trajectory: initialTrajectory,
-      applyPreset,
-      renderOnce,
-    };
-
-    applyPreset(initialCfg.defaultCamera, initialCfg);
-    renderOnce();
-
-    // ResizeObserver for responsive mobile/desktop framing
-    const resizeObserver = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        const w = Math.max(Math.floor(entry.contentRect.width), 200);
-        const h = Math.max(Math.floor(entry.contentRect.height), 180);
-        camera.aspect = w / h;
-        camera.updateProjectionMatrix();
-        renderer.setSize(w, h, false);
-        renderOnce();
-      }
-    });
-    resizeObserver.observe(container);
-
-    // Software-GL friendly paced animation loop (fenceSync + 80ms pause on SwiftShader)
-    let disposed = false;
-    let rafId = 0;
-    let timerId = 0;
-    let lastTime = performance.now();
-    let uiSyncAccum = 0;
 
     const afterDraw = (next: () => void) => {
       if (disposed) return;
@@ -367,12 +381,11 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
               return;
             }
             const status = gl.clientWaitSync(sync, 0, 0);
-            if (status === gl.ALREADY_SIGNALED || status === gl.CONDITION_SATISFIED) {
-              gl.deleteSync(sync);
-              timerId = window.setTimeout(() => {
-                if (!disposed) rafId = requestAnimationFrame(next);
-              }, 80);
-            } else if (status === gl.WAIT_FAILED) {
+            if (
+              status === gl.ALREADY_SIGNALED ||
+              status === gl.CONDITION_SATISFIED ||
+              status === gl.WAIT_FAILED
+            ) {
               gl.deleteSync(sync);
               timerId = window.setTimeout(() => {
                 if (!disposed) rafId = requestAnimationFrame(next);
@@ -392,12 +405,27 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
 
     const tick = () => {
       if (disposed) return;
+      if (!inViewport || !pageVisible) {
+        loopActive = false;
+        return;
+      }
+
       const now = performance.now();
       const dt = Math.min((now - lastTime) / 1000, 0.12);
       lastTime = now;
 
+      const playing = isPlayingRef.current && !isScrubbingRef.current;
+      const shouldStepCamera = dampingFramesLeft > 0;
+      if (shouldStepCamera) dampingFramesLeft -= 1;
+
+      if (!playing && !isDirtyRef.current && !shouldStepCamera) {
+        // Idle pause: zero GPU/CPU burn when paused and not orbiting!
+        loopActive = false;
+        return;
+      }
+
       const cfg = configRef.current;
-      if (isPlayingRef.current && !isScrubbingRef.current) {
+      if (playing) {
         cycleRef.current = (cycleRef.current + (dt * speedRef.current) / cfg.cycleSeconds) % 1;
       }
 
@@ -406,26 +434,115 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
       sceneObjectsRef.current?.equipment?.update(rig, progress, pose);
       controls.update();
       renderer.render(scene, camera);
+      isDirtyRef.current = false;
 
-      // Update lightweight UI progress bar at ~12Hz to avoid React overhead
+      // Update scrubber & phase badge via direct DOM refs (~12Hz, zero React renders!)
       uiSyncAccum += dt;
-      if (uiSyncAccum >= 0.08) {
+      if (uiSyncAccum >= 0.08 || !playing) {
         uiSyncAccum = 0;
-        setPhasePct(Math.round(cycleRef.current * 100));
-        setPhaseLabel(curPhase);
+        syncUiDirect(curPhase);
       }
 
       afterDraw(tick);
     };
 
-    afterDraw(tick);
+    const wakeLoop = () => {
+      if (disposed || loopActive || !inViewport || !pageVisible) return;
+      loopActive = true;
+      lastTime = performance.now();
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const onControlStart = () => {
+      setHasInteracted(true);
+      isDirtyRef.current = true;
+      dampingFramesLeft = isSoftwareGl ? 2 : 18;
+      wakeLoop();
+    };
+    const onControlChange = () => {
+      isDirtyRef.current = true;
+      dampingFramesLeft = isSoftwareGl ? 2 : 18;
+      wakeLoop();
+    };
+    controls.addEventListener('start', onControlStart);
+    controls.addEventListener('change', onControlChange);
+
+    // Pause WebGL automatically when scrolled offscreen or tab/phone screen is hidden
+    const intersectionObserver =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              const visible = entries.some((e) => e.isIntersecting);
+              inViewport = visible;
+              if (visible) {
+                isDirtyRef.current = true;
+                wakeLoop();
+              }
+            },
+            { threshold: 0.02 }
+          )
+        : null;
+    intersectionObserver?.observe(container);
+
+    const onVisibilityChange = () => {
+      pageVisible = !document.hidden;
+      if (pageVisible && inViewport) {
+        isDirtyRef.current = true;
+        wakeLoop();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    const initialCfg = configRef.current;
+    const initialEq = createEquipment3D(initialCfg.equipment, materials);
+    scene.add(initialEq.group);
+    rig.setActiveMuscles(resolvedPrimary, resolvedSecondary);
+
+    const initialTrajectory = buildTrajectoryGroup(initialCfg);
+    initialTrajectory.group.visible = false;
+    scene.add(initialTrajectory.group);
+
+    sceneObjectsRef.current = {
+      scene,
+      camera,
+      controls,
+      rig,
+      materials,
+      equipment: initialEq,
+      trajectory: initialTrajectory,
+      applyPreset,
+      renderOnce,
+      wakeLoop,
+    };
+
+    applyPreset(initialCfg.defaultCamera, initialCfg);
+    renderOnce();
+
+    const resizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const w = Math.max(Math.floor(entry.contentRect.width), 200);
+        const h = Math.max(Math.floor(entry.contentRect.height), 180);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+        isDirtyRef.current = true;
+        if (inViewport && pageVisible) renderOnce();
+      }
+    });
+    resizeObserver.observe(container);
+
+    wakeLoop();
 
     return () => {
       disposed = true;
+      loopActive = false;
       cancelAnimationFrame(rafId);
       window.clearTimeout(timerId);
       resizeObserver.disconnect();
+      intersectionObserver?.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       controls.removeEventListener('start', onControlStart);
+      controls.removeEventListener('change', onControlChange);
       controls.dispose();
       canvas.removeEventListener('webglcontextlost', onContextLost);
       canvas.removeEventListener('webglcontextrestored', onContextRestored);
@@ -443,12 +560,16 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Hot-swap exercise rig muscles, 3D equipment, trajectory path, and framing when target changes
+  // Hot-swap exercise rig muscles, equipment, trajectory, and camera only when key/pattern actually changes
   useEffect(() => {
     const cfg = EXERCISE_3D_CONFIGS[resolvedPattern] ?? EXERCISE_3D_CONFIGS.pushup;
     configRef.current = cfg;
     cycleRef.current = 0;
-    setPhasePct(0);
+    lastPhaseRef.current = 'concentric';
+    if (scrubberRef.current) scrubberRef.current.value = '0';
+    if (phaseBadgeRef.current) {
+      phaseBadgeRef.current.textContent = formatPhaseLabel(cfg, 'concentric', langRef.current);
+    }
     setCameraPreset(cfg.defaultCamera);
 
     const ctx = sceneObjectsRef.current;
@@ -474,7 +595,9 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
     ctx.rig.setActiveMuscles(resolvedPrimary, resolvedSecondary);
     ctx.applyPreset(cfg.defaultCamera, cfg);
     ctx.renderOnce();
-  }, [resolvedKey, resolvedPattern, resolvedPrimary, resolvedSecondary]);
+    ctx.wakeLoop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resolvedKey, resolvedPattern, primaryKey, secondaryKey]);
 
   useEffect(() => {
     const ctx = sceneObjectsRef.current;
@@ -490,41 +613,30 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
     if (ctx) {
       ctx.applyPreset(preset, configRef.current);
       ctx.renderOnce();
+      ctx.wakeLoop();
     }
   };
 
   const handleScrub = (val: number) => {
     const pct = Math.max(0, Math.min(100, val));
     cycleRef.current = pct / 100;
-    setPhasePct(pct);
     const { phaseLabel: curPhase } = evaluateExercisePose(configRef.current, cycleRef.current);
-    setPhaseLabel(curPhase);
+    if (phaseBadgeRef.current && curPhase !== lastPhaseRef.current) {
+      lastPhaseRef.current = curPhase;
+      phaseBadgeRef.current.textContent = formatPhaseLabel(
+        configRef.current,
+        curPhase,
+        langRef.current
+      );
+    }
     sceneObjectsRef.current?.renderOnce();
   };
 
   const currentCfg = EXERCISE_3D_CONFIGS[resolvedPattern] ?? EXERCISE_3D_CONFIGS.pushup;
-  const phaseText = currentCfg.cyclicOverride
-    ? lang === 'fa'
-      ? 'تحرک پیوسته'
-      : 'Fluid Mobility'
-    : currentCfg.isIsometric
-      ? lang === 'fa'
-        ? 'ثبات و تنفس'
-        : 'Brace & Hold'
-      : phaseLabel === 'concentric'
-        ? lang === 'fa'
-          ? 'انقباض (فشار)'
-          : 'Drive / Lift'
-        : phaseLabel === 'hold'
-          ? lang === 'fa'
-            ? 'مکث کنترل‌شده'
-            : 'Control Hold'
-          : lang === 'fa'
-            ? 'پایین‌رفتن کنترل‌شده'
-            : 'Control Lower';
+  const initialPhaseText = formatPhaseLabel(currentCfg, lastPhaseRef.current, lang);
 
   return (
-    <div className="rounded-3xl bg-[#0B0D12] border border-white/[0.075] overflow-hidden shadow-[0_20px_48px_-24px_rgba(0,0,0,0.8)]">
+    <div className="overflow-hidden rounded-3xl border border-white/[0.075] bg-[#0B0D12]">
       {/* 3D WebGL Interactive Stage */}
       <div
         className={`relative w-full overflow-hidden select-none ${
@@ -533,34 +645,37 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
       >
         <div
           ref={mountRef}
-          className="w-full h-full touch-none cursor-grab active:cursor-grabbing"
+          className="h-full w-full touch-none cursor-grab active:cursor-grabbing"
           aria-label={lang === 'fa' ? 'نمایش سه‌بعدی حرکت' : '3D Exercise Demonstration'}
         />
 
         {/* Subtle Solid Corner Badges */}
         <div className="pointer-events-none absolute top-3 start-3 flex items-center gap-1.5">
-          <span className="px-2.5 py-1 rounded-lg bg-[#12151E]/92 border border-white/10 text-[10px] font-bold text-[#C8F135] tracking-wide">
+          <span className="rounded-lg border border-white/10 bg-[#12151E]/92 px-2.5 py-1 text-[10px] font-bold tracking-wide text-[#C8F135]">
             {badgeLabel ?? '3D'}
           </span>
-          <span className="px-2.5 py-1 rounded-lg bg-[#12151E]/92 border border-white/10 text-[10px] font-semibold text-zinc-200">
-            {phaseText}
+          <span
+            ref={phaseBadgeRef}
+            className="rounded-lg border border-white/10 bg-[#12151E]/92 px-2.5 py-1 text-[10px] font-semibold text-zinc-200"
+          >
+            {initialPhaseText}
           </span>
         </div>
 
         {!hasInteracted && !contextLost && (
-          <div className="pointer-events-none absolute top-3 end-3 px-2.5 py-1 rounded-lg bg-[#12151E]/92 border border-white/10 text-[10px] font-medium text-zinc-300">
+          <div className="pointer-events-none absolute top-3 end-3 rounded-lg border border-white/10 bg-[#12151E]/92 px-2.5 py-1 text-[10px] font-medium text-zinc-300">
             {lang === 'fa' ? '۳۶۰° بچرخانید' : 'Drag 360°'}
           </div>
         )}
 
-        {/* Muscle Legend (Bottom-Start inside canvas corner) */}
-        <div className="pointer-events-none absolute bottom-2.5 start-3 flex items-center gap-2.5 px-2.5 py-1 rounded-lg bg-[#12151E]/90 border border-white/10 text-[10px] text-zinc-300">
+        {/* Muscle Legend */}
+        <div className="pointer-events-none absolute bottom-2.5 start-3 flex items-center gap-2.5 rounded-lg border border-white/10 bg-[#12151E]/90 px-2.5 py-1 text-[10px] text-zinc-300">
           <span className="inline-flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-[#C8F135]" />
+            <span className="h-2 w-2 rounded-full bg-[#C8F135]" />
             {lang === 'fa' ? 'اصلی' : 'Primary'}
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-amber-400" />
+            <span className="h-2 w-2 rounded-full bg-amber-400" />
             {lang === 'fa' ? 'کمکی' : 'Secondary'}
           </span>
         </div>
@@ -577,33 +692,38 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
         )}
       </div>
 
-      {/* Compact Mobile-First 3D Control Dock (Outside WebGL Canvas) */}
-      <div className="px-3.5 py-3 bg-[#111319] border-t border-white/[0.06] space-y-2.5">
-        {/* Phase Scrubber */}
+      {/* Compact Mobile-First 3D Control Dock */}
+      <div className="space-y-2.5 border-t border-white/[0.06] bg-[#111319] px-3.5 py-3">
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setIsPlaying((p) => !p)}
             aria-label={isPlaying ? 'Pause' : 'Play'}
-            className="w-9 h-9 rounded-xl bg-[#C8F135] text-[#08090C] flex items-center justify-center shrink-0 active:scale-95 transition-transform"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#C8F135] text-[#08090C] transition-transform active:scale-95"
           >
-            {isPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current" />}
+            {isPlaying ? <Pause className="h-4 w-4 fill-current" /> : <Play className="h-4 w-4 fill-current" />}
           </button>
 
           <input
+            ref={scrubberRef}
             type="range"
             min={0}
             max={100}
-            value={phasePct}
+            defaultValue={0}
             onPointerDown={() => {
               isScrubbingRef.current = true;
             }}
             onPointerUp={() => {
               isScrubbingRef.current = false;
+              sceneObjectsRef.current?.wakeLoop();
+            }}
+            onPointerCancel={() => {
+              isScrubbingRef.current = false;
+              sceneObjectsRef.current?.wakeLoop();
             }}
             onChange={(e) => handleScrub(Number(e.target.value))}
             aria-label={lang === 'fa' ? 'اسلایدر فاز حرکت' : 'Movement phase scrubber'}
-            className="flex-1 h-1.5 accent-[#C8F135] bg-white/10 rounded-full cursor-pointer"
+            className="h-1.5 flex-1 cursor-pointer rounded-full bg-white/10 accent-[#C8F135]"
           />
 
           <button
@@ -611,22 +731,22 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
             onClick={() => setShowPath((v) => !v)}
             title={lang === 'fa' ? 'نمایش مسیر حرکت' : 'Toggle Form Path'}
             aria-label={lang === 'fa' ? 'نمایش مسیر حرکت' : 'Toggle Form Path'}
-            className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-colors ${
               showPath
-                ? 'bg-[#C8F135]/15 border-[#C8F135]/40 text-[#C8F135]'
-                : 'bg-white/[0.04] border-white/8 text-zinc-300 hover:text-white'
+                ? 'border-[#C8F135]/40 bg-[#C8F135]/15 text-[#C8F135]'
+                : 'border-white/8 bg-white/[0.04] text-zinc-300 hover:text-white'
             }`}
           >
-            <Route className="w-3.5 h-3.5" />
+            <Route className="h-3.5 w-3.5" />
           </button>
 
           <button
             type="button"
             onClick={() => setSpeed((s) => (s === 1 ? 0.5 : 1))}
-            className={`px-2.5 h-9 rounded-xl text-xs font-extrabold border transition-colors shrink-0 ${
+            className={`h-9 shrink-0 rounded-xl border px-2.5 text-xs font-extrabold transition-colors ${
               speed === 0.5
-                ? 'bg-[#C8F135]/15 border-[#C8F135]/40 text-[#C8F135]'
-                : 'bg-white/[0.04] border-white/8 text-zinc-300 hover:bg-white/[0.08]'
+                ? 'border-[#C8F135]/40 bg-[#C8F135]/15 text-[#C8F135]'
+                : 'border-white/8 bg-white/[0.04] text-zinc-300 hover:bg-white/[0.08]'
             }`}
           >
             {speed === 0.5 ? '0.5×' : '1×'}
@@ -636,13 +756,12 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
             type="button"
             onClick={() => handleCameraPreset(configRef.current.defaultCamera)}
             aria-label={lang === 'fa' ? 'بازنشانی زاویه دوربین' : 'Reset camera view'}
-            className="w-9 h-9 rounded-xl bg-white/[0.04] border border-white/8 text-zinc-300 hover:text-white flex items-center justify-center shrink-0 active:scale-95 transition-transform"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/8 bg-white/[0.04] text-zinc-300 transition-transform hover:text-white active:scale-95"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            <RotateCcw className="h-3.5 w-3.5" />
           </button>
         </div>
 
-        {/* 1-Tap Camera Angle Presets + Tempo Badge */}
         <div className="flex items-center gap-2">
           <div className="grid flex-1 grid-cols-4 gap-1.5">
             {CAMERA_PRESETS.map((preset) => {
@@ -652,10 +771,10 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
                   key={preset.id}
                   type="button"
                   onClick={() => handleCameraPreset(preset.id)}
-                  className={`py-1.5 rounded-xl text-[11px] font-bold transition-colors ${
+                  className={`rounded-xl py-1.5 text-[11px] font-bold transition-colors ${
                     active
                       ? 'bg-white/14 text-white'
-                      : 'bg-white/[0.03] text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.06]'
+                      : 'bg-white/[0.03] text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-200'
                   }`}
                 >
                   {lang === 'fa' ? preset.fa : preset.en}
@@ -664,7 +783,7 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
             })}
           </div>
           {(tempoOverride || exercise) && (
-            <span className="font-num hidden sm:inline-flex shrink-0 items-center rounded-lg bg-white/[0.04] px-2 py-1 text-[10px] font-semibold text-zinc-400">
+            <span className="font-num hidden shrink-0 items-center rounded-lg bg-white/[0.04] px-2 py-1 text-[10px] font-semibold text-zinc-400 sm:inline-flex">
               {tempoOverride ??
                 `${exercise!.tempo.eccentric} · ${exercise!.tempo.pause} · ${exercise!.tempo.concentric}`}
             </span>
@@ -673,4 +792,4 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
       </div>
     </div>
   );
-};
+});

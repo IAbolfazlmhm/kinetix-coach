@@ -148,6 +148,43 @@ function getSimpleFeelBadge(rir: number | null, lang: Language): { label: string
   };
 }
 
+const LiveStopwatchBadge = React.memo<{
+  startedAt: string;
+  accumulatedPausedMs: number;
+  pausedAt: string | null;
+  isPaused: boolean;
+  title: string;
+  onToggle: () => void;
+}>(({ startedAt, accumulatedPausedMs, pausedAt, isPaused, title, onToggle }) => {
+  const [secs, setSecs] = useState(() =>
+    computeActiveElapsedSeconds(startedAt, accumulatedPausedMs, pausedAt)
+  );
+
+  useEffect(() => {
+    const sync = () => setSecs(computeActiveElapsedSeconds(startedAt, accumulatedPausedMs, pausedAt));
+    sync();
+    if (isPaused) return;
+    const id = window.setInterval(sync, 1000);
+    return () => window.clearInterval(id);
+  }, [startedAt, accumulatedPausedMs, pausedAt, isPaused]);
+
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      className="kx-well inline-flex items-center gap-1.5 rounded-lg px-2 py-0.5 text-xs font-bold text-white hover:bg-white/[0.08]"
+      title={title}
+    >
+      <span className="font-num tracking-tight">{formatStopwatch(secs)}</span>
+      {isPaused ? (
+        <Play className="h-3 w-3 fill-current text-[#C8F135]" />
+      ) : (
+        <Pause className="h-3 w-3 text-zinc-400" />
+      )}
+    </button>
+  );
+});
+
 export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
   draft,
   lang,
@@ -228,31 +265,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
   const restEndsAtRef = useRef<number | null>(null);
   const timerNotifiedRef = useRef(false);
 
-  // Live 1-second Pause-Aware Workout Stopwatch
   const isWorkoutPaused = Boolean(draft.pausedAt);
-  const [elapsedSeconds, setElapsedSeconds] = useState<number>(() =>
-    computeActiveElapsedSeconds(
-      draft.startedAt,
-      draft.accumulatedPausedMs ?? 0,
-      draft.pausedAt
-    )
-  );
-
-  useEffect(() => {
-    const syncStopwatch = () => {
-      setElapsedSeconds(
-        computeActiveElapsedSeconds(
-          draft.startedAt,
-          draft.accumulatedPausedMs ?? 0,
-          draft.pausedAt
-        )
-      );
-    };
-    syncStopwatch();
-    if (isWorkoutPaused) return;
-    const id = window.setInterval(syncStopwatch, 1000);
-    return () => window.clearInterval(id);
-  }, [draft.startedAt, draft.accumulatedPausedMs, draft.pausedAt, isWorkoutPaused]);
 
   const handleToggleWorkoutPause = () => {
     const nowIso = new Date().toISOString();
@@ -291,7 +304,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
       const targetEnd = restEndsAtRef.current;
       if (targetEnd === null) return;
       const secsLeft = Math.max(0, Math.ceil((targetEnd - Date.now()) / 1000));
-      setRestRemaining(secsLeft);
+      setRestRemaining((prev) => (prev === secsLeft ? prev : secsLeft));
       if (secsLeft <= 0) {
         setRestRunning(false);
         restEndsAtRef.current = null;
@@ -771,19 +784,14 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                 : t(UI_TEXT.live.workoutInProgress, lang)}
             </span>
             <span className="text-zinc-600">·</span>
-            <button
-              type="button"
-              onClick={handleToggleWorkoutPause}
-              className="kx-well inline-flex items-center gap-1.5 rounded-lg px-2 py-0.5 text-xs font-bold text-white hover:bg-white/[0.08]"
+            <LiveStopwatchBadge
+              startedAt={draft.startedAt}
+              accumulatedPausedMs={draft.accumulatedPausedMs ?? 0}
+              pausedAt={draft.pausedAt ?? null}
+              isPaused={isWorkoutPaused}
               title={isWorkoutPaused ? t(UI_TEXT.live.resume, lang) : t(UI_TEXT.live.pause, lang)}
-            >
-              <span className="font-num tracking-tight">{formatStopwatch(elapsedSeconds)}</span>
-              {isWorkoutPaused ? (
-                <Play className="h-3 w-3 text-[#C8F135] fill-current" />
-              ) : (
-                <Pause className="h-3 w-3 text-zinc-400" />
-              )}
-            </button>
+              onToggle={handleToggleWorkoutPause}
+            />
           </div>
           <h1 className="mt-0.5 truncate text-sm font-extrabold text-white sm:text-base">
             {dayTitle[lang]}
@@ -1059,8 +1067,8 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
           {showDemo && (
             <Suspense
               fallback={
-                <div className="flex h-[240px] flex-col items-center justify-center gap-2 rounded-3xl border border-white/8 bg-[#0B0F17] text-xs font-medium text-zinc-400 animate-pulse">
-                  <span className="h-6 w-6 rounded-full border-2 border-white/15 border-t-[#C8F135] animate-spin" />
+                <div className="flex h-[240px] flex-col items-center justify-center gap-2 rounded-3xl border border-white/[0.06] bg-[#0B0F17] text-xs font-medium text-zinc-400">
+                  <span className="h-6 w-6 animate-spin rounded-full border-2 border-white/15 border-t-[#C8F135]" />
                   <span>{lang === 'fa' ? 'در حال بارگذاری ۳D...' : 'Loading 3D studio...'}</span>
                 </div>
               }
@@ -1088,7 +1096,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
           {/* One-Tap Swap Exercise Modal */}
           {showSwapModal && (
             <div
-              className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 sm:backdrop-blur-[2px]"
               role="dialog"
               aria-modal="true"
             >
@@ -1563,7 +1571,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
       {/* Confirm Discard Dialog */}
       {confirmDiscard && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 sm:backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
         >

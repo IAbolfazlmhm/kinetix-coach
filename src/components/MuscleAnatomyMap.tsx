@@ -1,5 +1,5 @@
 // Interactive front and back muscle activation SVG map.
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Language, MuscleId } from '../types/workout';
 import { VolumeBand } from '../utils/programEngine';
 import { MUSCLE_LABELS } from '../data/workoutPlan';
@@ -28,7 +28,7 @@ function getBandColor(band?: VolumeBand): { fill: string; opacity: number } {
   }
 }
 
-export const MuscleAnatomyMap: React.FC<MuscleAnatomyMapProps> = ({
+export const MuscleAnatomyMap: React.FC<MuscleAnatomyMapProps> = React.memo(({
   primaryMuscles = [],
   secondaryMuscles = [],
   lang,
@@ -37,23 +37,22 @@ export const MuscleAnatomyMap: React.FC<MuscleAnatomyMapProps> = ({
   heatBands = {},
 }) => {
   const isHeatmap = mode === 'heatmap';
+  const primarySet = useMemo(() => new Set(primaryMuscles), [primaryMuscles]);
+  const secondarySet = useMemo(() => new Set(secondaryMuscles), [secondaryMuscles]);
 
   const getMuscleFill = (id: MuscleId) => {
     if (isHeatmap) return getBandColor(heatBands[id]).fill;
-    if (primaryMuscles.includes(id)) return '#C8F135';
-    if (secondaryMuscles.includes(id)) return '#F59E0B';
+    if (primarySet.has(id)) return '#C8F135';
+    if (secondarySet.has(id)) return '#F59E0B';
     return '#262B36';
   };
 
   const getMuscleOpacity = (id: MuscleId) => {
     if (isHeatmap) return getBandColor(heatBands[id]).opacity;
-    if (primaryMuscles.includes(id)) return 0.95;
-    if (secondaryMuscles.includes(id)) return 0.72;
+    if (primarySet.has(id)) return 0.95;
+    if (secondarySet.has(id)) return 0.72;
     return 0.55;
   };
-
-  const primarySet = new Set(primaryMuscles);
-  const secondarySet = new Set(secondaryMuscles);
 
   const chestFill = isHeatmap
     ? getMuscleFill('chest')
@@ -539,4 +538,4 @@ export const MuscleAnatomyMap: React.FC<MuscleAnatomyMapProps> = ({
       )}
     </div>
   );
-};
+});

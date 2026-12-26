@@ -133,7 +133,7 @@ export const WeightCalibrationModal: React.FC<WeightCalibrationModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-0 sm:items-center sm:p-4 sm:backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-label={t(UI_TEXT.calibration.title, lang)}

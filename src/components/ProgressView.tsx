@@ -817,7 +817,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
               const isPendingDelete = pendingDeleteId === sess.id;
 
               return (
-                <div key={sess.id} className="py-2 first:pt-0 last:pb-0">
+                <div key={sess.id} className="kx-virtual-row py-2 first:pt-0 last:pb-0">
                   <div className="flex items-center justify-between gap-2 rounded-xl px-1 py-1.5 transition hover:bg-white/[0.025]">
                     <button
                       type="button"
