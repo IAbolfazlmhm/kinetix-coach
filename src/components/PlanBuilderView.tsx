@@ -507,8 +507,8 @@ export const PlanBuilderView: React.FC<PlanBuilderViewProps> = ({
                   <Plus className="h-6 w-6" />
                   <span className="text-xs font-semibold">
                     {lang === 'fa'
-                      ? 'اولین حرکت را از بانک ۵۵ حرکتی اضافه کنید'
-                      : 'Add your first exercise from the 55-move library'}
+                      ? 'اولین حرکت را از بانک ۶۱ حرکتی اضافه کنید'
+                      : 'Add your first exercise from the 61-move library'}
                   </span>
                 </button>
               ) : (

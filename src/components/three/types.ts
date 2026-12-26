@@ -47,7 +47,10 @@ export type Equipment3DType =
   | 'smith_seated_press'
   | 'dual_cable_crossover'
   | 'standing_barbell'
-  | 'cable_preacher_station';
+  | 'cable_preacher_station'
+  | 'incline_chest_press_machine'
+  | 'high_cable_crossover_station'
+  | 'overhead_cable_rope_station';
 
 /**
  * Full 3D anatomical keyframe pose in meters (Y-up, right-handed, floor at y = 0).

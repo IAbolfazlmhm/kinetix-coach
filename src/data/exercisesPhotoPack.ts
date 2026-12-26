@@ -1,10 +1,11 @@
 import { Exercise } from '../types/workout';
 
 /**
- * 10 verified, biomechanically coached movements added after auditing the user's
- * two reference workout sheets (bringing the universal 3D catalog from 45 → 55).
+ * 16 verified, biomechanically coached movements added after auditing the user's
+ * reference workout sheets (bringing the universal 3D catalog from 45 → 61).
  * Spelling & Persian gym slang clarified (e.g., "هاگ پا" -> Machine Hack Squat,
- * "کول هالتر" -> Barbell Upright Row, "دمبل چرخشی" -> Seated Dumbbell Arnold Press).
+ * "کول هالتر" -> Barbell Upright Row, "دمبل چرخشی" -> Seated Dumbbell Arnold Press,
+ * "دمبل موازی بالا" -> Incline Neutral-Grip Dumbbell Press, "پشت بازو پرسی" -> Close-Grip Bench Press).
  */
 export const PHOTO_PACK_EXERCISES: Exercise[] = [
   {
@@ -911,5 +912,546 @@ export const PHOTO_PACK_EXERCISES: Exercise[] = [
       en: '1 light set × 12 slow reps to prep the elbow flexors.',
     },
     referenceSources: ['Exercises.com.au Cable Preacher Curl', 'NSCA Biceps Isolation'],
+  },
+  // === 6 VERIFIED CHEST & TRICEPS MOVES FROM NEW PHOTO (55 → 61) ===
+  {
+    id: 'incline_machine_chest_press',
+    dayId: 'catalog',
+    order: 11,
+    nameFa: 'پرس بالاسینه دستگاه',
+    nameEn: 'Incline Machine Chest Press',
+    prescribedSets: 3,
+    targetReps: 10,
+    equipmentCategory: 'machine',
+    equipmentLabel: { fa: 'دستگاه پرس بالاسینه', en: 'Incline Chest Press Machine' },
+    exerciseType: 'compound',
+    difficulty: 'beginner',
+    restCategory: 'moderate_compound',
+    weightMode: 'total',
+    weightIncrementKg: 5,
+    motionPattern: 'incline_machine_chest_press',
+    primaryMuscles: ['upper_chest', 'chest'],
+    secondaryMuscles: ['front_delts', 'triceps'],
+    whatItImproves: {
+      fa: 'رشد ایمن و متمرکز بخش فوقانی سینه در یک مسیر هدایت‌شده و همگرا با حداقل نیاز به تثبیت‌کننده‌ها.',
+      en: 'Stable, converging upper-chest pressing ideal for high-tension hypertrophy near failure without shoulder balance leaks.',
+    },
+    startingPosition: {
+      fa: 'ارتفاع صندلی را طوری تنظیم کنید که دستگیره‌ها هم‌سطح بالاسینه باشند. کتف‌ها را به پشتی قفل کنید و پاها را محکم روی زمین بگذارید.',
+      en: 'Adjust seat height so handles align with upper chest. Pin shoulder blades down and back, feet firmly grounded.',
+    },
+    stepByStep: [
+      { fa: 'دستگیره‌ها را با مچ صاف و ساعد هم‌راستا با مسیر اهرم بگیرید.', en: 'Grip handles with straight wrists aligned directly behind the lever path.' },
+      { fa: 'در مسیر اهرم به سمت جلو و بالا پرس کنید و بالاسینه را منقبض کنید.', en: 'Press smoothly up and forward along the converging arc, squeezing the upper pecs.' },
+      { fa: 'بدون قفل خشن آرنج در اوج مکث کوتاه کنید.', en: 'Pause briefly near lockout without rounding shoulders off the pad.' },
+      { fa: 'در ۲ تا ۳ ثانیه کنترل‌شده تا کشش عمیق بالاسینه بازگردید.', en: 'Lower slowly over 2–3 seconds to a full upper-chest stretch without banging plates.' },
+    ],
+    breathing: {
+      fa: 'حین پرس بازدم کنید و هنگام بازگشت آرام دم بگیرید.',
+      en: 'Exhale while pressing forward/up; inhale on the controlled return.',
+    },
+    rangeOfMotion: {
+      fa: 'از کشش راحت کنار بالاسینه تا انقباض کامل با کتف‌های چسبیده به پشتی.',
+      en: 'Controlled stretch at chest line to full elbow extension while scapulae stay pinned.',
+    },
+    tempo: {
+      eccentric: '2–3s',
+      pause: '0.5s',
+      concentric: '1s',
+      explanation: { fa: 'فشار پیوسته روی بالاسینه بدون جهش در پایین.', en: 'Smooth continuous upper-pec tension without bouncing off the stops.' },
+    },
+    postureAlignment: {
+      fa: 'باسن و بالای پشت روی پشتی ثابت، قوس ملایم طبیعی در کمر، سر روی پشتی.',
+      en: 'Glutes and upper back anchored, mild thoracic extension, head resting neutral.',
+    },
+    bodyStabilization: {
+      fa: 'پاشنه‌ها را به زمین فشار دهید تا تنه در طول ست سنگین تکان نخورد.',
+      en: 'Drive feet down gently to anchor the ribcage during heavy reps.',
+    },
+    whereToFeel: {
+      fa: 'درگیری دقیق و سوزش عمیق در بخش بالایی سینه (زیر ترقوه).',
+      en: 'Concentrated tension and pump across the clavicular (upper) pecs.',
+    },
+    whatNotToFeel: {
+      fa: 'فشار تیز در جلوی شانه یا بلند شدن کتف‌ها در پایان حرکت.',
+      en: 'Anterior shoulder pinching or shoulders shrugging off the backrest.',
+    },
+    coachTips: [
+      { fa: 'اگر دستگاه بالاسینه نبود، از پرس بالاسینه دمبل یا اسمیت به‌عنوان جایگزین استفاده کنید.', en: 'If unavailable, substitute Incline Dumbbell Press or Incline Barbell Press.' },
+      { fa: 'آرنج‌ها را حدود ۴۵ تا ۶۰ درجه نسبت به تنه نگه دارید، نه کاملاً هم‌تراز شانه.', en: 'Keep elbows ~45–60° out from torso rather than flared straight out.' },
+    ],
+    mistakes: [
+      {
+        title: { fa: 'نشستن خیلی بالا یا خیلی پایین', en: 'Wrong Seat Height' },
+        whyItHappens: { fa: 'عدم تنظیم پین صندلی قبل از شروع.', en: 'Skipping seat pin adjustment.' },
+        whyItMatters: { fa: 'فشار را به سرشانه جلو منتقل کرده و دامنه سینه را خراب می‌کند.', en: 'Shifts tension to front delts and irritates shoulder joint.' },
+        howToFix: { fa: 'صندلی را طوری تنظیم کنید که دستگیره هم‌راستای زیر ترقوه باشد.', en: 'Set handles right at upper-chest / nipple-to-clavicle line.' },
+      },
+    ],
+    safetyConsiderations: {
+      fa: 'در دستگاه‌های صفحه‌ای وزن را متقارن بچینید و از پدال کمکی شروع (در صورت وجود) استفاده کنید.',
+      en: 'Use the foot assist lever if available so the first rep starts pain-free.',
+    },
+    spotterGuidance: {
+      fa: 'نیازی به یار کمکی نیست.',
+      en: 'Safe solo pressing machine.',
+    },
+    easierVariations: [{ fa: 'پرس سینه نشسته دستگاه (تخت)', en: 'Seated Machine Chest Press' }],
+    harderVariations: [{ fa: 'پرس بالاسینه دمبل', en: 'Incline Dumbbell Press' }],
+    warmupProtocol: {
+      fa: '۱ ست سبک × ۱۲ تکرار و ۱ ست متوسط × ۶ تکرار قبل از ست کاری.',
+      en: '1 light × 12 + 1 moderate × 6 ramp-up reps.',
+    },
+    referenceSources: ['Skelcore Incline Machine Chest Press', 'NSCA Hypertrophy Guidelines'],
+  },
+  {
+    id: 'incline_neutral_db_press',
+    dayId: 'catalog',
+    order: 12,
+    nameFa: 'پرس بالاسینه دمبل موازی (چسبیده)',
+    nameEn: 'Incline Neutral-Grip Dumbbell Press',
+    prescribedSets: 3,
+    targetReps: 10,
+    equipmentCategory: 'dumbbell',
+    equipmentLabel: { fa: 'نیمکت شیب‌دار و جفت دمبل', en: 'Incline Bench & Dumbbells' },
+    exerciseType: 'compound',
+    difficulty: 'beginner',
+    restCategory: 'moderate_compound',
+    weightMode: 'per_dumbbell',
+    weightIncrementKg: 2,
+    motionPattern: 'incline_neutral_db_press',
+    primaryMuscles: ['upper_chest', 'chest'],
+    secondaryMuscles: ['triceps', 'front_delts'],
+    whatItImproves: {
+      fa: 'فشار متمرکز و ایزومتریک روی خط داخلی و بالای سینه (Hex/Parallel Press) با فشار بسیار کمتر روی مفصل شانه نسبت به پرس باز.',
+      en: 'Constant inner and upper-pec squeeze with neutral wrists that are exceptionally shoulder-friendly, great as a superset finisher.',
+    },
+    startingPosition: {
+      fa: 'روی نیمکت شیب‌دار ۳۰ تا ۴۰ درجه بخوابید. کف دست‌ها روبه‌روی هم (موازی) و دمبل‌ها نزدیک به هم یا چسبیده بالای بالاسینه.',
+      en: 'Lie on a 30–40° incline bench holding dumbbells with palms facing each other (neutral), pressed lightly together over upper chest.',
+    },
+    stepByStep: [
+      { fa: 'دمبل‌ها را با فشار فعال به سمت هم در خط مرکزی سینه نگه دارید.', en: 'Actively press dumbbells gently inward against each other along your midline.' },
+      { fa: 'آرنج‌ها را نزدیک به پهلو خم کرده و دمبل‌ها را تا نزدیکی بالای سینه پایین بیاورید.', en: 'Tuck elbows naturally and lower straight down to the upper chest.' },
+      { fa: 'با تمرکز بر منقبض‌کردن سینه، دمبل‌ها را به سمت بالا و کمی عقب پرس کنید.', en: 'Drive upward over your clavicles while squeezing both pecs inward.' },
+      { fa: 'در اوج بدون قفل شدید آرنج ۱ ثانیه انقباض را حفظ کنید.', en: 'Hold a deliberate 1s peak squeeze at top before lowering slowly.' },
+    ],
+    breathing: {
+      fa: 'دم در پایین‌آوردن، بازدم در بالا بردن و انقباض.',
+      en: 'Inhale while lowering; exhale as you drive and squeeze up.',
+    },
+    rangeOfMotion: {
+      fa: 'از تماس سبک دمبل‌ها با خط بالای سینه تا امتداد کنترل‌شده بازوها.',
+      en: 'Light touch near upper sternum to controlled top lockout.',
+    },
+    tempo: {
+      eccentric: '2s',
+      pause: '1s',
+      concentric: '1s',
+      explanation: { fa: 'سرعت کنترل‌شده و فشار داخلی پیوسته در کل تکرار.', en: 'Deliberate pace maintaining active inward squeeze throughout.' },
+    },
+    postureAlignment: {
+      fa: 'کتف‌ها پایین و جمع، قفسه سینه باز، پاها محکم روی زمین.',
+      en: 'Scapulae retracted and depressed, chest proud, feet anchored.',
+    },
+    bodyStabilization: {
+      fa: 'لگن و کتف‌ها نباید حین بالا بردن از نیمکت جدا شوند.',
+      en: 'Keep glutes and shoulder blades anchored to the pad.',
+    },
+    whereToFeel: {
+      fa: 'فشار و سوزش عالی در بخش داخلی و فوقانی سینه همراه با درگیری پشت بازو.',
+      en: 'Intense inner/upper chest squeeze plus steady triceps engagement.',
+    },
+    whatNotToFeel: {
+      fa: 'فشار بیش از حد روی مچ یا بالا آمدن شانه‌ها به سمت گوش.',
+      en: 'Wrist bending or upper traps taking over at the top.',
+    },
+    coachTips: [
+      { fa: 'دمبل‌های شش‌ضلعی (Hex) برای چسباندن و ایجاد تنش داخلی عالی هستند.', en: 'Hex dumbbells make pressing the heads together effortless.' },
+      { fa: 'وزن را سبک‌تر از پرس بالاسینه معمولی انتخاب کنید تا انقباض داخلی سینه حفظ شود.', en: 'Use slightly lighter dumbbells than standard incline press to own the squeeze.' },
+    ],
+    mistakes: [
+      {
+        title: { fa: 'شل کردن فشار به سمت هم', en: 'Letting Dumbbells Drift Apart' },
+        whyItHappens: { fa: 'انتخاب وزنه بیش از حد سنگین.', en: 'Picking too heavy a dumbbell pair.' },
+        whyItMatters: { fa: 'تبدیل به یک پرس تنگ ساده با درگیری بیشتر پشت بازو می‌شود.', en: 'Loses the signature inward pectoral adduction stimulus.' },
+        howToFix: { fa: 'وزنه را کمی سبک کنید و کل ست حس «فشردن دمبل‌ها به هم» را نگه دارید.', en: 'Drop weight slightly and crush the handles together every inch.' },
+      },
+    ],
+    safetyConsiderations: {
+      fa: 'به دلیل حالت خنثی مچ‌ها، یکی از ایمن‌ترین پرس‌ها برای شانه‌های حساس است.',
+      en: 'Neutral wrist alignment reduces anterior shoulder impingement stress.',
+    },
+    spotterGuidance: {
+      fa: 'در پایان ست، دمبل‌ها را کنترل‌شده به روی ران برگردانید.',
+      en: 'Lower dumbbells back to thighs before sitting up.',
+    },
+    easierVariations: [{ fa: 'پرس سینه دمبل موازی تخت', en: 'Flat Neutral-Grip Dumbbell Press' }],
+    harderVariations: [{ fa: 'سوپرست با پرس بالاسینه دستگاه', en: 'Superset after Incline Machine Press' }],
+    warmupProtocol: {
+      fa: '۱ ست سبک × ۱۲ تکرار برای لمس خط انقباض داخلی.',
+      en: '1 light set × 12 slow squeeze reps.',
+    },
+    referenceSources: ['BFit Iran Incline Parallel DB Press', 'Fitamin Mag Upper Chest'],
+  },
+  {
+    id: 'high_cable_crossover',
+    dayId: 'catalog',
+    order: 13,
+    nameFa: 'کراس‌اوور سیم‌کش از بالا',
+    nameEn: 'High-to-Low Cable Chest Crossover',
+    prescribedSets: 3,
+    targetReps: 15,
+    equipmentCategory: 'cable',
+    equipmentLabel: { fa: 'دستگاه کراس‌اوور (قرقره بالا)', en: 'Dual High-Pulley Cable Crossover' },
+    exerciseType: 'isolation',
+    difficulty: 'beginner',
+    restCategory: 'isolation',
+    weightMode: 'total',
+    weightIncrementKg: 2.5,
+    motionPattern: 'high_cable_crossover',
+    primaryMuscles: ['chest'],
+    secondaryMuscles: ['front_delts', 'abs'],
+    whatItImproves: {
+      fa: 'تنش کششی ثابت در کل دامنه حرکت با تأکید ویژه بر بخش پایینی و بیرونی سینه و خط وسط سینه.',
+      en: 'Constant cable resistance emphasizing lower-to-mid sternal pec adduction and peak midline contraction.',
+    },
+    startingPosition: {
+      fa: 'بین دو ستون با قرقره‌های بالا بایستید، یک قدم جلو بگذارید (گام قیچی)، تنه را کمی متمایل به جلو نگه دارید و آرنج‌ها را کمی خم (ثابت) باز کنید.',
+      en: 'Stand between high pulleys in a staggered stance, torso leaned slightly forward (~20°), elbows softly bent and locked in angle.',
+    },
+    stepByStep: [
+      { fa: 'بازوها را از طرفین با مسیر قوسی (شبیه بغل‌کردن یک درخت) به سمت پایین و جلوی لگن بکشید.', en: 'Sweep arms in a wide hugging arc down and inward toward your lower torso.' },
+      { fa: 'دستگیره‌ها را کنار هم یا کمی متقاطع جلوی شکم/پایین سینه ببرید و ۱ ثانیه فشار دهید.', en: 'Bring handles together (or lightly cross) in front of hips and squeeze pecs for 1s.' },
+      { fa: 'زاویه آرنج را در کل حرکت ثابت نگه دارید (فلای بزنید، نه پرس).', en: 'Keep elbow bend fixed throughout so it stays a true fly, not a press.' },
+      { fa: 'در ۲ تا ۳ ثانیه کنترل‌شده به کشش عمیق کنار سینه بازگردید.', en: 'Return smoothly over 2–3 seconds until you feel a controlled pec stretch.' },
+    ],
+    breathing: {
+      fa: 'در جمع‌کردن و انقباض بازدم کنید و در بازشدن کنترل‌شده دم بگیرید.',
+      en: 'Exhale while sweeping together; inhale on the controlled opening stretch.',
+    },
+    rangeOfMotion: {
+      fa: 'از کشش ایمن پشت خط شانه تا تماس نزدیک دست‌ها جلوی پایین سینه.',
+      en: 'Mild shoulder stretch (just behind torso line) to full midline squeeze.',
+    },
+    tempo: {
+      eccentric: '2–3s',
+      pause: '1s',
+      concentric: '1s',
+      explanation: { fa: 'مکث کوتاه در پایین‌نقطه برای بیشترین انقباض پایین سینه.', en: 'Deliberate 1s peak squeeze maximizes inner/lower pec recruitment.' },
+    },
+    postureAlignment: {
+      fa: 'شکم منقبض، کمر صاف، سر در راستای ستون فقرات بدون خم‌شدن به جلو از گردن.',
+      en: 'Braced core, neutral spine, chest proud without excessive hunching.',
+    },
+    bodyStabilization: {
+      fa: 'با گام قیچی وزن بدن را پایدار کنید تا هنگام انقباض به عقب کشیده نشوید.',
+      en: 'Anchor the front foot firmly so heavy cable pull never rocks your torso.',
+    },
+    whereToFeel: {
+      fa: 'انقباض قوی و کشش عمیق در سرتاسر سینه به‌خصوص بخش پایینی و میانی.',
+      en: 'Deep stretch and strong midline cramping squeeze across lower/mid chest.',
+    },
+    whatNotToFeel: {
+      fa: 'درد تیز جلوی شانه از بردن بیش‌ازحد دست به عقب یا خستگی شدید جلو بازو.',
+      en: 'Front-shoulder pinching from over-stretching or biceps taking over.',
+    },
+    coachTips: [
+      { fa: 'به «به‌هم رساندن آرنج‌ها» فکر کنید، نه صرفاً نزدیک‌کردن دست‌ها.', en: 'Cue "bring your biceps/elbows together" rather than just touching hands.' },
+      { fa: 'بین هر ست پای جلویی را عوض کنید تا تقارن کامل حفظ شود.', en: 'Alternate your lead foot between sets for symmetrical bracing.' },
+    ],
+    mistakes: [
+      {
+        title: { fa: 'تبدیل فلای به پرس (خم و باز کردن آرنج)', en: 'Turning the Fly Into a Press' },
+        whyItHappens: { fa: 'استفاده از وزنه خیلی سنگین.', en: 'Ego-loading the cable stacks.' },
+        whyItMatters: { fa: 'بازو و سرشانه کار اصلی را می‌دزدند و سینه کمتر درگیر می‌شود.', en: 'Steals tension from the pecs and shifts load to triceps/delts.' },
+        howToFix: { fa: 'وزنه را کم کنید و یک قفل نرم ثابت روی آرنج نگه دارید.', en: 'Drop stack weight and preserve one fixed soft bend in both elbows.' },
+      },
+    ],
+    safetyConsiderations: {
+      fa: 'اجازه ندهید دست‌ها در مرحله کشش بیش از حد پشت صفحه شانه بروند.',
+      en: 'Stop the eccentric right when elbows line up slightly behind the torso.',
+    },
+    spotterGuidance: {
+      fa: 'نیازی به یار کمکی نیست.',
+      en: 'Solo-friendly cable movement.',
+    },
+    easierVariations: [{ fa: 'فلای دستگاه نشسته (Pec Deck)', en: 'Seated Machine Chest Fly' }],
+    harderVariations: [{ fa: 'کراس‌اوور از بالا با مکث ۲ ثانیه‌ای', en: 'Paused High-Cable Crossover' }],
+    warmupProtocol: {
+      fa: '۱ ست سبک × ۱۲ تکرار آرام برای گرم‌کردن مفصل شانه.',
+      en: '1 light set × 12 slow reps to groove the arc.',
+    },
+    referenceSources: ['N1 Training Cable Fly Biomechanics', 'NSCA Pectoral Adduction'],
+  },
+  {
+    id: 'overhead_cable_triceps_ext',
+    dayId: 'catalog',
+    order: 14,
+    nameFa: 'پشت بازو اورهد سیم‌کش (طنابی بالای سر)',
+    nameEn: 'Overhead Cable Rope Triceps Extension',
+    prescribedSets: 3,
+    targetReps: 12,
+    equipmentCategory: 'cable',
+    equipmentLabel: { fa: 'سیم‌کش با طناب (پشت به دستگاه)', en: 'Cable Column & Rope' },
+    exerciseType: 'isolation',
+    difficulty: 'beginner',
+    restCategory: 'isolation',
+    weightMode: 'total',
+    weightIncrementKg: 2.5,
+    motionPattern: 'overhead_cable_triceps_ext',
+    primaryMuscles: ['triceps'],
+    secondaryMuscles: ['abs', 'forearms'],
+    whatItImproves: {
+      fa: 'بهترین حرکت کششی برای رشد سر بلند پشت بازو (Long Head) با مقاومت پیوسته کابل در موقعیت کشش کامل بالای سر.',
+      en: 'Elite stretch-mediated isolation for the triceps long head using continuous cable tension overhead.',
+    },
+    startingPosition: {
+      fa: 'قرقره را حدود ارتفاع کمر یا کمی پایین‌تر تنظیم کنید. طناب را بگیرید، پشت به دستگاه بایستید، یک قدم جلو بگذارید و بالاتنه را کمی به جلو متمایل کنید؛ آرنج‌ها کنار گوش روبه‌جلو و بالا.',
+      en: 'Set pulley around waist height. Face away in a staggered stance leaning torso ~25° forward, upper arms angled beside ears with rope behind head.',
+    },
+    stepByStep: [
+      { fa: 'بازوها را کاملاً ثابت کنار سر نگه دارید تا فقط مفصل آرنج حرکت کند.', en: 'Lock upper arms solidly beside your head so only the elbow hinges.' },
+      { fa: 'ساعدها را به سمت جلو و بالا باز کنید تا پشت بازو کاملاً قفل شود.', en: 'Extend forearms forward and upward along the cable line to full lockout.' },
+      { fa: 'در اوج کمی طناب را از هم باز کنید و یک ثانیه انقباض بزنید.', en: 'Flare rope ends slightly apart at extension and hold 1s peak squeeze.' },
+      { fa: 'در ۲ تا ۳ ثانیه کنترل‌شده تا کشش کامل پشت سر بازگردید.', en: 'Control the return over 2–3 seconds back into a deep overhead stretch.' },
+    ],
+    breathing: {
+      fa: 'در بازکردن آرنج بازدم کنید و در بازگشت آرام دم بگیرید.',
+      en: 'Exhale while extending; inhale on the deep controlled stretch.',
+    },
+    rangeOfMotion: {
+      fa: 'از خم‌شدن کامل آرنج پشت سر تا صاف‌شدن کامل بازوها جلو.',
+      en: 'Full elbow flexion behind head to crisp full extension forward.',
+    },
+    tempo: {
+      eccentric: '2–3s',
+      pause: '0.5s',
+      concentric: '1s',
+      explanation: { fa: 'سرعت کنترل‌شده در فاز کشش بیشترین هایپرتروفی سر بلند را می‌دهد.', en: 'Owning the loaded bottom stretch drives maximum long-head growth.' },
+    },
+    postureAlignment: {
+      fa: 'شکم سفت (بدون قوس زیاد کمر)، دنده‌ها پایین، سر خنثی.',
+      en: 'Brace abs tightly so the lower back never hyperextends under cable pull.',
+    },
+    bodyStabilization: {
+      fa: 'گام قیچی محکم و فشار پنجه پای عقبی به زمین ثبات کامل می‌دهد.',
+      en: 'Strong split stance prevents the cable stack from yanking you backward.',
+    },
+    whereToFeel: {
+      fa: 'کشش عمیق و سوزش متمرکز در سر بلند (پشت/داخل) بازو.',
+      en: 'Deep stretch and strong burn down the entire back of the arm.',
+    },
+    whatNotToFeel: {
+      fa: 'درد آرنج، فشار کمر یا حرکت رفت‌وبرگشتی بازوها از شانه.',
+      en: 'Lumbar arch pain, elbow tendon flare, or shoulders rocking forward.',
+    },
+    coachTips: [
+      { fa: 'برای تنظیم قرقره، ارتفاع حدود کمر تا سینه بهترین راستای کششی را می‌سازد.', en: 'Waist-to-chest pulley height keeps the cable clear of your head and neck.' },
+      { fa: 'استفاده از بند مچ (یا دو طناب بلند) دامنه باز شدن دست را راحت‌تر می‌کند.', en: 'A long rope (or dual ropes) lets elbows stay naturally aligned without wrist twist.' },
+    ],
+    mistakes: [
+      {
+        title: { fa: 'گود کردن بیش از حد کمر', en: 'Hyperextending the Lower Back' },
+        whyItHappens: { fa: 'کمبود ثبات شکم یا سنگینی بیش از حد وزنه.', en: 'Heavy stack pulling ribs upward.' },
+        whyItMatters: { fa: 'فشار زیادی به مهره‌های کمری می‌آورد و فرم را خراب می‌کند.', en: 'Loads the lumbar spine and kills triceps leverage.' },
+        howToFix: { fa: 'دنده‌ها را پایین بکشید، شکم را سفت کنید و گام قیچی را بازتر بگذارید.', en: 'Brace ribs down, widen staggered stance, and lower weight.' },
+      },
+    ],
+    safetyConsiderations: {
+      fa: 'شروع و پایان حرکت را با برگرداندن بدن به سمت ستون انجام دهید تا به شانه فشار نیاید.',
+      en: 'Step smoothly into and out of the position while facing the stack to protect shoulders.',
+    },
+    spotterGuidance: {
+      fa: 'نیازی به یار کمکی نیست.',
+      en: 'Solo-friendly cable isolation.',
+    },
+    easierVariations: [{ fa: 'پشت بازو سیم‌کش ایستاده (Pushdown)', en: 'Cable Triceps Pushdown' }],
+    harderVariations: [{ fa: 'پشت بازو اورهد سیم‌کش تک‌دست', en: 'Single-Arm Overhead Cable Extension' }],
+    warmupProtocol: {
+      fa: '۱ ست سبک × ۱۲ تکرار آرام برای گرم‌کردن تاندون آرنج.',
+      en: '1 light set × 12 slow reps to warm the elbow joint.',
+    },
+    referenceSources: ['Colossus Fitness Overhead Cable Extension', 'NSCA Long-Head Triceps Training'],
+  },
+  {
+    id: 'close_grip_bench_press',
+    dayId: 'catalog',
+    order: 15,
+    nameFa: 'پشت بازو پرسی هالتر (پرس دست جمع)',
+    nameEn: 'Close-Grip Barbell Bench Press',
+    prescribedSets: 3,
+    targetReps: 12,
+    equipmentCategory: 'barbell',
+    equipmentLabel: { fa: 'نیمکت تخت و هالتر', en: 'Flat Bench & Barbell' },
+    exerciseType: 'compound',
+    difficulty: 'intermediate',
+    restCategory: 'moderate_compound',
+    weightMode: 'total',
+    weightIncrementKg: 2.5,
+    motionPattern: 'close_grip_bench_press',
+    primaryMuscles: ['triceps'],
+    secondaryMuscles: ['chest', 'front_delts'],
+    whatItImproves: {
+      fa: 'قدرتمندترین حرکت چندمفصلی برای افزایش حجم و قدرت کلی پشت بازو و بهبود قفل پایانی پرس سینه.',
+      en: 'Premier heavy compound triceps builder with strong carryover to chest strength and bench press lockout.',
+    },
+    startingPosition: {
+      fa: 'روی نیمکت تخت بخوابید، کتف‌ها جمع و پایین، میله را حدود عرض شانه بگیرید (نه خیلی چسبیده که به مچ فشار بیاید) و آرنج‌ها را به پهلو نزدیک نگه دارید.',
+      en: 'Lie on flat bench, shoulder blades retracted, grip shoulder-width apart (not touching — protects wrists!), bar stacked over shoulders.',
+    },
+    stepByStep: [
+      { fa: 'آرنج‌ها را نزدیک به پهلو (حدود ۲۰ تا ۳۰ درجه) نگه داشته و میله را کنترل‌شده به پایین سینه/جناغ بیاورید.', en: 'Tuck elbows close (~20–30°) and lower bar under control to lower chest/sternum.' },
+      { fa: 'یک مکث کوتاه بدون جهش روی سینه انجام دهید.', en: 'Pause softly on the lower chest without bouncing.' },
+      { fa: 'میله را با تمرکز بر بازکردن پشت بازو مستقیم به بالا و کمی عقب پرس کنید.', en: 'Drive bar straight up and slightly back, feeling triceps take the lockout.' },
+      { fa: 'مچ‌ها را کاملاً صاف بالای ساعد نگه دارید.', en: 'Keep wrists stacked directly over forearms throughout every rep.' },
+    ],
+    breathing: {
+      fa: 'پیش از پایین آوردن دم بگیرید و حین پرس کردن بازدم کنید.',
+      en: 'Inhale on descent; exhale through the upward press.',
+    },
+    rangeOfMotion: {
+      fa: 'از تماس نرم میله با پایین سینه تا صاف‌شدن کنترل‌شده آرنج‌ها.',
+      en: 'Light touch on lower sternum to strong full lockout.',
+    },
+    tempo: {
+      eccentric: '2–3s',
+      pause: '0.5s',
+      concentric: '1s',
+      explanation: { fa: 'فرود کنترل‌شده با تمرکز روی کشش پشت بازو و پرس انفجاری.', en: 'Owned descent keeping tension on triceps, crisp drive up.' },
+    },
+    postureAlignment: {
+      fa: 'باسن و کتف‌ها ثابت روی نیمکت، قوس طبیعی ملایم در کمر، پاها محکم روی زمین.',
+      en: 'Glutes/upper back anchored, natural mild arch, feet driving steadily.',
+    },
+    bodyStabilization: {
+      fa: 'با فشردن پاها به زمین از تکان‌خوردن تنه زیر هالتر جلوگیری کنید.',
+      en: 'Consistent leg drive keeps the bar path repeatable and safe.',
+    },
+    whereToFeel: {
+      fa: 'درگیری بسیار قوی در هر سه سر پشت بازو همراه با فشار کمکی روی سینه.',
+      en: 'Heavy loading across all three triceps heads with supporting chest work.',
+    },
+    whatNotToFeel: {
+      fa: 'درد تیز مچ دست (نشانه بیش‌ازحد نزدیک‌بودن دست‌ها روی میله).',
+      en: 'Wrist compression or ulnar strain from gripping too narrowly.',
+    },
+    coachTips: [
+      { fa: 'عرض شانه بهترین فاصله دست است؛ نزدیک‌تر کردن دست‌ها عضله بیشتری نمی‌سازد و فقط مچ را اذیت می‌کند.', en: 'Shoulder-width grip maximizes triceps force without wrecking your wrists.' },
+      { fa: 'میله را کمی پایین‌تر از پرس تخت معمولی (پایین جناغ) فرود بیاورید.', en: 'Touch slightly lower on the torso than wide-grip bench press.' },
+    ],
+    mistakes: [
+      {
+        title: { fa: 'گرفتن میله با دست‌های خیلی نزدیک', en: 'Gripping Way Too Narrow' },
+        whyItHappens: { fa: 'تصور غلط درباره اینکه فاصله نزدیک‌تر بهتر است.', en: 'Myth that hands must nearly touch.' },
+        whyItMatters: { fa: 'مچ را تحت پیچش شدید قرار می‌دهد و قدرت واقعی را کم می‌کند.', en: 'Forces painful wrist deviation and reduces pressing stability.' },
+        howToFix: { fa: 'فاصله دست‌ها را دقیقاً هم‌عرض شانه تنظیم کنید.', en: 'Widen hands to right at shoulder width.' },
+      },
+    ],
+    safetyConsiderations: {
+      fa: 'همیشه از پین ایمنی یا یار کمکی در ست‌های سنگین استفاده کنید و از گرفتن شست‌آزاد (Thumbless) خودداری کنید.',
+      en: 'Always wrap thumbs around the bar and use safety pins or a spotter on heavy sets.',
+    },
+    spotterGuidance: {
+      fa: 'یار کمکی برای لیفت‌اوور اولیه و ایمنی تکرار آخر مفید است.',
+      en: 'Helpful for lift-off and spotting final heavy reps.',
+    },
+    easierVariations: [{ fa: 'شنا دست جمع', en: 'Close-Grip / Diamond Push-Up' }],
+    harderVariations: [{ fa: 'پشت بازو پرسی هالتر با مکث ۲ ثانیه', en: 'Paused Close-Grip Bench Press' }],
+    warmupProtocol: {
+      fa: '۱ ست میله خالی × ۱۰ تکرار و ۱ ست متوسط × ۶ تکرار.',
+      en: '1 empty bar × 10 + 1 moderate × 6 ramp-up reps.',
+    },
+    referenceSources: ['MorabiHamrah Close-Grip Press', 'Mosbatesabz Close-Grip Barbell Bench'],
+  },
+  {
+    id: 'close_grip_push_up',
+    dayId: 'catalog',
+    order: 16,
+    nameFa: 'شنا دست جمع (پشت بازو)',
+    nameEn: 'Close-Grip / Diamond Push-Up',
+    prescribedSets: 3,
+    targetReps: 12,
+    equipmentCategory: 'bodyweight',
+    equipmentLabel: { fa: 'وزن بدن / تشک', en: 'Bodyweight / Mat' },
+    exerciseType: 'compound',
+    difficulty: 'intermediate',
+    restCategory: 'isolation',
+    weightMode: 'bodyweight_optional',
+    weightIncrementKg: 2.5,
+    motionPattern: 'close_grip_push_up',
+    primaryMuscles: ['triceps'],
+    secondaryMuscles: ['chest', 'front_delts', 'abs'],
+    whatItImproves: {
+      fa: 'سوزاننده فوق‌العاده وزن بدن برای پشت بازو و خط داخلی سینه — بی‌نظیر برای سوپرست پس از پشت بازو پرسی.',
+      en: 'High-tension bodyweight finisher targeting triceps and inner chest, ideal right after close-grip bench press.',
+    },
+    startingPosition: {
+      fa: 'در حالت پلانک قرار بگیرید، کف دست‌ها را زیر مرکز سینه و نزدیک به هم (فاصله ۵ تا ۱۵ سانتی‌متر یا شکل الماس راحت) بگذارید.',
+      en: 'High plank with hands narrow directly under your sternum (comfortable diamond or narrow shoulder-inside width, ~10–15 cm apart).',
+    },
+    stepByStep: [
+      { fa: 'شکم و باسن را کاملاً سفت کنید تا بدن در یک خط صاف بماند.', en: 'Lock glutes and abs into one rigid plank line from head to heels.' },
+      { fa: 'آرنج‌ها را نزدیک به پهلو و متمایل به عقب خم کرده و سینه را نزدیک دست‌ها پایین بیاورید.', en: 'Tuck elbows tight toward ribs and lower your chest smoothly toward your hands.' },
+      { fa: 'در پایین‌ترین نقطه یک مکث لحظه‌ای کنید بدون افتادگی کمر.', en: 'Hold briefly at the bottom without sagging hips.' },
+      { fa: 'با فشار کف دست به زمین، پشت بازو را تا قفل کامل بالا ببرید.', en: 'Drive explosively through palms to full triceps lockout.' },
+    ],
+    breathing: {
+      fa: 'دم در پایین‌رفتن و بازدم در بالا آمدن.',
+      en: 'Inhale on the descent; exhale on the press up.',
+    },
+    rangeOfMotion: {
+      fa: 'از نزدیکی سینه به دست‌ها تا صاف‌شدن کامل آرنج‌ها.',
+      en: 'Chest right near hands to full straight-arm lockout.',
+    },
+    tempo: {
+      eccentric: '2s',
+      pause: '0.5s',
+      concentric: '1s',
+      explanation: { fa: 'کنترل کامل بدون افتادن لگن یا تاب خوردن گردن.', en: 'Strict tempo preserving full core rigidity and triceps focus.' },
+    },
+    postureAlignment: {
+      fa: 'سر در راستای ستون فقرات (نگاه کمی جلو روی زمین)، کمر کاملاً صاف.',
+      en: 'Neutral neck looking just ahead of fingertips, flat braced spine.',
+    },
+    bodyStabilization: {
+      fa: 'پنجه پاها را کمی بازتر بگذارید تا لگن بدون چرخش پایدار بماند.',
+      en: 'Wider foot stance gives extra balance during fatigue.',
+    },
+    whereToFeel: {
+      fa: 'پمپ و سوزش شدید در پشت بازو همراه با درگیری میانی سینه و شکم.',
+      en: 'Intense triceps pump paired with inner-chest and core tension.',
+    },
+    whatNotToFeel: {
+      fa: 'درد تیز آرنج یا مچ (اگر پیش آمد دست‌ها را چند سانتی‌متر بازتر بگذارید).',
+      en: 'Sharp elbow/wrist pinching — widen hands slightly if joints complain.',
+    },
+    coachTips: [
+      { fa: 'اگر فرم الماسی کامل به مچ فشار می‌آورد، از فاصله دستِ نزدیک (۱۵ تا ۲۰ سانت) با انگشتان کمی رو به بیرون استفاده کنید.', en: 'Narrow parallel hands with fingers slightly turned out beat forced diamonds for wrist comfort.' },
+      { fa: 'در سوپرست، اگر به ناتوانی رسیدید روی زانو تکرارها را با کنترل ادامه دهید.', en: 'If fatigued in a superset, drop to knees to finish reps cleanly.' },
+    ],
+    mistakes: [
+      {
+        title: { fa: 'باز شدن زیاد آرنج‌ها به اطراف', en: 'Flaring Elbows Out Wide' },
+        whyItHappens: { fa: 'خستگی یا تلاش برای راحت‌تر کردن حرکت.', en: 'Compensating as triceps fatigue.' },
+        whyItMatters: { fa: 'فشار زیادی به مفصل آرنج و شانه وارد می‌کند.', en: 'Creates awkward torque across the wrists and elbows.' },
+        howToFix: { fa: 'آرنج‌ها را حدود ۳۰ تا ۴۵ درجه نزدیک به تنه نگه دارید.', en: 'Keep elbows angled back alongside your ribs.' },
+      },
+    ],
+    safetyConsiderations: {
+      fa: 'اگر مچ‌ها خسته هستند می‌توانید از دستگیره شنا (Push-up bars) یا اجرای دست‌ها روی نیمکت استفاده کنید.',
+      en: 'Elevate hands on a bench or use push-up handles if wrists feel tight.',
+    },
+    spotterGuidance: {
+      fa: 'نیازی به یار کمکی نیست.',
+      en: 'Solo bodyweight movement.',
+    },
+    easierVariations: [{ fa: 'شنا روی زمین (دست استاندارد)', en: 'Push-ups' }],
+    harderVariations: [{ fa: 'شنا دست جمع با صفحه وزنه روی پشت', en: 'Weighted Close-Grip Push-Up' }],
+    warmupProtocol: {
+      fa: '۱ ست سبک × ۶ تکرار آرام روی زانو یا روی نیمکت.',
+      en: '1 easy warm-up set × 6 reps.',
+    },
+    referenceSources: ['Colossus Fitness Diamond Push-Up', 'NSCA Bodyweight Pressing'],
   },
 ];

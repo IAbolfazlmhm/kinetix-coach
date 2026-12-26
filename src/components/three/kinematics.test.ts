@@ -56,8 +56,8 @@ test('evaluateRepPhase follows concentric -> peak squeeze -> controlled eccentri
   assert.equal(evaluateRepPhase(0.97), 0, 'Reset pause should return to 0');
 });
 
-test('all 55 workout exercises map to a valid 3D animation config with finite evaluated poses', () => {
-  assert.equal(ALL_EXERCISES.length, 55, 'Exercise catalog should contain all 55 movements');
+test('all 61 workout exercises map to a valid 3D animation config with finite evaluated poses', () => {
+  assert.equal(ALL_EXERCISES.length, 61, 'Exercise catalog should contain all 61 movements');
   for (const ex of ALL_EXERCISES) {
     const cfg = EXERCISE_3D_CONFIGS[ex.motionPattern];
     assert.ok(cfg, `Missing 3D animation config for motionPattern: ${ex.motionPattern}`);
@@ -132,4 +132,52 @@ test('arnold_press interpolates wrist rotation (dumbbellTwistRad) smoothly and l
   assert.equal(squat.loweringFirst, true);
   assert.equal(evaluateExercisePose(squat, 0.25).phaseLabel, 'eccentric');
   assert.equal(evaluateExercisePose(squat, 0.75).phaseLabel, 'concentric');
+});
+
+test('new chest & triceps pack enforces eccentric-first push-up phase and neutral incline dumbbell grip', () => {
+  const diamondPushUp = EXERCISE_3D_CONFIGS.close_grip_push_up;
+  assert.equal(diamondPushUp.loweringFirst, true);
+  assert.equal(evaluateExercisePose(diamondPushUp, 0.25).phaseLabel, 'eccentric');
+  assert.equal(evaluateExercisePose(diamondPushUp, 0.75).phaseLabel, 'concentric');
+
+  const neutralIncline = EXERCISE_3D_CONFIGS.incline_neutral_db_press;
+  assert.equal(neutralIncline.start.gripStyle, 'dumbbell_hammer');
+  assert.equal(neutralIncline.peak.gripStyle, 'dumbbell_hammer');
+
+  for (const id of [
+    'incline_machine_chest_press',
+    'incline_neutral_db_press',
+    'high_cable_crossover',
+    'overhead_cable_triceps_ext',
+    'close_grip_bench_press',
+    'close_grip_push_up',
+  ] as const) {
+    assert.ok(EXERCISE_3D_CONFIGS[id], `Missing config for ${id}`);
+  }
+
+  // Verify straight-body diamond push-up leg span (~0.84m) & upward knee pole (never dipping through mat)
+  const startLegDist = vecLen(vecSub(diamondPushUp.start.leftFoot, diamondPushUp.start.pelvis));
+  const peakLegDist = vecLen(vecSub(diamondPushUp.peak.leftFoot, diamondPushUp.peak.pelvis));
+  assert.ok(startLegDist >= 0.8 && startLegDist <= 0.87, `Unexpected start leg span: ${startLegDist}`);
+  assert.ok(peakLegDist >= 0.8 && peakLegDist <= 0.87, `Unexpected peak leg span: ${peakLegDist}`);
+  assert.ok(diamondPushUp.start.leftKneePole[1] > diamondPushUp.start.pelvis[1]);
+  assert.ok(diamondPushUp.peak.leftKneePole[1] > diamondPushUp.peak.pelvis[1]);
+
+  // Verify high-pulley overhead cable rope line clears athlete head top throughout extension
+  const oh = EXERCISE_3D_CONFIGS.overhead_cable_triceps_ext;
+  const pulleyX = -0.74;
+  const pulleyY = 1.88;
+  for (const norm of [0, 0.25, 0.5, 0.75]) {
+    const { pose } = evaluateExercisePose(oh, norm);
+    const knotX = (pose.leftHand[0] + pose.rightHand[0]) * 0.5 - 0.12;
+    const knotY = (pose.leftHand[1] + pose.rightHand[1]) * 0.5 + 0.02;
+    const tHead = (pose.head[0] - pulleyX) / (knotX - pulleyX);
+    if (tHead > 0 && tHead < 1) {
+      const cableYAtHead = pulleyY + (knotY - pulleyY) * tHead;
+      assert.ok(
+        cableYAtHead > pose.head[1] + 0.12,
+        `Cable clips head at norm=${norm}: cableY=${cableYAtHead.toFixed(3)}, headY=${pose.head[1]}`
+      );
+    }
+  }
 });

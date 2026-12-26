@@ -1389,15 +1389,13 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
               {workingSets.map((set) => {
                 const feelBadge = getSimpleFeelBadge(set.rir, lang);
                 return (
-                  <motion.div
+                  <div
                     key={set.id}
-                    layout
-                    transition={{ duration: 0.14 }}
                     className={`grid items-center gap-2 px-3 py-2 transition-colors ${
                       showEffortColumn
                         ? 'grid-cols-[2rem_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,0.9fr)_3rem]'
                         : 'grid-cols-[2rem_minmax(0,1fr)_minmax(0,0.85fr)_3.25rem]'
-                    } ${set.completed ? 'bg-[#C8F135]/[0.07]' : 'hover:bg-white/[0.02]'}`}
+                    } ${set.completed ? 'bg-[#C8F135]/[0.07]' : ''}`}
                   >
                     <span
                       className={`font-num text-xs font-extrabold ${
@@ -1510,7 +1508,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                         <Check className="h-4 w-4 stroke-[2.6]" />
                       </motion.button>
                     </div>
-                  </motion.div>
+                  </div>
                 );
               })}
             </div>

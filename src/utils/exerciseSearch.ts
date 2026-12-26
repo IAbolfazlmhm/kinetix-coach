@@ -1,4 +1,4 @@
-// Precomputed search & short-label index so filtering 55 exercises is O(1) string work per card.
+// Precomputed search & short-label index so filtering 61 exercises is O(1) string work per card.
 import { ALL_EXERCISES, MUSCLE_LABELS } from '../data/workoutPlan';
 import { EquipmentCategory, Language, MuscleId } from '../types/workout';
 

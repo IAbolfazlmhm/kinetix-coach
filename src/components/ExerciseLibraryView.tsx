@@ -1,6 +1,7 @@
-// Searchable and filterable universal exercise library across all 55 coached movements.
-// Optimized for smooth 60fps mobile scrolling & typing: precomputed search index, useDeferredValue,
-// O(1) Set lookups, React.memo cards, content-visibility: auto, and lightweight Obsidian Studio styling.
+// Searchable and filterable universal exercise library across all 61 coached movements.
+// Optimized for buttery mobile scrolling & typing: compact flat cards (no per-card shadow overdraw),
+// content-visibility with `auto` cached height, precomputed search index, useDeferredValue,
+// O(1) Set lookups, and React.memo cards.
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Bookmark, ChevronLeft, ChevronRight, Plus, Search, Wrench, X } from 'lucide-react';
 import {
@@ -53,18 +54,18 @@ const ExerciseCard = React.memo<ExerciseCardProps>(({
   const ChevronIcon = lang === 'fa' ? ChevronLeft : ChevronRight;
 
   return (
-    <article className="kx-virtual-card kx-surface flex flex-col justify-between rounded-2xl p-4 transition-colors hover:border-white/20">
-      <div className="space-y-2.5">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="rounded-md bg-[#C8F135]/12 px-2 py-0.5 text-[10px] font-bold text-[#C8F135]">
+    <article className="kx-virtual-card kx-card flex flex-col justify-between rounded-2xl p-3 sm:p-4 md:hover:border-white/20">
+      <div className="space-y-1.5 sm:space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-1.5 overflow-hidden">
+            <span className="shrink-0 rounded-md bg-[#C8F135]/12 px-1.5 py-0.5 text-[10px] font-bold text-[#C8F135]">
               3D
             </span>
-            <span className="rounded-md bg-white/[0.05] px-2 py-0.5 text-[10px] font-medium text-[#98A0AE]">
+            <span className="shrink-0 rounded-md bg-white/[0.05] px-1.5 py-0.5 text-[10px] font-medium text-[#98A0AE]">
               {EQUIPMENT_LABELS[ex.equipmentCategory][lang]}
             </span>
             {inPlan && (
-              <span className="rounded-md bg-[#2DD4BF]/12 px-2 py-0.5 text-[10px] font-bold text-[#2DD4BF]">
+              <span className="shrink-0 rounded-md bg-[#2DD4BF]/12 px-1.5 py-0.5 text-[10px] font-bold text-[#2DD4BF]">
                 {lang === 'fa' ? 'در برنامه' : 'In Plan'}
               </span>
             )}
@@ -74,8 +75,8 @@ const ExerciseCard = React.memo<ExerciseCardProps>(({
             type="button"
             onClick={() => onToggleFavorite(ex.id)}
             aria-label={isFav ? 'Remove favorite' : 'Add favorite'}
-            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors ${
-              isFav ? 'text-[#C8F135]' : 'text-zinc-500 hover:text-zinc-200'
+            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+              isFav ? 'text-[#C8F135]' : 'text-zinc-500'
             }`}
           >
             <Bookmark className={`h-4 w-4 ${isFav ? 'fill-current' : ''}`} />
@@ -87,33 +88,33 @@ const ExerciseCard = React.memo<ExerciseCardProps>(({
           onClick={() => onSelectExercise(ex.id)}
           className="group block w-full text-start"
         >
-          <h2 className="text-sm font-extrabold text-white transition-colors group-hover:text-[#C8F135]">
+          <h2 className="truncate text-sm font-extrabold text-white md:group-hover:text-[#C8F135]">
             {lang === 'fa' ? ex.nameFa : ex.nameEn}
           </h2>
-          <p className="mt-0.5 text-[11px] text-[#616878]">
+          <p className="mt-0.5 truncate text-[11px] text-[#616878]">
             <span className="ltr-inline">{lang === 'fa' ? ex.nameEn : ex.nameFa}</span>
           </p>
         </button>
 
-        <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-[#98A0AE]">
-          {ex.primaryMuscles.map((m) => (
-            <span key={m} className="rounded-md bg-white/[0.04] px-2 py-0.5">
+        <div className="flex items-center gap-1.5 overflow-hidden text-[10px] text-[#98A0AE]">
+          {ex.primaryMuscles.slice(0, 3).map((m) => (
+            <span key={m} className="shrink-0 rounded-md bg-white/[0.04] px-2 py-0.5">
               {getShortMuscleLabel(m, lang)}
             </span>
           ))}
           {ex.isAmbiguousName && (
-            <span className="inline-flex items-center gap-1 text-[#F59E0B]">
+            <span className="inline-flex shrink-0 items-center text-[#F59E0B]">
               <Wrench className="h-3 w-3" />
             </span>
           )}
         </div>
       </div>
 
-      <div className="mt-4 flex items-center gap-2 border-t border-white/[0.055] pt-3">
+      <div className="mt-2.5 flex items-center gap-2 border-t border-white/[0.055] pt-2.5 sm:mt-3.5 sm:pt-3">
         <button
           type="button"
           onClick={() => onSelectExercise(ex.id)}
-          className="kx-btn-tonal inline-flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-xl px-3 text-xs font-bold"
+          className="kx-btn-tonal inline-flex min-h-[36px] flex-1 items-center justify-center gap-1 rounded-xl px-3 text-xs font-bold"
         >
           <span>{lang === 'fa' ? 'آموزش ۳D' : 'Open Guide'}</span>
           <ChevronIcon className="h-3.5 w-3.5" />
@@ -122,7 +123,7 @@ const ExerciseCard = React.memo<ExerciseCardProps>(({
           type="button"
           onClick={() => onRequestAdd(ex)}
           title={lang === 'fa' ? 'افزودن به برنامه' : 'Add to active plan'}
-          className="inline-flex min-h-[38px] items-center gap-1 rounded-xl bg-[#C8F135]/12 px-3 text-xs font-bold text-[#C8F135] transition-colors hover:bg-[#C8F135]/20"
+          className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-[#C8F135]/12 px-3 text-xs font-bold text-[#C8F135] active:bg-[#C8F135]/20"
         >
           <Plus className="h-3.5 w-3.5" />
           <span>{lang === 'fa' ? 'برنامه' : 'Plan'}</span>
@@ -239,7 +240,7 @@ export const ExerciseLibraryView: React.FC<ExerciseLibraryViewProps> = ({
   };
 
   return (
-    <div className="space-y-5 pb-8">
+    <div className="space-y-4 pb-8 sm:space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
           <p className="kx-eyebrow">
@@ -263,7 +264,7 @@ export const ExerciseLibraryView: React.FC<ExerciseLibraryViewProps> = ({
       </header>
 
       {/* Search & Filters */}
-      <div className="kx-surface space-y-3 rounded-3xl p-4">
+      <div className="kx-surface space-y-3 rounded-3xl p-3.5 sm:p-4">
         <div className="relative">
           <Search
             className={`pointer-events-none absolute top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500 ${
@@ -272,11 +273,14 @@ export const ExerciseLibraryView: React.FC<ExerciseLibraryViewProps> = ({
           />
           <input
             type="search"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t(UI_TEXT.library.searchPlaceholder, lang)}
             aria-label={t(UI_TEXT.library.searchPlaceholder, lang)}
-            className={`kx-input min-h-[44px] w-full rounded-xl py-2.5 text-sm placeholder-zinc-500 ${
+            className={`kx-input min-h-[42px] w-full rounded-xl py-2 text-sm placeholder-zinc-500 ${
               lang === 'fa' ? 'pr-10 pl-4' : 'pl-10 pr-4'
             }`}
           />
@@ -287,10 +291,10 @@ export const ExerciseLibraryView: React.FC<ExerciseLibraryViewProps> = ({
           <button
             type="button"
             onClick={() => setDayFilter('all')}
-            className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition-colors ${
+            className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold ${
               dayFilter === 'all'
                 ? 'bg-[#C8F135] text-[#08090C]'
-                : 'bg-white/[0.045] text-[#98A0AE] hover:bg-white/[0.09] hover:text-white'
+                : 'bg-white/[0.045] text-[#98A0AE]'
             }`}
           >
             {lang === 'fa'
@@ -302,10 +306,10 @@ export const ExerciseLibraryView: React.FC<ExerciseLibraryViewProps> = ({
               key={day.id}
               type="button"
               onClick={() => setDayFilter(day.id)}
-              className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition-colors ${
+              className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold ${
                 dayFilter === day.id
                   ? 'bg-[#C8F135] text-[#08090C]'
-                  : 'bg-white/[0.045] text-[#98A0AE] hover:bg-white/[0.09] hover:text-white'
+                  : 'bg-white/[0.045] text-[#98A0AE]'
               }`}
             >
               {lang === 'fa' ? `روز ${fmtNum(idx + 1, lang)}` : `D${idx + 1}`}: {day.name[lang]}
@@ -365,10 +369,10 @@ export const ExerciseLibraryView: React.FC<ExerciseLibraryViewProps> = ({
           <button
             type="button"
             onClick={() => setOnlyFavorites((v) => !v)}
-            className={`col-span-2 inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold transition-colors sm:col-span-1 ${
+            className={`col-span-2 inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold sm:col-span-1 ${
               onlyFavorites
-                ? 'bg-[#C8F135]/15 text-[#C8F135] border border-[#C8F135]/35'
-                : 'kx-btn-tonal text-[#98A0AE] hover:text-white'
+                ? 'border border-[#C8F135]/35 bg-[#C8F135]/15 text-[#C8F135]'
+                : 'kx-btn-tonal text-[#98A0AE]'
             }`}
           >
             <Bookmark className="h-3.5 w-3.5" />
@@ -394,13 +398,13 @@ export const ExerciseLibraryView: React.FC<ExerciseLibraryViewProps> = ({
         </div>
       </div>
 
-      {/* Results Grid (content-visibility: auto skips offscreen layout/paint on phone) */}
+      {/* Compact Flat Results Grid */}
       {filtered.length === 0 ? (
         <div className="kx-surface rounded-3xl border-dashed p-10 text-center text-sm text-[#98A0AE]">
           {t(UI_TEXT.library.noResults, lang)}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:grid-cols-3 sm:gap-3">
           {filtered.map((ex) => (
             <ExerciseCard
               key={ex.id}
@@ -416,7 +420,7 @@ export const ExerciseLibraryView: React.FC<ExerciseLibraryViewProps> = ({
         </div>
       )}
 
-      {/* Quick Add-to-Day Modal (no heavy full-screen blur on mobile GPU) */}
+      {/* Quick Add-to-Day Modal */}
       {addingExercise && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 sm:backdrop-blur-[2px]"
@@ -450,7 +454,7 @@ export const ExerciseLibraryView: React.FC<ExerciseLibraryViewProps> = ({
                   key={day.id}
                   type="button"
                   onClick={() => handleConfirmAdd(day.id, day.name[lang])}
-                  className="kx-well flex w-full items-center justify-between px-3.5 py-2.5 text-start text-xs font-bold text-white transition-colors hover:bg-[#C8F135]/12 hover:text-[#C8F135]"
+                  className="kx-well flex w-full items-center justify-between px-3.5 py-2.5 text-start text-xs font-bold text-white active:bg-[#C8F135]/15 md:hover:bg-[#C8F135]/12 md:hover:text-[#C8F135]"
                 >
                   <span>
                     {lang === 'fa' ? `روز ${fmtNum(idx + 1, lang)}: ` : `Day ${idx + 1}: `}

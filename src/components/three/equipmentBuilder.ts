@@ -267,11 +267,17 @@ export function createEquipment3D(
 
       const dbL = buildDumbbell(1.0);
       const dbR = buildDumbbell(1.0);
-      updaters.push((rig) => {
+      updaters.push((rig, _p, pose) => {
         dbL.position.copy(rig.leftHandPos);
-        dbL.rotation.set(0, Math.PI / 2, 0);
         dbR.position.copy(rig.rightHandPos);
-        dbR.rotation.set(0, Math.PI / 2, 0);
+        if (pose.gripStyle === 'dumbbell_hammer') {
+          // Neutral parallel palms facing each other along torso slope (پرس بالاسینه دمبل موازی)
+          dbL.rotation.set(0, 0, -0.64);
+          dbR.rotation.set(0, 0, -0.64);
+        } else {
+          dbL.rotation.set(0, Math.PI / 2, 0);
+          dbR.rotation.set(0, Math.PI / 2, 0);
+        }
       });
       break;
     }
@@ -1301,6 +1307,113 @@ export function createEquipment3D(
         curlBar.position.copy(_vMid);
         stretchCylinderBetween(cable, pulleyOrigin, _vMid);
         stack.movingPlates.position.y = stack.baseY + progress * 0.42;
+      });
+      break;
+    }
+
+    case 'incline_chest_press_machine': {
+      // Plate-Loaded / Converging Incline Chest Press Machine (پرس بالاسینه دستگاه)
+      addBox(group, 1.48, 0.055, 0.1, materials.machineFrame, -0.08, 0.028, 0);
+      addBox(group, 0.1, 0.045, 0.78, materials.machineFrame, -0.76, 0.022, 0);
+      addBox(group, 0.1, 0.045, 0.72, materials.machineFrame, 0.56, 0.022, 0);
+      // Angled ~34° reclined seat & backrest matching incline_bench_db athlete coordinates
+      addBox(group, 0.065, 0.42, 0.065, materials.machineFrame, 0.2, 0.21, 0);
+      addBox(group, 0.36, 0.068, 0.34, materials.leatherPad, 0.19, 0.45, 0, 0, 0, 0.22);
+      addBox(group, 0.76, 0.072, 0.34, materials.leatherPad, -0.21, 0.73, 0, 0, 0, -0.58);
+      addBox(group, 0.06, 0.68, 0.06, materials.chrome, -0.36, 0.39, 0, 0, 0, 0.3);
+      // Rear upright overhead pivot gantry
+      [-0.36, 0.36].forEach((zOff) => {
+        addBox(group, 0.075, 1.72, 0.075, materials.machineFrame, -0.68, 0.86, zOff);
+      });
+      addCyl(group, 0.03, 0.03, 0.88, materials.chrome, -0.68, 1.66, 0, Math.PI / 2, 0, 0, 14);
+      // Cross-brace behind seat
+      addBox(group, 0.065, 0.065, 0.76, materials.machineFrame, -0.68, 1.12, 0);
+
+      // Dynamic lever arms pinned to upper rear pivots [-0.68, 1.66, ±0.36], tracking hands exactly
+      const pivotL = new THREE.Vector3(-0.68, 1.66, -0.36);
+      const pivotR = new THREE.Vector3(-0.68, 1.66, 0.36);
+      const armL = new THREE.Mesh(track(new THREE.CylinderGeometry(0.026, 0.026, 1, 10)), materials.machineAccent);
+      const armR = new THREE.Mesh(track(new THREE.CylinderGeometry(0.026, 0.026, 1, 10)), materials.machineAccent);
+      const gripL = addCyl(group, 0.022, 0.022, 0.16, materials.gripAccent, 0, 1, 0, Math.PI / 2, 0, 0, 10);
+      const gripR = addCyl(group, 0.022, 0.022, 0.16, materials.gripAccent, 0, 1, 0, Math.PI / 2, 0, 0, 10);
+      // Side weight plates moving mid-way along each lever arm
+      const plateL = addCyl(group, 0.15, 0.15, 0.04, materials.rubberPlate, 0, 1.2, -0.45, Math.PI / 2, 0, 0, 18);
+      const plateR = addCyl(group, 0.15, 0.15, 0.04, materials.rubberPlate, 0, 1.2, 0.45, Math.PI / 2, 0, 0, 18);
+      const capL = addCyl(group, 0.095, 0.095, 0.045, materials.plateAccent, 0, 1.2, -0.45, Math.PI / 2, 0, 0, 16);
+      const capR = addCyl(group, 0.095, 0.095, 0.045, materials.plateAccent, 0, 1.2, 0.45, Math.PI / 2, 0, 0, 16);
+      group.add(armL, armR);
+
+      updaters.push((rig) => {
+        gripL.position.copy(rig.leftHandPos);
+        gripR.position.copy(rig.rightHandPos);
+        stretchCylinderBetween(armL, pivotL, rig.leftHandPos);
+        stretchCylinderBetween(armR, pivotR, rig.rightHandPos);
+        plateL.position.lerpVectors(pivotL, rig.leftHandPos, 0.52);
+        plateL.position.z -= 0.085;
+        capL.position.copy(plateL.position);
+        plateR.position.lerpVectors(pivotR, rig.rightHandPos, 0.52);
+        plateR.position.z += 0.085;
+        capR.position.copy(plateR.position);
+      });
+      break;
+    }
+
+    case 'high_cable_crossover_station': {
+      // Wide Twin High-Pulley Crossover Frame (کراس‌اوور سیم‌کش از بالا)
+      const pulleyL = new THREE.Vector3(-0.34, 1.98, -0.88);
+      const pulleyR = new THREE.Vector3(-0.34, 1.98, 0.88);
+      const stackL = buildWeightStack(-0.46, -0.96, 2.14, 8);
+      const stackR = buildWeightStack(-0.46, 0.96, 2.14, 8);
+      // Top cross-bridge beam connecting twin towers cleanly behind head
+      addBox(group, 0.085, 0.065, 2.02, materials.machineFrame, -0.46, 2.12, 0);
+      addCyl(group, 0.052, 0.052, 0.032, materials.plateAccent, pulleyL.x, pulleyL.y, pulleyL.z, 0, 0, Math.PI / 2, 12);
+      addCyl(group, 0.052, 0.052, 0.032, materials.plateAccent, pulleyR.x, pulleyR.y, pulleyR.z, 0, 0, Math.PI / 2, 12);
+      // Subtle floor mat zone
+      addBox(group, 1.3, 0.014, 1.4, materials.leatherPad, 0.08, 0.007, 0);
+
+      const cableL = buildDynamicCable();
+      const cableR = buildDynamicCable();
+      const handleL = addCyl(group, 0.017, 0.017, 0.12, materials.gripAccent, 0, 1.2, 0, 0, 0, 0, 8);
+      const handleR = addCyl(group, 0.017, 0.017, 0.12, materials.gripAccent, 0, 1.2, 0, 0, 0, 0, 8);
+
+      updaters.push((rig, progress) => {
+        handleL.position.copy(rig.leftHandPos);
+        handleR.position.copy(rig.rightHandPos);
+        stretchCylinderBetween(cableL, pulleyL, rig.leftHandPos);
+        stretchCylinderBetween(cableR, pulleyR, rig.rightHandPos);
+        stackL.movingPlates.position.y = stackL.baseY + progress * 0.44;
+        stackR.movingPlates.position.y = stackR.baseY + progress * 0.44;
+      });
+      break;
+    }
+
+    case 'overhead_cable_rope_station': {
+      // Single rear cable column with high pulley (clears head/neck cleanly) & tricep rope
+      const stack = buildWeightStack(-0.92, 0, 2.08, 9);
+      const pulleyOrigin = new THREE.Vector3(-0.74, 1.88, 0);
+      addBox(group, 0.22, 0.14, 0.14, materials.machineFrame, -0.82, 1.88, 0);
+      addCyl(group, 0.052, 0.052, 0.032, materials.plateAccent, pulleyOrigin.x, pulleyOrigin.y, pulleyOrigin.z, Math.PI / 2, 0, 0, 12);
+      addBox(group, 1.35, 0.014, 1.05, materials.leatherPad, 0.12, 0.007, 0);
+
+      const cable = buildDynamicCable();
+      const ropeL = new THREE.Mesh(track(new THREE.CylinderGeometry(0.014, 0.014, 1, 8)), materials.leatherPad);
+      const ropeR = new THREE.Mesh(track(new THREE.CylinderGeometry(0.014, 0.014, 1, 8)), materials.leatherPad);
+      const knot = addCyl(group, 0.026, 0.026, 0.05, materials.gripAccent, 0, 1.6, 0, 0, 0, 0, 10);
+      const knobL = new THREE.Mesh(track(new THREE.SphereGeometry(0.026, 10, 8)), materials.gripAccent);
+      const knobR = new THREE.Mesh(track(new THREE.SphereGeometry(0.026, 10, 8)), materials.gripAccent);
+      group.add(ropeL, ropeR, knobL, knobR);
+
+      const _ropeKnot = new THREE.Vector3();
+      updaters.push((rig, progress) => {
+        _vMid.addVectors(rig.leftHandPos, rig.rightHandPos).multiplyScalar(0.5);
+        _ropeKnot.set(_vMid.x - 0.12, _vMid.y + 0.02, _vMid.z);
+        knot.position.copy(_ropeKnot);
+        knobL.position.copy(rig.leftHandPos);
+        knobR.position.copy(rig.rightHandPos);
+        stretchCylinderBetween(cable, pulleyOrigin, _ropeKnot);
+        stretchCylinderBetween(ropeL, _ropeKnot, rig.leftHandPos);
+        stretchCylinderBetween(ropeR, _ropeKnot, rig.rightHandPos);
+        stack.movingPlates.position.y = stack.baseY + progress * 0.44;
       });
       break;
     }

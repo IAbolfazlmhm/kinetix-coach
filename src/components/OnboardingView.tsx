@@ -122,8 +122,8 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
             </h1>
             <p className="text-sm leading-relaxed text-[#98A0AE] sm:text-base">
               {lang === 'fa'
-                ? 'با ۵۵ حرکت استاندارد و مدل سه‌بعدی تعاملی، استودیو گرم‌کردن سه‌بعدی، قالب‌های علمی آماده، تحلیل تعادل عضلات و محاسبه هوشمند وزنه شروع — کاملاً آفلاین و بدون نیاز به ثبت‌نام.'
-                : '55 coached exercises with interactive Three.js biomechanics, a Guided 3D Warm-Up Studio, customizable weekly splits, live muscle-balance heatmaps, and smart weight calibration — offline-ready from day one.'}
+                ? 'با ۶۱ حرکت استاندارد و مدل سه‌بعدی تعاملی، استودیو گرم‌کردن سه‌بعدی، قالب‌های علمی آماده، تحلیل تعادل عضلات و محاسبه هوشمند وزنه شروع — کاملاً آفلاین و بدون نیاز به ثبت‌نام.'
+                : '61 coached exercises with interactive Three.js biomechanics, a Guided 3D Warm-Up Studio, customizable weekly splits, live muscle-balance heatmaps, and smart weight calibration — offline-ready from day one.'}
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-2">

@@ -132,6 +132,26 @@ export default function App() {
     };
   }, []);
 
+  // Warm lazy chunks quietly during idle time (skipped on Data Saver) so first tab/3D tap is instant
+  useEffect(() => {
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (conn?.saveData) return;
+    const warm = () => {
+      void import('./components/ExerciseLibraryView');
+      void import('./components/WorkoutPlanView');
+      void import('./components/WarmupView');
+      void import('./components/ExerciseMotionDemo');
+    };
+    const ric = (window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
+    const cic = (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback;
+    if (ric) {
+      const id = ric(warm, { timeout: 2500 });
+      return () => cic?.(id);
+    }
+    const timer = window.setTimeout(warm, 1800);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   useEffect(() => {
     const html = document.documentElement;
     html.lang = lang;
@@ -527,20 +547,26 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen text-[#F4F5F7]">
-        {/* Top Navigation Bar — avoid expensive 24px blur recomputation over 55 cards on mobile */}
-        <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-[#08090C]/95 md:bg-[#08090C]/88 md:backdrop-blur-md">
-          <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:h-16 sm:px-6">
+        {/* Top Navigation Bar — 100% opaque on mobile eliminates alpha-blend overdraw during fast scroll */}
+        <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-[#08090C] md:bg-[#08090C]/90 md:backdrop-blur-md">
+          <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-3 sm:px-6">
             {/* Brand Wordmark + Offline Status */}
-            <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex min-w-0 items-center gap-2">
               <button
                 type="button"
                 onClick={() => handleNavClick('dashboard')}
-                className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-base font-extrabold tracking-tight text-white transition-transform active:scale-[0.98]"
+                className="inline-flex min-w-0 items-center gap-2 whitespace-nowrap text-sm font-extrabold tracking-tight text-white transition-transform active:scale-[0.98] sm:shrink-0 sm:text-base"
               >
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#C8F135]/12 text-[#C8F135]">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#C8F135]/12 text-[#C8F135]">
                   <Dumbbell className="h-4.5 w-4.5" />
                 </span>
-                <span>{t(UI_TEXT.brand, lang)}</span>
+                {lang === 'en' ? (
+                  <span className="truncate">
+                    Kinetix<span className="hidden sm:inline"> Coach</span>
+                  </span>
+                ) : (
+                  <span className="truncate">{t(UI_TEXT.brand, lang)}</span>
+                )}
               </button>
               <OfflineIndicator lang={lang} />
             </div>
@@ -820,7 +846,7 @@ export default function App() {
         {/* Mobile Bottom Tab Bar — opaque surface avoids scroll blur lag on phones */}
         <nav
           aria-label={lang === 'fa' ? 'ناوبری موبایل' : 'Mobile navigation'}
-          className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-[#0B0D12]/97 md:hidden"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-[#0B0D12] md:hidden"
         >
           <div className="grid h-16 grid-cols-5 items-center">
             {mobileNavItems.map((item) => {
