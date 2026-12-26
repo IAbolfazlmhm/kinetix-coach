@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import {
   BarChart3,
@@ -22,19 +22,32 @@ import {
   CalibrationRecord,
   DayId,
   EffortTrackingMode,
+  Exercise,
   Language,
   NavTab,
   RestSettings,
   UserProfile,
+  WeekStartDay,
+  WeightUnit,
+  WorkoutProgram,
   WorkoutSession,
 } from './types/workout';
-import { EXERCISES_BY_ID, WORKOUT_DAYS_BY_ID } from './data/workoutPlan';
+import { EXERCISES_BY_ID } from './data/workoutPlan';
+import { cloneTemplateAsProgram, createBlankProgram } from './data/programTemplates';
 import { UI_TEXT, t } from './data/i18n';
 import { estimateDayDurationMinutes, evaluateProgression } from './utils/coachingEngine';
+import { getActiveProgram, resolveDayExercises } from './utils/programEngine';
 import { deleteWorkoutSession, updateWorkoutSession } from './utils/sessionHistory';
-import { clearAppState, INITIAL_APP_STATE, loadAppState, saveAppState } from './utils/storage';
+import {
+  clearAppState,
+  createInitialAppState,
+  loadAppState,
+  saveAppState,
+} from './utils/storage';
+import { OnboardingView } from './components/OnboardingView';
 import { DashboardView } from './components/DashboardView';
 import { WorkoutPlanView } from './components/WorkoutPlanView';
+import { PlanBuilderView } from './components/PlanBuilderView';
 import { WarmupView } from './components/WarmupView';
 import { ExerciseLibraryView } from './components/ExerciseLibraryView';
 import { ExerciseDetailView } from './components/ExerciseDetailView';
@@ -46,12 +59,30 @@ import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButto
 export default function App() {
   const [state, setState] = useState<AppState>(() => loadAppState());
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
-  const [selectedPlanDay, setSelectedPlanDay] = useState<DayId>('day1');
+  const [selectedPlanDay, setSelectedPlanDay] = useState<DayId>(() => {
+    const initial = loadAppState();
+    const prog = getActiveProgram(initial.programs, initial.activeProgramId);
+    return prog?.days[0]?.id ?? 'day1';
+  });
+  const [isEditingPlan, setIsEditingPlan] = useState<boolean>(false);
   const [selectedExerciseId, setSelectedExerciseId] = useState<string | null>(null);
   const [inLiveWorkout, setInLiveWorkout] = useState<boolean>(false);
   const [openedExerciseFromLive, setOpenedExerciseFromLive] = useState<boolean>(false);
 
   const lang = state.language;
+  const activeProgram = useMemo(
+    () => getActiveProgram(state.programs, state.activeProgramId) ?? state.programs[0],
+    [state.programs, state.activeProgramId]
+  );
+
+  // Keep selectedPlanDay valid when user switches or edits programs
+  useEffect(() => {
+    if (activeProgram && !activeProgram.days.some((d) => d.id === selectedPlanDay)) {
+      if (activeProgram.days[0]) {
+        setSelectedPlanDay(activeProgram.days[0].id);
+      }
+    }
+  }, [activeProgram, selectedPlanDay]);
 
   useEffect(() => {
     saveAppState(state);
@@ -64,16 +95,22 @@ export default function App() {
     html.classList.add('dark');
   }, [lang]);
 
-  const createWorkoutDraft = (dayId: DayId): ActiveWorkoutDraft => {
-    const dayPlan = WORKOUT_DAYS_BY_ID[dayId];
+  const createWorkoutDraft = (dayId: DayId): ActiveWorkoutDraft | null => {
+    const dayPlan = activeProgram?.days.find((d) => d.id === dayId);
+    if (!dayPlan) return null;
+    const resolvedExercises = resolveDayExercises(dayPlan, EXERCISES_BY_ID);
+    if (resolvedExercises.length === 0) return null;
+
     return {
-      dayId,
+      programId: activeProgram.id,
+      dayId: dayPlan.id,
+      dayNameSnapshot: { ...dayPlan.name },
       startedAt: new Date().toISOString(),
       pausedAt: null,
       accumulatedPausedMs: 0,
       currentExerciseIndex: 0,
       warmupCheckedIds: [],
-      exercises: dayPlan.exercises.map((ex) => {
+      exercises: resolvedExercises.map((ex) => {
         const prog = evaluateProgression(ex, state.sessions, state.calibrations[ex.id]);
         const initialWeight =
           ex.weightMode === 'bodyweight_only' ? 0 : prog.recommendedWeightKg ?? 0;
@@ -99,13 +136,20 @@ export default function App() {
     setSelectedPlanDay(dayId);
     if (state.activeDraft && state.activeDraft.dayId === dayId) {
       setSelectedExerciseId(null);
+      setIsEditingPlan(false);
       setOpenedExerciseFromLive(false);
       setInLiveWorkout(true);
       return;
     }
     const draft = createWorkoutDraft(dayId);
+    if (!draft) {
+      setIsEditingPlan(true);
+      setActiveTab('plan');
+      return;
+    }
     setState((prev) => ({ ...prev, activeDraft: draft }));
     setSelectedExerciseId(null);
+    setIsEditingPlan(false);
     setOpenedExerciseFromLive(false);
     setInLiveWorkout(true);
   };
@@ -113,6 +157,7 @@ export default function App() {
   const handleResumeDraft = () => {
     if (!state.activeDraft) return;
     setSelectedExerciseId(null);
+    setIsEditingPlan(false);
     setOpenedExerciseFromLive(false);
     setInLiveWorkout(true);
   };
@@ -143,19 +188,23 @@ export default function App() {
     dateISO: string,
     durationMinutes?: number
   ) => {
-    const dayPlan = WORKOUT_DAYS_BY_ID[dayId];
+    const dayPlan = activeProgram?.days.find((d) => d.id === dayId);
+    if (!dayPlan) return;
+    const resolvedExercises = resolveDayExercises(dayPlan, EXERCISES_BY_ID);
     const timestamp = `${dateISO}T12:00:00.000Z`;
     const resolvedDuration =
-      durationMinutes ?? estimateDayDurationMinutes(dayPlan.exercises, state.restSettings);
+      durationMinutes ?? estimateDayDurationMinutes(resolvedExercises, state.restSettings);
 
     const quickSession: WorkoutSession = {
       id: `quick-${Date.now()}`,
-      dayId,
+      programId: activeProgram.id,
+      dayId: dayPlan.id,
+      dayNameSnapshot: { ...dayPlan.name },
       dateISO,
       startedAt: timestamp,
       completedAt: timestamp,
       durationMinutes: resolvedDuration,
-      exercises: dayPlan.exercises.map((ex) => ({
+      exercises: resolvedExercises.map((ex) => ({
         exerciseId: ex.id,
         selectedVariationId: state.selectedVariations[ex.id],
         sets: Array.from({ length: ex.prescribedSets }, (_, idx) => ({
@@ -173,6 +222,96 @@ export default function App() {
       ...prev,
       sessions: [...prev.sessions, quickSession],
     }));
+  };
+
+  const handleSelectOnboardingTemplate = (template: WorkoutProgram, walksToGym: boolean) => {
+    const cloned = cloneTemplateAsProgram(template);
+    setState((prev) => ({
+      ...prev,
+      onboardingCompleted: true,
+      programs: [cloned, ...prev.programs.filter((p) => prev.sessions.some((s) => s.programId === p.id))],
+      activeProgramId: cloned.id,
+      profile: { ...prev.profile, walksToGym },
+    }));
+    if (cloned.days[0]) setSelectedPlanDay(cloned.days[0].id);
+    setActiveTab('dashboard');
+    setIsEditingPlan(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleBuildCustomFromOnboarding = (walksToGym: boolean) => {
+    const blank = createBlankProgram(lang);
+    setState((prev) => ({
+      ...prev,
+      onboardingCompleted: true,
+      programs: [blank, ...prev.programs],
+      activeProgramId: blank.id,
+      profile: { ...prev.profile, walksToGym },
+    }));
+    if (blank.days[0]) setSelectedPlanDay(blank.days[0].id);
+    setActiveTab('plan');
+    setIsEditingPlan(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleUpdateProgram = (updated: WorkoutProgram) => {
+    setState((prev) => ({
+      ...prev,
+      programs: prev.programs.map((p) => (p.id === updated.id ? updated : p)),
+    }));
+  };
+
+  const handleAddProgram = (program: WorkoutProgram, makeActive = true) => {
+    setState((prev) => ({
+      ...prev,
+      programs: [program, ...prev.programs],
+      activeProgramId: makeActive ? program.id : prev.activeProgramId,
+    }));
+    if (makeActive && program.days[0]) {
+      setSelectedPlanDay(program.days[0].id);
+    }
+  };
+
+  const handleDeleteProgram = (programId: string) => {
+    setState((prev) => {
+      if (prev.programs.length <= 1) return prev;
+      const remaining = prev.programs.filter((p) => p.id !== programId);
+      const nextActiveId =
+        prev.activeProgramId === programId ? remaining[0].id : prev.activeProgramId;
+      return {
+        ...prev,
+        programs: remaining,
+        activeProgramId: nextActiveId,
+      };
+    });
+  };
+
+  const handleAddExerciseToDay = (dayId: string, exercise: Exercise) => {
+    setState((prev) => {
+      const nextPrograms = prev.programs.map((p) => {
+        if (p.id !== prev.activeProgramId) return p;
+        return {
+          ...p,
+          updatedAt: new Date().toISOString(),
+          days: p.days.map((d) =>
+            d.id !== dayId
+              ? d
+              : {
+                  ...d,
+                  exercises: [
+                    ...d.exercises,
+                    {
+                      exerciseId: exercise.id,
+                      prescribedSets: exercise.prescribedSets,
+                      targetReps: exercise.targetReps,
+                    },
+                  ],
+                }
+          ),
+        };
+      });
+      return { ...prev, programs: nextPrograms };
+    });
   };
 
   const handleUpdateSession = (updated: WorkoutSession) => {
@@ -227,6 +366,14 @@ export default function App() {
     setState((prev) => ({ ...prev, language: nextLang }));
   };
 
+  const handleChangeWeightUnit = (weightUnit: WeightUnit) => {
+    setState((prev) => ({ ...prev, weightUnit }));
+  };
+
+  const handleChangeWeekStartDay = (weekStartDay: WeekStartDay) => {
+    setState((prev) => ({ ...prev, weekStartDay }));
+  };
+
   const handleChangeEffortMode = (effortTrackingMode: EffortTrackingMode) => {
     setState((prev) => ({ ...prev, effortTrackingMode }));
   };
@@ -241,9 +388,11 @@ export default function App() {
 
   const handleResetAllData = () => {
     clearAppState();
-    setState({ ...INITIAL_APP_STATE, language: state.language });
+    const fresh = createInitialAppState(state.language);
+    setState(fresh);
     setInLiveWorkout(false);
     setOpenedExerciseFromLive(false);
+    setIsEditingPlan(false);
     setSelectedExerciseId(null);
     setActiveTab('dashboard');
   };
@@ -251,6 +400,14 @@ export default function App() {
   const openExerciseFromBrowse = (exId: string) => {
     setOpenedExerciseFromLive(false);
     setSelectedExerciseId(exId);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const openPlanBuilder = () => {
+    setInLiveWorkout(false);
+    setSelectedExerciseId(null);
+    setActiveTab('plan');
+    setIsEditingPlan(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -275,20 +432,38 @@ export default function App() {
     setInLiveWorkout(false);
     setOpenedExerciseFromLive(false);
     setSelectedExerciseId(null);
+    if (tab !== 'plan') setIsEditingPlan(false);
     setActiveTab(tab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // First-run universal onboarding experience
+  if (!state.onboardingCompleted) {
+    return (
+      <MotionConfig reducedMotion="user">
+        <OnboardingView
+          lang={lang}
+          weightUnit={state.weightUnit}
+          onChangeLanguage={handleChangeLanguage}
+          onChangeUnit={handleChangeWeightUnit}
+          onSelectTemplate={handleSelectOnboardingTemplate}
+          onBuildCustom={handleBuildCustomFromOnboarding}
+        />
+      </MotionConfig>
+    );
+  }
+
   const activeExercise = selectedExerciseId ? EXERCISES_BY_ID[selectedExerciseId] : null;
   const isWarmupActive = !inLiveWorkout && !activeExercise && activeTab === 'warmup';
 
-  // Unique view key for smooth GPU-composited AnimatePresence transitions
   const activeViewKey =
     inLiveWorkout && state.activeDraft
       ? `live-${state.activeDraft.dayId}`
       : activeExercise
         ? `exercise-${activeExercise.id}`
-        : `tab-${activeTab}`;
+        : activeTab === 'plan' && isEditingPlan
+          ? 'plan-builder'
+          : `tab-${activeTab}`;
 
   return (
     <MotionConfig reducedMotion="user">
@@ -309,7 +484,7 @@ export default function App() {
               <OfflineIndicator lang={lang} />
             </div>
 
-            {/* Desktop Navigation with Gliding Underline */}
+            {/* Desktop Navigation */}
             <nav
               aria-label={lang === 'fa' ? 'منوی اصلی' : 'Primary navigation'}
               className="hidden items-center gap-5 md:flex"
@@ -338,8 +513,17 @@ export default function App() {
               })}
             </nav>
 
-            {/* Right Actions (PWA Install Compact + Mobile Warm-Up Chip + Start/Resume CTA) */}
+            {/* Right Actions */}
             <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => handleChangeLanguage(lang === 'fa' ? 'en' : 'fa')}
+                aria-label={lang === 'fa' ? 'Switch to English' : 'تغییر زبان به فارسی'}
+                className="inline-flex min-h-[36px] items-center justify-center rounded-xl border border-white/10 bg-[#141821] px-2.5 text-[11px] font-bold text-zinc-200 transition hover:bg-[#1B202C]"
+              >
+                {lang === 'fa' ? 'EN' : 'فا'}
+              </button>
+
               <div className="hidden sm:block">
                 <PWAInstallButton lang={lang} variant="compact" />
               </div>
@@ -347,17 +531,21 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => handleNavClick('warmup')}
-                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition md:hidden whitespace-nowrap ${
+                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition md:hidden whitespace-nowrap ${
                   isWarmupActive
                     ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-300'
                     : 'border-white/10 bg-[#141821] text-zinc-200 hover:bg-[#1B202C]'
                 }`}
               >
                 <Flame className="h-3.5 w-3.5 text-[#C8F135]" />
-                <span>{t(UI_TEXT.nav.warmup, lang)}</span>
               </button>
 
-              {state.activeDraft ? (
+              {inLiveWorkout ? (
+                <span className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#C8F135]/40 bg-[#C8F135]/12 px-3 py-1.5 text-xs font-bold text-[#C8F135]">
+                  <span className="h-2 w-2 rounded-full bg-[#C8F135]" />
+                  <span>{lang === 'fa' ? 'در حال تمرین' : 'In Session'}</span>
+                </span>
+              ) : state.activeDraft ? (
                 <button
                   type="button"
                   onClick={handleResumeDraft}
@@ -380,7 +568,7 @@ export default function App() {
           </div>
         </header>
 
-        {/* Main Content with Crisp GPU-Composited Section Transitions */}
+        {/* Main Content */}
         <main className="mx-auto max-w-7xl px-4 pt-4 pb-24 sm:px-6 sm:pt-5 md:pb-10">
           <AnimatePresence mode="wait">
             <motion.div
@@ -394,6 +582,8 @@ export default function App() {
                 <LiveWorkoutView
                   draft={state.activeDraft}
                   lang={lang}
+                  weightUnit={state.weightUnit}
+                  programs={state.programs}
                   effortTrackingMode={state.effortTrackingMode}
                   profile={state.profile}
                   restSettings={state.restSettings}
@@ -416,6 +606,8 @@ export default function App() {
                 <ExerciseDetailView
                   exercise={activeExercise}
                   lang={lang}
+                  weightUnit={state.weightUnit}
+                  program={activeProgram}
                   effortTrackingMode={state.effortTrackingMode}
                   profile={state.profile}
                   sessions={state.sessions}
@@ -433,10 +625,14 @@ export default function App() {
                   onSelectVariation={handleSelectVariation}
                   onSaveCalibration={handleSaveCalibration}
                   onStartDayWorkout={handleStartWorkout}
+                  onAddExerciseToDay={handleAddExerciseToDay}
                 />
               ) : activeTab === 'dashboard' ? (
                 <DashboardView
                   lang={lang}
+                  weightUnit={state.weightUnit}
+                  weekStartDay={state.weekStartDay}
+                  program={activeProgram}
                   profile={state.profile}
                   restSettings={state.restSettings}
                   sessions={state.sessions}
@@ -446,9 +642,11 @@ export default function App() {
                   onResumeDraft={handleResumeDraft}
                   onOpenPlanDay={(dayId) => {
                     setSelectedPlanDay(dayId);
+                    setIsEditingPlan(false);
                     setActiveTab('plan');
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
+                  onOpenBuilder={openPlanBuilder}
                   onOpenWarmup={(dayId) => {
                     setSelectedPlanDay(dayId);
                     setActiveTab('warmup');
@@ -458,25 +656,49 @@ export default function App() {
                   onQuickLogCompletedDay={handleQuickLogCompletedDay}
                 />
               ) : activeTab === 'plan' ? (
-                <WorkoutPlanView
-                  lang={lang}
-                  selectedDay={selectedPlanDay}
-                  onSelectDay={setSelectedPlanDay}
-                  restSettings={state.restSettings}
-                  sessions={state.sessions}
-                  calibrations={state.calibrations}
-                  selectedVariations={state.selectedVariations}
-                  onStartWorkout={handleStartWorkout}
-                  onOpenWarmup={(dayId) => {
-                    setSelectedPlanDay(dayId);
-                    setActiveTab('warmup');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  onSelectExercise={openExerciseFromBrowse}
-                />
+                isEditingPlan ? (
+                  <PlanBuilderView
+                    lang={lang}
+                    programs={state.programs}
+                    activeProgramId={activeProgram.id}
+                    selectedDayId={selectedPlanDay}
+                    restSettings={state.restSettings}
+                    favoriteIds={state.favoriteExerciseIds}
+                    onSelectDayId={setSelectedPlanDay}
+                    onSetActiveProgram={(progId) =>
+                      setState((prev) => ({ ...prev, activeProgramId: progId }))
+                    }
+                    onUpdateProgram={handleUpdateProgram}
+                    onAddProgram={handleAddProgram}
+                    onDeleteProgram={handleDeleteProgram}
+                    onDone={() => setIsEditingPlan(false)}
+                  />
+                ) : (
+                  <WorkoutPlanView
+                    lang={lang}
+                    weightUnit={state.weightUnit}
+                    program={activeProgram}
+                    selectedDay={selectedPlanDay}
+                    onSelectDay={setSelectedPlanDay}
+                    restSettings={state.restSettings}
+                    sessions={state.sessions}
+                    calibrations={state.calibrations}
+                    selectedVariations={state.selectedVariations}
+                    onStartWorkout={handleStartWorkout}
+                    onOpenWarmup={(dayId) => {
+                      setSelectedPlanDay(dayId);
+                      setActiveTab('warmup');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    onSelectExercise={openExerciseFromBrowse}
+                    onOpenBuilder={() => setIsEditingPlan(true)}
+                  />
+                )
               ) : activeTab === 'warmup' ? (
                 <WarmupView
                   lang={lang}
+                  program={activeProgram}
+                  walksToGym={Boolean(state.profile.walksToGym)}
                   selectedDay={selectedPlanDay}
                   onSelectDay={setSelectedPlanDay}
                   onStartWorkout={handleStartWorkout}
@@ -484,13 +706,17 @@ export default function App() {
               ) : activeTab === 'library' ? (
                 <ExerciseLibraryView
                   lang={lang}
+                  program={activeProgram}
                   favoriteIds={state.favoriteExerciseIds}
                   onToggleFavorite={handleToggleFavorite}
                   onSelectExercise={openExerciseFromBrowse}
+                  onAddExerciseToDay={handleAddExerciseToDay}
                 />
               ) : activeTab === 'progress' ? (
                 <ProgressView
                   lang={lang}
+                  weightUnit={state.weightUnit}
+                  programs={state.programs}
                   effortTrackingMode={state.effortTrackingMode}
                   sessions={state.sessions}
                   bodyMeasurements={state.bodyMeasurements}
@@ -502,9 +728,15 @@ export default function App() {
                 <ProfileSettingsView
                   state={state}
                   onChangeLanguage={handleChangeLanguage}
+                  onChangeWeightUnit={handleChangeWeightUnit}
+                  onChangeWeekStartDay={handleChangeWeekStartDay}
                   onChangeEffortMode={handleChangeEffortMode}
                   onSaveProfile={handleSaveProfile}
                   onSaveRestSettings={handleSaveRestSettings}
+                  onImportState={(next) => setState(next)}
+                  onOpenOnboarding={() =>
+                    setState((prev) => ({ ...prev, onboardingCompleted: false }))
+                  }
                   onResetAllData={handleResetAllData}
                 />
               )}
@@ -512,7 +744,7 @@ export default function App() {
           </AnimatePresence>
         </main>
 
-        {/* Mobile Bottom Tab Bar with Gliding Top Accent */}
+        {/* Mobile Bottom Tab Bar */}
         <nav
           aria-label={lang === 'fa' ? 'ناوبری موبایل' : 'Mobile navigation'}
           className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#0D0F14]/96 backdrop-blur-md md:hidden"

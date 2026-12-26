@@ -1,28 +1,52 @@
 // Interactive front and back muscle activation SVG map.
 import React from 'react';
 import { Language, MuscleId } from '../types/workout';
+import { VolumeBand } from '../utils/programEngine';
 import { MUSCLE_LABELS } from '../data/workoutPlan';
 
 interface MuscleAnatomyMapProps {
-  primaryMuscles: MuscleId[];
-  secondaryMuscles: MuscleId[];
+  primaryMuscles?: MuscleId[];
+  secondaryMuscles?: MuscleId[];
   lang: Language;
   compact?: boolean;
+  mode?: 'activation' | 'heatmap';
+  heatBands?: Partial<Record<MuscleId, VolumeBand>>;
+}
+
+function getBandColor(band?: VolumeBand): { fill: string; opacity: number } {
+  switch (band) {
+    case 'excessive':
+      return { fill: '#F87171', opacity: 0.94 };
+    case 'high':
+      return { fill: '#F59E0B', opacity: 0.9 };
+    case 'optimal':
+      return { fill: '#C8F135', opacity: 0.92 };
+    case 'low':
+      return { fill: '#38BDF8', opacity: 0.72 };
+    default:
+      return { fill: '#262B36', opacity: 0.5 };
+  }
 }
 
 export const MuscleAnatomyMap: React.FC<MuscleAnatomyMapProps> = ({
-  primaryMuscles,
-  secondaryMuscles,
+  primaryMuscles = [],
+  secondaryMuscles = [],
   lang,
   compact = false,
+  mode = 'activation',
+  heatBands = {},
 }) => {
+  const isHeatmap = mode === 'heatmap';
+
   const getMuscleFill = (id: MuscleId) => {
+    if (isHeatmap) return getBandColor(heatBands[id]).fill;
     if (primaryMuscles.includes(id)) return '#C8F135';
     if (secondaryMuscles.includes(id)) return '#F59E0B';
     return '#262B36';
   };
 
   const getMuscleOpacity = (id: MuscleId) => {
+    if (isHeatmap) return getBandColor(heatBands[id]).opacity;
     if (primaryMuscles.includes(id)) return 0.95;
     if (secondaryMuscles.includes(id)) return 0.72;
     return 0.55;
@@ -31,35 +55,53 @@ export const MuscleAnatomyMap: React.FC<MuscleAnatomyMapProps> = ({
   const primarySet = new Set(primaryMuscles);
   const secondarySet = new Set(secondaryMuscles);
 
-  const chestActive = primarySet.has('chest') || primarySet.has('upper_chest');
-  const chestFill = chestActive
-    ? '#C8F135'
-    : secondarySet.has('chest') || secondarySet.has('upper_chest')
-      ? '#F59E0B'
-      : '#262B36';
+  const chestFill = isHeatmap
+    ? getMuscleFill('chest')
+    : primarySet.has('chest') || primarySet.has('upper_chest')
+      ? '#C8F135'
+      : secondarySet.has('chest') || secondarySet.has('upper_chest')
+        ? '#F59E0B'
+        : '#262B36';
 
-  const upperChestFill = primarySet.has('upper_chest')
-    ? '#C8F135'
-    : secondarySet.has('upper_chest')
-      ? '#F59E0B'
-      : chestFill;
+  const upperChestFill = isHeatmap
+    ? heatBands.upper_chest && heatBands.upper_chest !== 'none'
+      ? getMuscleFill('upper_chest')
+      : chestFill
+    : primarySet.has('upper_chest')
+      ? '#C8F135'
+      : secondarySet.has('upper_chest')
+        ? '#F59E0B'
+        : chestFill;
 
-  const frontDeltFill =
-    primarySet.has('front_delts') || primarySet.has('side_delts')
+  const frontDeltFill = isHeatmap
+    ? getBandColor(
+        heatBands.front_delts && heatBands.front_delts !== 'none'
+          ? heatBands.front_delts
+          : heatBands.side_delts
+      ).fill
+    : primarySet.has('front_delts') || primarySet.has('side_delts')
       ? '#C8F135'
       : secondarySet.has('front_delts') || secondarySet.has('side_delts')
         ? '#F59E0B'
         : '#262B36';
 
-  const rearDeltFill =
-    primarySet.has('rear_delts') || primarySet.has('side_delts')
+  const rearDeltFill = isHeatmap
+    ? getBandColor(
+        heatBands.rear_delts && heatBands.rear_delts !== 'none'
+          ? heatBands.rear_delts
+          : heatBands.side_delts
+      ).fill
+    : primarySet.has('rear_delts') || primarySet.has('side_delts')
       ? '#C8F135'
       : secondarySet.has('rear_delts') || secondarySet.has('side_delts')
         ? '#F59E0B'
         : '#262B36';
 
-  const bicepsFill =
-    primarySet.has('biceps') || primarySet.has('brachialis')
+  const bicepsFill = isHeatmap
+    ? getBandColor(
+        heatBands.biceps && heatBands.biceps !== 'none' ? heatBands.biceps : heatBands.brachialis
+      ).fill
+    : primarySet.has('biceps') || primarySet.has('brachialis')
       ? '#C8F135'
       : secondarySet.has('biceps') || secondarySet.has('brachialis')
         ? '#F59E0B'
@@ -67,21 +109,44 @@ export const MuscleAnatomyMap: React.FC<MuscleAnatomyMapProps> = ({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between text-xs text-zinc-400">
-        <div className="flex items-center gap-4">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-2.5 rounded-sm bg-[#C8F135]" />
-            {lang === 'fa' ? 'عضله اصلی' : 'Primary'}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-2.5 rounded-sm bg-[#F59E0B]" />
-            {lang === 'fa' ? 'عضله کمکی' : 'Secondary'}
+      {isHeatmap ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="inline-flex items-center gap-1">
+              <span className="inline-block h-2.5 w-2.5 rounded-sm bg-sky-400" />
+              {lang === 'fa' ? 'کم' : 'Low'}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="inline-block h-2.5 w-2.5 rounded-sm bg-[#C8F135]" />
+              {lang === 'fa' ? 'ایده‌آل' : 'Optimal'}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="inline-block h-2.5 w-2.5 rounded-sm bg-amber-400" />
+              {lang === 'fa' ? 'زیاد' : 'High'}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="inline-block h-2.5 w-2.5 rounded-sm bg-red-400" />
+              {lang === 'fa' ? 'بیش از حد' : 'Over'}
+            </span>
+          </div>
+        </div>
+      ) : (
+        <div className="flex items-center justify-between text-xs text-zinc-400">
+          <div className="flex items-center gap-4">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block h-2.5 w-2.5 rounded-sm bg-[#C8F135]" />
+              {lang === 'fa' ? 'عضله اصلی' : 'Primary'}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block h-2.5 w-2.5 rounded-sm bg-[#F59E0B]" />
+              {lang === 'fa' ? 'عضله کمکی' : 'Secondary'}
+            </span>
+          </div>
+          <span className="text-[11px] text-zinc-500">
+            {lang === 'fa' ? 'نمای جلو و پشت' : 'Anterior & Posterior'}
           </span>
         </div>
-        <span className="text-[11px] text-zinc-500">
-          {lang === 'fa' ? 'نمای جلو و پشت' : 'Anterior & Posterior'}
-        </span>
-      </div>
+      )}
 
       <div
         className={`grid grid-cols-2 gap-3 rounded-xl border border-white/8 bg-[#0E1015] ${
@@ -121,14 +186,30 @@ export const MuscleAnatomyMap: React.FC<MuscleAnatomyMapProps> = ({
             <path
               d="M49 51 Q60 47 69 52 L69 58 L50 58 Z M91 51 Q80 47 71 52 L71 58 L90 58 Z"
               fill={upperChestFill}
-              opacity={primarySet.has('upper_chest') || chestActive ? 0.95 : 0.6}
+              opacity={
+                isHeatmap
+                  ? heatBands.upper_chest && heatBands.upper_chest !== 'none'
+                    ? getMuscleOpacity('upper_chest')
+                    : getMuscleOpacity('chest')
+                  : primarySet.has('upper_chest') || primarySet.has('chest')
+                    ? 0.95
+                    : 0.6
+              }
             />
 
             {/* Chest (Pecs) */}
             <path
               d="M50 58 L69 58 L69 73 Q58 75 51 69 Z M90 58 L71 58 L71 73 Q82 75 89 69 Z"
               fill={chestFill}
-              opacity={chestActive ? 0.95 : secondarySet.has('chest') ? 0.72 : 0.55}
+              opacity={
+                isHeatmap
+                  ? getMuscleOpacity('chest')
+                  : primarySet.has('chest') || primarySet.has('upper_chest')
+                    ? 0.95
+                    : secondarySet.has('chest')
+                      ? 0.72
+                      : 0.55
+              }
             />
 
             {/* Front / Side Delts */}
@@ -433,27 +514,29 @@ export const MuscleAnatomyMap: React.FC<MuscleAnatomyMapProps> = ({
         </div>
       </div>
 
-      {/* Clean unboxed typographic muscle breakdown */}
-      <div className="space-y-1.5 text-xs">
-        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-          <span className="font-semibold text-[#C8F135]">
-            {lang === 'fa' ? 'اصلی:' : 'Primary:'}
-          </span>
-          <span className="text-zinc-200">
-            {primaryMuscles.map((m) => MUSCLE_LABELS[m][lang]).join(' · ')}
-          </span>
-        </div>
-        {secondaryMuscles.length > 0 && (
+      {/* Clean unboxed typographic muscle breakdown (activation mode only) */}
+      {!isHeatmap && (
+        <div className="space-y-1.5 text-xs">
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            <span className="font-semibold text-amber-400">
-              {lang === 'fa' ? 'کمکی:' : 'Secondary:'}
+            <span className="font-semibold text-[#C8F135]">
+              {lang === 'fa' ? 'اصلی:' : 'Primary:'}
             </span>
-            <span className="text-zinc-400">
-              {secondaryMuscles.map((m) => MUSCLE_LABELS[m][lang]).join(' · ')}
+            <span className="text-zinc-200">
+              {primaryMuscles.map((m) => MUSCLE_LABELS[m][lang]).join(' · ')}
             </span>
           </div>
-        )}
-      </div>
+          {secondaryMuscles.length > 0 && (
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <span className="font-semibold text-amber-400">
+                {lang === 'fa' ? 'کمکی:' : 'Secondary:'}
+              </span>
+              <span className="text-zinc-400">
+                {secondaryMuscles.map((m) => MUSCLE_LABELS[m][lang]).join(' · ')}
+              </span>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };

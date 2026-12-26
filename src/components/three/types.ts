@@ -30,7 +30,16 @@ export type Equipment3DType =
   | 'seated_calf_machine'
   | 'seated_shoulder_press'
   | 'reverse_pec_deck'
-  | 'decline_ab_bench';
+  | 'decline_ab_bench'
+  | 'squat_rack_barbell'
+  | 'floor_barbell'
+  | 'leg_press_machine'
+  | 'hip_thrust_bench'
+  | 'incline_bench_barbell'
+  | 'seated_cable_row_station'
+  | 'cable_face_pull_station'
+  | 'cable_side_raise_station'
+  | 'dip_station';
 
 /**
  * Full 3D anatomical keyframe pose in meters (Y-up, right-handed, floor at y = 0).

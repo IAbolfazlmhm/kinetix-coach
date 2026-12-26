@@ -124,10 +124,10 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'Kinetix Coach — مربی شخصی باشگاه',
+          name: 'Kinetix Coach — Custom Gym Planner & 3D Studio',
           short_name: 'Kinetix',
           description:
-            'Offline-ready personal gym coach with 3D exercise biomechanics, smart workout timers, and 3-day workout tracking.',
+            'Offline-ready universal gym planner with 45 interactive 3D exercise biomechanics demos, live muscle-balance heatmaps, and smart workout tracking.',
           theme_color: '#0A0B0E',
           background_color: '#0A0B0E',
           display: 'standalone',

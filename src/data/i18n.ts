@@ -65,15 +65,15 @@ export const UI_TEXT = {
   plan: {
     title: { fa: 'برنامه من', en: 'My Plan' },
     subtitle: {
-      fa: '۳ روز تمرینی · ۳۰ حرکت با ست و تکرار دقیق شما',
-      en: '3-day split · all 30 prescribed exercises',
+      fa: 'برنامه قابل‌ویرایش با تحلیل هوشمند تعادل عضلات',
+      en: 'Fully customizable split with live muscle-balance coaching',
     },
-    programReviewTitle: { fa: 'بررسی تخصصی مربی', en: 'Coach Review' },
+    programReviewTitle: { fa: 'تحلیل هوشمند تعادل', en: 'Balance Audit' },
     programReviewSubtitle: {
-      fa: 'برنامه اصلی شما کاملاً حفظ شده؛ نکات مهم درباره حجم، همپوشانی و ایمنی:',
-      en: 'Your plan is untouched. Honest notes on volume, overlap, and safety:',
+      fa: 'تحلیل زنده حجم هفتگی، نسبت فشار/کشش و ایمنی بر اساس برنامه فعال شما:',
+      en: 'Live weekly volume, push/pull ratio, and safety analysis for your active plan:',
     },
-    warmupSectionTitle: { fa: 'گرم‌کردن اختصاصی هر روز', en: 'Daily Warm-Up Routine' },
+    warmupSectionTitle: { fa: 'گرم‌کردن هوشمند جلسه', en: 'Dynamic Warm-Up Routine' },
     recoveryTab: { fa: 'ریکاوری و ایمنی', en: 'Recovery & Safety' },
   },
   live: {
@@ -202,4 +202,23 @@ export const UI_TEXT = {
 
 export function t(obj: { fa: string; en: string }, lang: Language): string {
   return obj[lang];
+}
+
+const FA_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+
+/**
+ * Converts ASCII digits 0-9 to Persian digits ۰-۹ when lang === 'fa'.
+ * Leaves input untouched for English so numeric formatting stays native in both locales.
+ */
+export function toFaDigits(value: string | number): string {
+  return String(value).replace(/[0-9]/g, (d) => FA_DIGITS[Number(d)]);
+}
+
+export function fmtNum(value: string | number, lang: Language): string {
+  return lang === 'fa' ? toFaDigits(value) : String(value);
+}
+
+export function fmtPercent(value: number, lang: Language): string {
+  const safe = Math.round(value);
+  return lang === 'fa' ? `${toFaDigits(safe)}٪` : `${safe}%`;
 }

@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
+  ArrowLeftRight,
   BookOpen,
   Calculator,
   Check,
@@ -30,9 +31,11 @@ import {
   SessionSummaryMetrics,
   SetLog,
   UserProfile,
+  WeightUnit,
+  WorkoutProgram,
   WorkoutSession,
 } from '../types/workout';
-import { EXERCISES_BY_ID, WORKOUT_DAYS_BY_ID } from '../data/workoutPlan';
+import { ALL_EXERCISES, EXERCISES_BY_ID, MUSCLE_LABELS } from '../data/workoutPlan';
 import { UI_TEXT, t } from '../data/i18n';
 import {
   calculateSessionMetrics,
@@ -43,12 +46,23 @@ import {
   getCompletedWorkingSets,
   getLocalDateISO,
 } from '../utils/coachingEngine';
-import { ExerciseMotionDemo } from './ExerciseMotionDemo';
+import {
+  findDayInPrograms,
+  generateDynamicWarmup,
+  getExerciseRestSeconds,
+  getSwapCandidates,
+} from '../utils/programEngine';
 import { WeightCalibrationModal } from './WeightCalibrationModal';
+
+const ExerciseMotionDemo = lazy(() =>
+  import('./ExerciseMotionDemo').then((m) => ({ default: m.ExerciseMotionDemo }))
+);
 
 interface LiveWorkoutViewProps {
   draft: ActiveWorkoutDraft;
   lang: Language;
+  weightUnit: WeightUnit;
+  programs: WorkoutProgram[];
   effortTrackingMode: EffortTrackingMode;
   profile: UserProfile;
   restSettings: RestSettings;
@@ -128,6 +142,8 @@ function getSimpleFeelBadge(rir: number | null, lang: Language): { label: string
 export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
   draft,
   lang,
+  weightUnit,
+  programs,
   effortTrackingMode,
   profile,
   restSettings,
@@ -141,13 +157,41 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
   onOpenExerciseGuide,
   onSaveCalibration,
 }) => {
-  const dayPlan = WORKOUT_DAYS_BY_ID[draft.dayId];
-  const exercises = dayPlan.exercises;
+  const resolvedDayMeta = useMemo(
+    () => findDayInPrograms(programs, draft.dayId, draft.programId),
+    [programs, draft.dayId, draft.programId]
+  );
+  const dayTitle =
+    draft.dayNameSnapshot ??
+    resolvedDayMeta?.day.name ?? { fa: 'جلسه تمرینی', en: 'Workout Session' };
+
+  const exercises: Exercise[] = useMemo(() => {
+    return draft.exercises
+      .map((log, idx) => {
+        const base = EXERCISES_BY_ID[log.exerciseId];
+        if (!base) return null;
+        const planEntry = resolvedDayMeta?.day.exercises.find((e) => e.exerciseId === log.exerciseId);
+        return {
+          ...base,
+          dayId: draft.dayId,
+          order: idx + 1,
+          prescribedSets: planEntry?.prescribedSets ?? Math.max(1, log.sets.filter((s) => !s.isWarmup).length),
+          targetReps: planEntry?.targetReps ?? (log.sets[0]?.reps || base.targetReps),
+        };
+      })
+      .filter((e): e is Exercise => e !== null);
+  }, [draft.exercises, draft.dayId, resolvedDayMeta]);
+
   const currentExercise: Exercise = exercises[draft.currentExerciseIndex] ?? exercises[0];
+  const dynamicWarmup = useMemo(
+    () => generateDynamicWarmup(resolvedDayMeta?.day, EXERCISES_BY_ID, Boolean(profile.walksToGym)),
+    [resolvedDayMeta, profile.walksToGym]
+  );
 
   const [showDemo, setShowDemo] = useState(true);
   const [showWarmupChecklist, setShowWarmupChecklist] = useState(false);
   const [showCalibration, setShowCalibration] = useState(false);
+  const [showSwapModal, setShowSwapModal] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [finishedSummary, setFinishedSummary] = useState<{
     session: WorkoutSession;
@@ -155,8 +199,16 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
   } | null>(null);
   const [editedDurationMinutes, setEditedDurationMinutes] = useState<number>(1);
 
+  const currentPlanEntry = resolvedDayMeta?.day.exercises.find(
+    (e) => e.exerciseId === currentExercise?.id
+  );
   // Timestamp-based Rest Timer (immune to mobile screen sleep!)
-  const defaultRestForExercise = restSettings[currentExercise.restCategory];
+  const defaultRestForExercise = currentExercise
+    ? getExerciseRestSeconds(
+        { restCategory: currentExercise.restCategory, restSecondsOverride: currentPlanEntry?.restSecondsOverride },
+        restSettings
+      )
+    : 90;
   const [restTotal, setRestTotal] = useState<number>(defaultRestForExercise);
   const [restRemaining, setRestRemaining] = useState<number>(0);
   const [restRunning, setRestRunning] = useState<boolean>(false);
@@ -382,7 +434,9 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
 
     const session: WorkoutSession = {
       id: `sess-${Date.now()}`,
+      programId: draft.programId ?? resolvedDayMeta?.program.id,
       dayId: draft.dayId,
+      dayNameSnapshot: dayTitle,
       dateISO: getLocalDateISO(now),
       startedAt: draft.startedAt,
       completedAt,
@@ -433,7 +487,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
             {t(UI_TEXT.live.summaryTitle, lang)}
           </h1>
           <p className="mt-1 text-sm text-zinc-400">
-            {dayPlan.title[lang]} · <span className="font-num">{session.dateISO}</span>
+            {dayTitle[lang]} · <span className="font-num">{session.dateISO}</span>
           </p>
 
           <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -594,7 +648,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
             </button>
           </div>
           <h1 className="mt-0.5 truncate text-sm font-bold text-white sm:text-base">
-            {dayPlan.title[lang]}
+            {dayTitle[lang]}
           </h1>
         </div>
 
@@ -649,7 +703,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                 <X className="h-4 w-4" />
               </button>
             </div>
-            {dayPlan.warmupRoutine.map((item) => {
+            {dynamicWarmup.map((item) => {
               const checked = draft.warmupCheckedIds.includes(item.id);
               return (
                 <label
@@ -839,22 +893,43 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                 {lang === 'fa' ? currentExercise.nameEn : currentExercise.nameFa}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowDemo((v) => !v)}
-              className="rounded-lg border border-white/10 px-2.5 py-1.5 text-[11px] font-medium text-zinc-300 hover:bg-white/5"
-            >
-              {showDemo
-                ? lang === 'fa'
-                  ? 'مخفی کردن ۳D'
-                  : 'Hide 3D'
-                : lang === 'fa'
-                  ? 'نمایش ۳D'
-                  : 'Show 3D'}
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setShowSwapModal(true)}
+                className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-2.5 py-1.5 text-[11px] font-semibold text-zinc-200 hover:border-[#C8F135]/40 hover:text-[#C8F135] transition"
+              >
+                <ArrowLeftRight className="h-3 w-3" />
+                <span>{lang === 'fa' ? 'جایگزین' : 'Swap'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowDemo((v) => !v)}
+                className="rounded-lg border border-white/10 px-2.5 py-1.5 text-[11px] font-medium text-zinc-300 hover:bg-white/5"
+              >
+                {showDemo
+                  ? lang === 'fa'
+                    ? 'مخفی کردن ۳D'
+                    : 'Hide 3D'
+                  : lang === 'fa'
+                    ? 'نمایش ۳D'
+                    : 'Show 3D'}
+              </button>
+            </div>
           </div>
 
-          {showDemo && <ExerciseMotionDemo exercise={currentExercise} lang={lang} compact />}
+          {showDemo && (
+            <Suspense
+              fallback={
+                <div className="flex h-[240px] flex-col items-center justify-center gap-2 rounded-3xl border border-white/8 bg-[#0B0F17] text-xs font-medium text-zinc-400 animate-pulse">
+                  <span className="h-6 w-6 rounded-full border-2 border-white/15 border-t-[#C8F135] animate-spin" />
+                  <span>{lang === 'fa' ? 'در حال بارگذاری ۳D...' : 'Loading 3D studio...'}</span>
+                </div>
+              }
+            >
+              <ExerciseMotionDemo exercise={currentExercise} lang={lang} compact />
+            </Suspense>
+          )}
 
           {/* Quick Targets & Previous Performance */}
           <div className="grid grid-cols-2 gap-2.5 text-xs">
@@ -867,10 +942,85 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
             <div className="rounded-xl border border-white/6 bg-[#0D1016] p-3">
               <div className="text-[11px] text-zinc-500">{t(UI_TEXT.live.recommended, lang)}</div>
               <div className="mt-0.5 text-sm font-bold text-white">
-                {formatWeightDisplay(progression.recommendedWeightKg, currentExercise.weightMode, lang)}
+                {formatWeightDisplay(progression.recommendedWeightKg, currentExercise.weightMode, lang, weightUnit)}
               </div>
             </div>
           </div>
+
+          {/* One-Tap Swap Exercise Modal */}
+          {showSwapModal && (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+              role="dialog"
+              aria-modal="true"
+            >
+              <div className="max-h-[80vh] w-full max-w-md space-y-3 overflow-y-auto rounded-2xl border border-white/10 bg-[#12161F] p-5">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-extrabold text-white">
+                      {lang === 'fa' ? 'جایگزینی سریع حرکت' : 'Swap Exercise (This Session)'}
+                    </h3>
+                    <p className="mt-0.5 text-[11px] text-zinc-400">
+                      {lang === 'fa'
+                        ? 'حرکات جایگزین با بیشترین همپوشانی عضلانی:'
+                        : 'Top alternatives targeting the same muscles:'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowSwapModal(false)}
+                    aria-label={t(UI_TEXT.common.close, lang)}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-zinc-400 hover:text-white"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <div className="space-y-2">
+                  {getSwapCandidates(
+                    currentExercise,
+                    ALL_EXERCISES,
+                    draft.exercises.map((e) => e.exerciseId)
+                  ).map((alt) => (
+                    <button
+                      key={alt.id}
+                      type="button"
+                      onClick={() => {
+                        const nextProg = evaluateProgression(alt, sessions, calibrations[alt.id]);
+                        const nextWeight = alt.weightMode === 'bodyweight_only' ? 0 : nextProg.recommendedWeightKg ?? 0;
+                        const replacedLogs = draft.exercises.map((log, i) =>
+                          i !== draft.currentExerciseIndex
+                            ? log
+                            : {
+                                exerciseId: alt.id,
+                                selectedVariationId: selectedVariations[alt.id],
+                                sets: log.sets.map((s) => ({
+                                  ...s,
+                                  weightKg: s.completed ? s.weightKg : nextWeight,
+                                })),
+                              }
+                        );
+                        onUpdateDraft({ ...draft, exercises: replacedLogs });
+                        setShowSwapModal(false);
+                      }}
+                      className="flex w-full items-center justify-between gap-2 rounded-xl border border-white/8 bg-[#0C0F16] px-3.5 py-2.5 text-start hover:border-[#C8F135]/40 transition"
+                    >
+                      <div className="min-w-0">
+                        <div className="truncate text-xs font-bold text-white">
+                          {lang === 'fa' ? alt.nameFa : alt.nameEn}
+                        </div>
+                        <div className="truncate text-[10px] text-zinc-400">
+                          {alt.equipmentLabel[lang]} ·{' '}
+                          {alt.primaryMuscles.map((m) => MUSCLE_LABELS[m][lang].split(' (')[0]).join(' · ')}
+                        </div>
+                      </div>
+                      <ArrowLeftRight className="h-3.5 w-3.5 shrink-0 text-[#C8F135]" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
 
           {previousPerf && (
             <div className="rounded-xl border border-white/6 bg-[#0D1016] px-3.5 py-2.5 text-xs">

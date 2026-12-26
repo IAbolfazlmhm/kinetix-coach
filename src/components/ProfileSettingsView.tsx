@@ -1,13 +1,16 @@
 // User profile, language toggle, rest timer defaults, and local data backup/reset.
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   CheckCircle2,
   Download,
+  Footprints,
   Globe,
   ShieldCheck,
   SlidersHorizontal,
+  Sparkles,
   Timer,
   Trash2,
+  Upload,
   UserCheck,
 } from 'lucide-react';
 import {
@@ -16,35 +19,47 @@ import {
   Language,
   RestSettings,
   UserProfile,
+  WeekStartDay,
+  WeightUnit,
 } from '../types/workout';
 import { RECOVERY_EDUCATION } from '../data/workoutPlan';
 import { UI_TEXT, t } from '../data/i18n';
 import { getLocalDateISO } from '../utils/coachingEngine';
-import { exportAppStateJSON } from '../utils/storage';
+import { exportAppStateJSON, importAppStateJSON } from '../utils/storage';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface ProfileSettingsViewProps {
   state: AppState;
   onChangeLanguage: (lang: Language) => void;
+  onChangeWeightUnit: (unit: WeightUnit) => void;
+  onChangeWeekStartDay: (day: WeekStartDay) => void;
   onChangeEffortMode: (mode: EffortTrackingMode) => void;
   onSaveProfile: (profile: UserProfile) => void;
   onSaveRestSettings: (settings: RestSettings) => void;
+  onImportState: (next: AppState) => void;
+  onOpenOnboarding: () => void;
   onResetAllData: () => void;
 }
 
 export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
   state,
   onChangeLanguage,
+  onChangeWeightUnit,
+  onChangeWeekStartDay,
   onChangeEffortMode,
   onSaveProfile,
   onSaveRestSettings,
+  onImportState,
+  onOpenOnboarding,
   onResetAllData,
 }) => {
-  const { language: lang, profile, restSettings, effortTrackingMode } = state;
+  const { language: lang, profile, restSettings, effortTrackingMode, weightUnit, weekStartDay } = state;
 
   const [formProfile, setFormProfile] = useState<UserProfile>(profile);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [importStatus, setImportStatus] = useState<'idle' | 'ok' | 'err'>('idle');
   const [confirmReset, setConfirmReset] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const handleProfileSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,6 +77,25 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
     a.download = `kinetix-coach-backup-${getLocalDateISO()}.json`;
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = importAppStateJSON(text);
+      if (parsed) {
+        onImportState(parsed);
+        setImportStatus('ok');
+      } else {
+        setImportStatus('err');
+      }
+    } catch {
+      setImportStatus('err');
+    }
+    e.target.value = '';
+    window.setTimeout(() => setImportStatus('idle'), 3000);
   };
 
   return (
@@ -483,13 +517,110 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
         </div>
       </section>
 
+      {/* Universal Preferences (Units, Week Start, Commute Warm-Up) */}
+      <section className="space-y-4 rounded-2xl border border-white/8 bg-[#13161E] p-5">
+        <div className="flex items-center gap-2">
+          <SlidersHorizontal className="h-5 w-5 text-[#C8F135]" />
+          <h2 className="text-base font-bold text-white">
+            {lang === 'fa' ? 'تنظیمات عمومی' : 'Training Preferences'}
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <span className="block text-xs font-semibold text-zinc-300">
+              {lang === 'fa' ? 'واحد نمایش وزن' : 'Weight Unit'}
+            </span>
+            <div className="grid grid-cols-2 gap-2">
+              {(['kg', 'lb'] as WeightUnit[]).map((u) => (
+                <button
+                  key={u}
+                  type="button"
+                  onClick={() => onChangeWeightUnit(u)}
+                  className={`min-h-[42px] rounded-xl border text-xs font-bold uppercase transition ${
+                    weightUnit === u
+                      ? 'border-[#C8F135] bg-[#C8F135] text-[#090B0E]'
+                      : 'border-white/10 bg-[#0D1016] text-zinc-300 hover:border-white/25'
+                  }`}
+                >
+                  {u === 'kg' ? 'KG (کیلو)' : 'LB (پوند)'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <span className="block text-xs font-semibold text-zinc-300">
+              {lang === 'fa' ? 'شروع هفته تمرینی' : 'Week Starts On'}
+            </span>
+            <div className="grid grid-cols-3 gap-1.5">
+              {(
+                [
+                  { id: 'saturday', fa: 'شنبه', en: 'Sat' },
+                  { id: 'monday', fa: 'دوشنبه', en: 'Mon' },
+                  { id: 'sunday', fa: 'یکشنبه', en: 'Sun' },
+                ] as Array<{ id: WeekStartDay; fa: string; en: string }>
+              ).map((d) => (
+                <button
+                  key={d.id}
+                  type="button"
+                  onClick={() => onChangeWeekStartDay(d.id)}
+                  className={`min-h-[42px] rounded-xl border text-xs font-bold transition ${
+                    weekStartDay === d.id
+                      ? 'border-[#C8F135] bg-[#C8F135]/15 text-[#C8F135]'
+                      : 'border-white/10 bg-[#0D1016] text-zinc-300 hover:border-white/25'
+                  }`}
+                >
+                  {lang === 'fa' ? d.fa : d.en}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-white/8 bg-[#0D1016] p-3.5">
+          <div className="flex items-center gap-2.5">
+            <Footprints className="h-4 w-4 text-emerald-400 shrink-0" />
+            <div>
+              <div className="text-xs font-bold text-white">
+                {lang === 'fa' ? 'تا باشگاه پیاده یا با دوچرخه می‌روم' : 'I walk or bike to the gym'}
+              </div>
+              <div className="text-[11px] text-zinc-400">
+                {lang === 'fa'
+                  ? 'در بخش گرم‌کردن، هوازی تردمیل را حذف می‌کند.'
+                  : 'Skips treadmill prep in your dynamic warm-up checklist.'}
+              </div>
+            </div>
+          </div>
+          <input
+            type="checkbox"
+            checked={Boolean(profile.walksToGym)}
+            onChange={(e) => {
+              const nextWalk = e.target.checked;
+              setFormProfile((prev) => ({ ...prev, walksToGym: nextWalk }));
+              onSaveProfile({ ...profile, walksToGym: nextWalk });
+            }}
+            className="h-4 w-4 accent-[#C8F135]"
+          />
+        </label>
+
+        <button
+          type="button"
+          onClick={onOpenOnboarding}
+          className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-white/12 bg-white/[0.04] px-4 py-2 text-xs font-semibold text-zinc-200 hover:bg-white/[0.08]"
+        >
+          <Sparkles className="h-4 w-4 text-[#C8F135]" />
+          <span>{lang === 'fa' ? 'مشاهده مجدد قالب‌های شروع' : 'Browse Starter Program Templates'}</span>
+        </button>
+      </section>
+
       {/* Offline Backup & Data Reset */}
       <section className="space-y-3 rounded-2xl border border-white/8 bg-[#13161E] p-5">
         <h2 className="text-base font-bold text-white">{t(UI_TEXT.profile.dataTitle, lang)}</h2>
         <p className="text-xs leading-relaxed text-zinc-400">
           {lang === 'fa'
-            ? 'تمامی سوابق تمرینی، کالیبراسیون وزنه‌ها و تنظیمات شما به صورت محلی و آفلاین روی مرورگر ذخیره می‌شوند و بدون نیاز به اینترنت در باشگاه کار می‌کنند.'
-            : 'All workout logs, weight calibrations, and settings are persisted locally for reliable offline gym use.'}
+            ? 'تمامی برنامه‌ها، سوابق تمرینی، کالیبراسیون وزنه‌ها و تنظیمات شما به صورت محلی و آفلاین روی مرورگر ذخیره می‌شوند.'
+            : 'All custom programs, workout logs, weight calibrations, and settings are persisted locally for reliable offline gym use.'}
         </p>
 
         <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -499,8 +630,35 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
             className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-white/12 bg-[#1A1F2B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#242B3B]"
           >
             <Download className="h-4 w-4 text-[#C8F135]" />
-            <span>{lang === 'fa' ? 'دانلود فایل پشتیبان (JSON)' : 'Export Backup (JSON)'}</span>
+            <span>{lang === 'fa' ? 'دانلود پشتیبان (JSON)' : 'Export Backup (JSON)'}</span>
           </button>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/json,.json"
+            onChange={handleImportFile}
+            className="hidden"
+          />
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-white/12 bg-[#1A1F2B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#242B3B]"
+          >
+            <Upload className="h-4 w-4 text-sky-400" />
+            <span>{lang === 'fa' ? 'بازیابی پشتیبان (JSON)' : 'Import Backup (JSON)'}</span>
+          </button>
+
+          {importStatus === 'ok' && (
+            <span className="text-xs font-bold text-emerald-400">
+              {lang === 'fa' ? 'بازیابی موفق بود!' : 'Backup restored!'}
+            </span>
+          )}
+          {importStatus === 'err' && (
+            <span className="text-xs font-bold text-red-400">
+              {lang === 'fa' ? 'فایل نامعتبر است' : 'Invalid backup file'}
+            </span>
+          )}
 
           {!confirmReset ? (
             <button

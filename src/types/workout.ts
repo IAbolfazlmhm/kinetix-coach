@@ -5,7 +5,10 @@ export interface LocalizedText {
   en: string;
 }
 
-export type DayId = 'day1' | 'day2' | 'day3';
+export type DayId = string;
+
+export type WeightUnit = 'kg' | 'lb';
+export type WeekStartDay = 'saturday' | 'monday' | 'sunday';
 
 export type MuscleId =
   | 'chest'
@@ -85,7 +88,22 @@ export type MotionPatternId =
   | 'db_front_raise'
   | 'reverse_fly'
   | 'db_shrugs'
-  | 'crunches';
+  | 'crunches'
+  | 'barbell_squat'
+  | 'romanian_deadlift'
+  | 'conventional_deadlift'
+  | 'barbell_ohp'
+  | 'leg_press'
+  | 'bulgarian_split_squat'
+  | 'walking_lunge'
+  | 'hip_thrust'
+  | 'incline_barbell_bench'
+  | 'seated_cable_row'
+  | 'cable_lateral_raise'
+  | 'cable_face_pull'
+  | 'parallel_bar_dips'
+  | 'hammer_curl'
+  | 'plank';
 
 export interface MistakeItem {
   title: LocalizedText;
@@ -169,9 +187,53 @@ export interface ExerciseLog {
   exerciseNotes?: string;
 }
 
+export interface PlanExerciseEntry {
+  exerciseId: string;
+  prescribedSets: number;
+  targetReps: number;
+  restSecondsOverride?: number;
+  notes?: string;
+}
+
+export interface WorkoutDayConfig {
+  id: string;
+  name: LocalizedText;
+  focusTag?: LocalizedText;
+  exercises: PlanExerciseEntry[];
+  coachNote?: LocalizedText;
+  presetKey?: string;
+}
+
+export type ProgramCategory =
+  | 'custom'
+  | 'ppl'
+  | 'upper_lower'
+  | 'full_body'
+  | 'athletic_5day'
+  | 'classic_3day';
+
+export interface WorkoutProgram {
+  id: string;
+  name: LocalizedText;
+  description: LocalizedText;
+  daysPerWeekGoal: number;
+  category: ProgramCategory;
+  difficulty: DifficultyLevel;
+  isTemplate?: boolean;
+  updatedAt: string;
+  days: WorkoutDayConfig[];
+}
+
+export interface ResolvedExercise extends Exercise {
+  restSecondsOverride?: number;
+  planNotes?: string;
+}
+
 export interface WorkoutSession {
   id: string;
+  programId?: string;
   dayId: DayId;
+  dayNameSnapshot?: LocalizedText;
   dateISO: string; // YYYY-MM-DD
   startedAt: string;
   completedAt: string;
@@ -181,7 +243,9 @@ export interface WorkoutSession {
 }
 
 export interface ActiveWorkoutDraft {
+  programId?: string;
   dayId: DayId;
+  dayNameSnapshot?: LocalizedText;
   startedAt: string;
   pausedAt?: string | null;
   accumulatedPausedMs?: number;
@@ -226,6 +290,7 @@ export interface UserProfile {
   injuriesOrLimitations: string;
   knownStrengthNotes: string;
   assessmentCompleted: boolean;
+  walksToGym?: boolean;
 }
 
 export interface RestSettings {
@@ -240,17 +305,23 @@ export interface RestSettings {
 export interface CoachingInsight {
   id: string;
   severity: 'positive' | 'info' | 'caution';
-  category: 'progression' | 'recovery' | 'technique' | 'consistency' | 'onboarding';
+  category: 'progression' | 'recovery' | 'technique' | 'consistency' | 'onboarding' | 'balance';
   exerciseId?: string;
   title: LocalizedText;
   message: LocalizedText;
 }
 
 export interface AppState {
+  schemaVersion: number;
+  onboardingCompleted: boolean;
+  weightUnit: WeightUnit;
+  weekStartDay: WeekStartDay;
   language: Language;
   effortTrackingMode: EffortTrackingMode;
   profile: UserProfile;
   restSettings: RestSettings;
+  programs: WorkoutProgram[];
+  activeProgramId: string;
   sessions: WorkoutSession[];
   activeDraft: ActiveWorkoutDraft | null;
   calibrations: Record<string, CalibrationRecord>;

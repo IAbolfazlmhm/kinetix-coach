@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle,
@@ -11,6 +11,7 @@ import {
   Flame,
   Info,
   Play,
+  Plus,
   ShieldAlert,
   Wrench,
 } from 'lucide-react';
@@ -20,22 +21,28 @@ import {
   Exercise,
   Language,
   UserProfile,
+  WeightUnit,
+  WorkoutProgram,
   WorkoutSession,
 } from '../types/workout';
-import { UI_TEXT, t } from '../data/i18n';
-import { WORKOUT_DAYS_BY_ID } from '../data/workoutPlan';
+import { UI_TEXT, fmtNum, t } from '../data/i18n';
 import {
   evaluateProgression,
   formatEffortLabel,
   formatWeightDisplay,
 } from '../utils/coachingEngine';
-import { ExerciseMotionDemo } from './ExerciseMotionDemo';
 import { MuscleAnatomyMap } from './MuscleAnatomyMap';
 import { WeightCalibrationModal } from './WeightCalibrationModal';
+
+const ExerciseMotionDemo = lazy(() =>
+  import('./ExerciseMotionDemo').then((m) => ({ default: m.ExerciseMotionDemo }))
+);
 
 interface ExerciseDetailViewProps {
   exercise: Exercise;
   lang: Language;
+  weightUnit: WeightUnit;
+  program: WorkoutProgram;
   effortTrackingMode: EffortTrackingMode;
   profile: UserProfile;
   sessions: WorkoutSession[];
@@ -46,7 +53,8 @@ interface ExerciseDetailViewProps {
   onToggleFavorite: (exerciseId: string) => void;
   onSelectVariation: (exerciseId: string, variationId: string) => void;
   onSaveCalibration: (record: CalibrationRecord) => void;
-  onStartDayWorkout: (dayId: Exercise['dayId']) => void;
+  onStartDayWorkout: (dayId: string) => void;
+  onAddExerciseToDay: (dayId: string, exercise: Exercise) => void;
 }
 
 type DetailTab = 'how' | 'form' | 'weight';
@@ -54,6 +62,8 @@ type DetailTab = 'how' | 'form' | 'weight';
 export const ExerciseDetailView: React.FC<ExerciseDetailViewProps> = ({
   exercise,
   lang,
+  weightUnit,
+  program,
   effortTrackingMode,
   profile,
   sessions,
@@ -65,11 +75,16 @@ export const ExerciseDetailView: React.FC<ExerciseDetailViewProps> = ({
   onSelectVariation,
   onSaveCalibration,
   onStartDayWorkout,
+  onAddExerciseToDay,
 }) => {
   const [showCalibration, setShowCalibration] = useState(false);
   const [activeTab, setActiveTab] = useState<DetailTab>('how');
+  const [addedNotice, setAddedNotice] = useState(false);
 
-  const dayPlan = WORKOUT_DAYS_BY_ID[exercise.dayId];
+  const matchingDayIndex = program.days.findIndex((d) =>
+    d.exercises.some((e) => e.exerciseId === exercise.id)
+  );
+  const matchingDay = matchingDayIndex !== -1 ? program.days[matchingDayIndex] : null;
   const progression = evaluateProgression(exercise, sessions, calibration);
 
   const activeVariation = exercise.variationOptions?.find(
@@ -129,17 +144,23 @@ export const ExerciseDetailView: React.FC<ExerciseDetailViewProps> = ({
       <header className="space-y-1.5">
         <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-zinc-400">
           <span className="text-[#C8F135]">
-            {lang === 'fa' ? `روز ${dayPlan.dayNumber}` : `Day ${dayPlan.dayNumber}`}
+            {matchingDay
+              ? lang === 'fa'
+                ? `روز ${fmtNum(matchingDayIndex + 1, lang)} · ${matchingDay.name.fa}`
+                : `Day ${matchingDayIndex + 1} · ${matchingDay.name.en}`
+              : lang === 'fa'
+                ? 'بانک حرکات'
+                : 'Library'}
           </span>
           <span aria-hidden="true">·</span>
-          <span className="font-num text-white">
-            {exercise.prescribedSets}×{exercise.targetReps}
+          <span className="font-num text-white" dir="ltr">
+            {fmtNum(exercise.prescribedSets, lang)}×{fmtNum(exercise.targetReps, lang)}
           </span>
           <span aria-hidden="true">·</span>
           <span>{difficultyLabel}</span>
           <span aria-hidden="true">·</span>
           <span className="text-emerald-400">
-            {formatWeightDisplay(progression.recommendedWeightKg, exercise.weightMode, lang)}
+            {formatWeightDisplay(progression.recommendedWeightKg, exercise.weightMode, lang, weightUnit)}
           </span>
         </div>
 
@@ -151,8 +172,17 @@ export const ExerciseDetailView: React.FC<ExerciseDetailViewProps> = ({
         </p>
       </header>
 
-      {/* Prominent Animated Demonstration Stage */}
-      <ExerciseMotionDemo exercise={exercise} lang={lang} />
+      {/* Prominent Lazy-Loaded 3D Demonstration Stage */}
+      <Suspense
+        fallback={
+          <div className="flex h-[320px] flex-col items-center justify-center gap-2.5 rounded-3xl border border-white/8 bg-[#0B0F17] text-xs font-semibold text-zinc-400 animate-pulse">
+            <span className="h-7 w-7 rounded-full border-2 border-white/15 border-t-[#C8F135] animate-spin" />
+            <span>{lang === 'fa' ? 'در حال بارگذاری نمایشگر سه‌بعدی...' : 'Loading 3D studio...'}</span>
+          </div>
+        }
+      >
+        <ExerciseMotionDemo exercise={exercise} lang={lang} />
+      </Suspense>
 
       {/* Optional Equipment Variation Selector (if any) */}
       {exercise.isAmbiguousName && exercise.variationOptions && (
@@ -411,7 +441,7 @@ export const ExerciseDetailView: React.FC<ExerciseDetailViewProps> = ({
                 {lang === 'fa' ? 'وزنه کاری و اضافه‌بار هوشمند' : 'Smart Weight & Progression'}
               </h2>
               <span className="text-xs font-bold text-[#C8F135]">
-                {formatWeightDisplay(progression.recommendedWeightKg, exercise.weightMode, lang)}
+                {formatWeightDisplay(progression.recommendedWeightKg, exercise.weightMode, lang, weightUnit)}
               </span>
             </div>
 
@@ -461,13 +491,38 @@ export const ExerciseDetailView: React.FC<ExerciseDetailViewProps> = ({
               )}
               <button
                 type="button"
-                onClick={() => onStartDayWorkout(exercise.dayId)}
+                onClick={() => {
+                  if (matchingDay) {
+                    onStartDayWorkout(matchingDay.id);
+                  } else if (program.days[0]) {
+                    onAddExerciseToDay(program.days[0].id, exercise);
+                    setAddedNotice(true);
+                    window.setTimeout(() => setAddedNotice(false), 2200);
+                  }
+                }}
                 className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#C8F135] px-4 py-2 text-xs font-bold text-[#0A0B0E] transition hover:brightness-105"
               >
-                <Play className="h-3.5 w-3.5 fill-current" />
-                <span>
-                  {lang === 'fa' ? `شروع روز ${dayPlan.dayNumber}` : `Start Day ${dayPlan.dayNumber}`}
-                </span>
+                {matchingDay ? (
+                  <>
+                    <Play className="h-3.5 w-3.5 fill-current" />
+                    <span>
+                      {lang === 'fa' ? `شروع روز ${fmtNum(matchingDayIndex + 1, lang)}` : `Start Day ${matchingDayIndex + 1}`}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>
+                      {addedNotice
+                        ? lang === 'fa'
+                          ? 'اضافه شد!'
+                          : 'Added!'
+                        : lang === 'fa'
+                          ? 'افزودن به برنامه'
+                          : 'Add to Plan'}
+                    </span>
+                  </>
+                )}
               </button>
             </div>
           </section>

@@ -883,6 +883,223 @@ export function createEquipment3D(
       addCyl(group, 0.055, 0.055, 0.44, materials.leatherPad, 0.58, 0.48, 0, Math.PI / 2, 0, 0, 14);
       break;
     }
+
+    case 'squat_rack_barbell': {
+      // Commercial Half Power Rack + Loaded Olympic Barbell
+      [-0.58, 0.58].forEach((zOff) => {
+        // Rear and front base stabilizers
+        addBox(group, 1.15, 0.045, 0.08, materials.machineFrame, -0.05, 0.022, zOff);
+        // Main vertical uprights
+        addBox(group, 0.075, 2.08, 0.075, materials.machineFrame, -0.34, 1.04, zOff);
+        // Front spotter arms (safety pins)
+        addBox(group, 0.56, 0.04, 0.055, materials.machineAccent, -0.06, 0.68, zOff);
+        // J-cups
+        addBox(group, 0.12, 0.05, 0.08, materials.plateAccent, -0.26, 1.38, zOff);
+      });
+      // Top pull-up crossbeam & rear stabilizer
+      addBox(group, 0.07, 0.07, 1.24, materials.machineFrame, -0.34, 2.06, 0);
+      addBox(group, 0.07, 0.06, 1.24, materials.machineFrame, -0.58, 0.14, 0);
+
+      const bar = buildBarbell(1.86, 0.21);
+      updaters.push((rig) => {
+        _vMid.addVectors(rig.leftHandPos, rig.rightHandPos).multiplyScalar(0.5);
+        bar.position.copy(_vMid);
+        _vDir.subVectors(rig.rightHandPos, rig.leftHandPos).normalize();
+        if (_vDir.lengthSq() > 0.01) {
+          _quat.setFromUnitVectors(_vUp, _vDir);
+          bar.quaternion.copy(_quat);
+        }
+      });
+      break;
+    }
+
+    case 'floor_barbell': {
+      // Athletic lifting platform strip + Loaded Olympic Barbell
+      addBox(group, 1.55, 0.022, 1.9, materials.leatherPad, 0, 0.011, 0);
+      addBox(group, 1.58, 0.012, 0.04, materials.plateAccent, 0, 0.006, 0.94);
+      addBox(group, 1.58, 0.012, 0.04, materials.plateAccent, 0, 0.006, -0.94);
+
+      const bar = buildBarbell(1.88, 0.215);
+      updaters.push((rig) => {
+        _vMid.addVectors(rig.leftHandPos, rig.rightHandPos).multiplyScalar(0.5);
+        bar.position.copy(_vMid);
+        _vDir.subVectors(rig.rightHandPos, rig.leftHandPos).normalize();
+        if (_vDir.lengthSq() > 0.01) {
+          _quat.setFromUnitVectors(_vUp, _vDir);
+          bar.quaternion.copy(_quat);
+        }
+      });
+      break;
+    }
+
+    case 'leg_press_machine': {
+      // 45° Angled Plate-Loaded Leg Press Machine
+      addBox(group, 1.75, 0.055, 0.72, materials.machineFrame, 0.15, 0.028, 0);
+      // Angled backrest & seat pad (-X)
+      addBox(group, 0.42, 0.08, 0.44, materials.leatherPad, -0.25, 0.42, 0, 0, 0, 0.16);
+      addBox(group, 0.68, 0.08, 0.44, materials.leatherPad, -0.62, 0.74, 0, 0, 0, -0.95);
+      addBox(group, 0.07, 0.64, 0.07, materials.machineFrame, -0.58, 0.34, 0, 0, 0, 0.3);
+      // Dual grip handles beside seat
+      [-0.3, 0.3].forEach((zOff) => {
+        addCyl(group, 0.02, 0.02, 0.38, materials.gripAccent, -0.18, 0.48, zOff, 0, 0, Math.PI / 2, 10);
+      });
+      // Twin diagonal guide rails (+X, +Y at ~40°)
+      [-0.34, 0.34].forEach((zOff) => {
+        addBox(group, 1.55, 0.055, 0.055, materials.machineAccent, 0.35, 0.74, zOff, 0, 0, 0.72);
+        addBox(group, 0.07, 1.3, 0.07, materials.machineFrame, 0.88, 0.65, zOff);
+      });
+
+      // Dynamic sliding footplate sled
+      const sled = new THREE.Group();
+      addBox(sled, 0.055, 0.56, 0.66, materials.leatherPad, 0, 0, 0, 0, 0, -0.82);
+      addBox(sled, 0.065, 0.04, 0.66, materials.plateAccent, 0.08, 0.18, 0, 0, 0, -0.82);
+      // Olympic plate pegs
+      [-0.4, 0.4].forEach((zOff) => {
+        addCyl(sled, 0.025, 0.025, 0.24, materials.chrome, 0.08, 0, zOff, Math.PI / 2, 0, 0, 10);
+        addCyl(sled, 0.19, 0.19, 0.04, materials.rubberPlate, 0.08, 0, zOff * 1.15, Math.PI / 2, 0, 0, 18);
+        addCyl(sled, 0.12, 0.12, 0.045, materials.plateAccent, 0.08, 0, zOff * 1.15, Math.PI / 2, 0, 0, 16);
+      });
+      group.add(sled);
+
+      updaters.push((rig) => {
+        _vMid.addVectors(rig.leftFootPos, rig.rightFootPos).multiplyScalar(0.5);
+        sled.position.set(_vMid.x + 0.06, _vMid.y + 0.02, 0);
+      });
+      break;
+    }
+
+    case 'hip_thrust_bench': {
+      // Anchored Low Hip-Thrust Bench behind athlete (-X) + Padded Barbell
+      addBox(group, 0.44, 0.36, 0.92, materials.machineFrame, -0.46, 0.18, 0);
+      addBox(group, 0.38, 0.08, 0.96, materials.leatherPad, -0.44, 0.38, 0);
+      addBox(group, 0.04, 0.04, 0.96, materials.plateAccent, -0.25, 0.38, 0);
+
+      const bar = buildBarbell(1.78, 0.2);
+      // Thick foam hip-thrust pad centered on shaft
+      addCyl(bar, 0.056, 0.056, 0.44, materials.leatherPad, 0, 0, 0, 0, 0, 0, 14);
+      updaters.push((rig, _p, pose) => {
+        // Place bar smoothly across athlete's hip crease
+        bar.position.set(pose.pelvis[0] + 0.06, pose.pelvis[1] + 0.1, pose.pelvis[2]);
+        bar.rotation.set(Math.PI / 2, 0, 0);
+      });
+      break;
+    }
+
+    case 'incline_bench_barbell': {
+      // 35° Incline Olympic Bench Press Station
+      addBox(group, 1.38, 0.05, 0.08, materials.machineFrame, 0, 0.025, 0);
+      addBox(group, 0.08, 0.04, 0.56, materials.machineFrame, -0.52, 0.02, 0);
+      addBox(group, 0.08, 0.04, 0.56, materials.machineFrame, 0.52, 0.02, 0);
+      // Low seat pad (+X) & 35° inclined backrest (-X)
+      addBox(group, 0.34, 0.07, 0.3, materials.leatherPad, 0.28, 0.43, 0, 0, 0, 0.14);
+      addBox(group, 0.84, 0.075, 0.31, materials.leatherPad, -0.18, 0.67, 0, 0, 0, -0.54);
+      addBox(group, 0.06, 0.42, 0.06, materials.machineFrame, 0.24, 0.22, 0);
+      addBox(group, 0.06, 0.72, 0.06, materials.machineFrame, -0.34, 0.36, 0);
+      // Rack uprights
+      [-0.54, 0.54].forEach((zOff) => {
+        addBox(group, 0.065, 1.48, 0.065, materials.machineFrame, -0.58, 0.74, zOff);
+        addBox(group, 0.12, 0.04, 0.075, materials.machineAccent, -0.52, 1.24, zOff);
+        addBox(group, 0.5, 0.04, 0.08, materials.machineFrame, -0.4, 0.02, zOff);
+      });
+      addBox(group, 0.06, 0.05, 1.12, materials.machineFrame, -0.58, 0.14, 0);
+
+      const bar = buildBarbell(1.78, 0.2);
+      updaters.push((rig) => {
+        _vMid.addVectors(rig.leftHandPos, rig.rightHandPos).multiplyScalar(0.5);
+        bar.position.copy(_vMid);
+        _vDir.subVectors(rig.rightHandPos, rig.leftHandPos).normalize();
+        if (_vDir.lengthSq() > 0.01) {
+          _quat.setFromUnitVectors(_vUp, _vDir);
+          bar.quaternion.copy(_quat);
+        }
+      });
+      break;
+    }
+
+    case 'seated_cable_row_station': {
+      // Commercial Seated Low-Cable Row Tower + Long Seat + Angled Footplates
+      const stack = buildWeightStack(1.06, 0, 1.88, 9);
+      // Low cable rail connecting tower to seat
+      addBox(group, 1.45, 0.06, 0.14, materials.machineFrame, 0.34, 0.03, 0);
+      // Seat pad (-X)
+      addBox(group, 0.07, 0.36, 0.07, materials.machineFrame, -0.14, 0.2, 0);
+      addBox(group, 0.68, 0.075, 0.32, materials.leatherPad, -0.14, 0.41, 0);
+      // Angled dual steel footplates
+      addBox(group, 0.05, 0.34, 0.46, materials.machineAccent, 0.68, 0.32, 0, 0, 0, 0.48);
+      // Low pulley housing
+      const pulleyOrigin = new THREE.Vector3(0.86, 0.68, 0);
+      addCyl(group, 0.055, 0.055, 0.035, materials.plateAccent, pulleyOrigin.x, pulleyOrigin.y, 0, Math.PI / 2, 0, 0, 14);
+      // Dynamic cable & V-handle
+      const cable = buildDynamicCable();
+      const handle = new THREE.Group();
+      addCyl(handle, 0.016, 0.016, 0.24, materials.gripAccent, 0, 0, 0, Math.PI / 2, 0, 0, 10);
+      group.add(handle);
+
+      updaters.push((rig, progress) => {
+        _vMid.addVectors(rig.leftHandPos, rig.rightHandPos).multiplyScalar(0.5);
+        handle.position.copy(_vMid);
+        stretchCylinderBetween(cable, pulleyOrigin, _vMid);
+        stack.movingPlates.position.y = stack.baseY + progress * 0.44;
+      });
+      break;
+    }
+
+    case 'cable_face_pull_station': {
+      // High-Pulley Cable Tower + Dual Rope Attachment
+      const stack = buildWeightStack(0.95, 0, 2.04, 8);
+      const pulleyOrigin = new THREE.Vector3(0.72, 1.56, 0);
+      addBox(group, 0.3, 0.055, 0.09, materials.machineFrame, 0.84, 1.56, 0);
+      addCyl(group, 0.055, 0.055, 0.035, materials.plateAccent, pulleyOrigin.x, pulleyOrigin.y, 0, Math.PI / 2, 0, 0, 14);
+
+      const mainCable = buildDynamicCable();
+      const ropeL = buildDynamicCable();
+      const ropeR = buildDynamicCable();
+
+      updaters.push((rig, progress) => {
+        // Rope knot sits slightly ahead of hands midpoint
+        _vMid.addVectors(rig.leftHandPos, rig.rightHandPos).multiplyScalar(0.5);
+        _v1.set(_vMid.x + 0.16, _vMid.y, _vMid.z);
+        stretchCylinderBetween(mainCable, pulleyOrigin, _v1);
+        stretchCylinderBetween(ropeL, _v1, rig.leftHandPos);
+        stretchCylinderBetween(ropeR, _v1, rig.rightHandPos);
+        stack.movingPlates.position.y = stack.baseY + progress * 0.36;
+      });
+      break;
+    }
+
+    case 'cable_side_raise_station': {
+      // Single-Arm Low-Cable Pulley Tower positioned beside athlete (-Z side)
+      const stack = buildWeightStack(0, -0.78, 1.98, 8);
+      const pulleyOrigin = new THREE.Vector3(0, 0.24, -0.58);
+      addBox(group, 0.09, 0.055, 0.22, materials.machineFrame, 0, 0.24, -0.68);
+      addCyl(group, 0.05, 0.05, 0.03, materials.plateAccent, pulleyOrigin.x, pulleyOrigin.y, pulleyOrigin.z, 0, 0, Math.PI / 2, 14);
+
+      const cable = buildDynamicCable();
+      const handle = addCyl(group, 0.016, 0.016, 0.14, materials.gripAccent, 0, 0.8, 0, 0, 0, Math.PI / 2, 10);
+
+      updaters.push((rig, progress) => {
+        handle.position.copy(rig.rightHandPos);
+        stretchCylinderBetween(cable, pulleyOrigin, rig.rightHandPos);
+        stack.movingPlates.position.y = stack.baseY + progress * 0.42;
+      });
+      break;
+    }
+
+    case 'dip_station': {
+      // Heavy-Duty Parallel Bar Dip Frame
+      [-0.29, 0.29].forEach((zOff) => {
+        addBox(group, 0.92, 0.045, 0.075, materials.machineFrame, 0, 0.022, zOff);
+        // Upright rear column + support post
+        addBox(group, 0.068, 1.18, 0.068, materials.machineFrame, -0.34, 0.59, zOff);
+        addBox(group, 0.068, 1.18, 0.068, materials.machineFrame, 0.26, 0.59, zOff);
+        // Horizontal parallel grip bar at y = 1.14
+        addCyl(group, 0.022, 0.022, 0.78, materials.gripAccent, -0.04, 1.14, zOff, 0, 0, Math.PI / 2, 12);
+      });
+      // Rear floor & mid cross braces
+      addBox(group, 0.06, 0.06, 0.64, materials.machineFrame, -0.34, 0.12, 0);
+      addBox(group, 0.06, 0.06, 0.64, materials.machineFrame, -0.34, 0.62, 0);
+      break;
+    }
   }
 
   return {

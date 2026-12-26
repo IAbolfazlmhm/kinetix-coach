@@ -45,6 +45,12 @@
   unicode-bidi: isolate;
 }
 
+html[lang='fa'] .font-num {
+  font-family: var(--font-fa);
+  font-variant-numeric: proportional-nums;
+  letter-spacing: 0;
+}
+
 .ltr-inline {
   direction: ltr;
   unicode-bidi: isolate;

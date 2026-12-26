@@ -12,9 +12,13 @@ import {
   SessionSummaryMetrics,
   SetLog,
   UserProfile,
+  WeekStartDay,
   WeightMode,
+  WeightUnit,
   WorkoutSession,
 } from '../types/workout';
+import { toDisplayWeight } from './programEngine';
+import { toFaDigits } from '../data/i18n';
 
 /**
  * Returns local calendar date as YYYY-MM-DD (avoids UTC off-by-one bugs for evening workouts).
@@ -597,16 +601,41 @@ export function calculateSessionMetrics(
  * Tracks sessions completed within the current 7-day rolling week (Mon–Sun or Sat–Fri),
  * weekly completion rate out of the 3-day split, streak, and next planned workout day.
  */
-export function calculateWeeklyStats(sessions: WorkoutSession[], referenceDate = new Date()) {
+export interface WeeklyStatsOptions {
+  orderedDayIds?: DayId[];
+  daysPerWeekGoal?: number;
+  weekStartDay?: WeekStartDay;
+}
+
+export function calculateWeeklyStats(
+  sessions: WorkoutSession[],
+  referenceDate = new Date(),
+  options: WeeklyStatsOptions = {}
+) {
+  const orderedDayIds =
+    options.orderedDayIds && options.orderedDayIds.length > 0
+      ? options.orderedDayIds
+      : ['day1', 'day2', 'day3'];
+  const daysPerWeekGoal = Math.max(
+    1,
+    Math.min(7, options.daysPerWeekGoal ?? orderedDayIds.length)
+  );
+  const weekStartDay: WeekStartDay = options.weekStartDay ?? 'saturday';
+
   const sortedDesc = [...sessions].sort(
     (a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime()
   );
 
-  // Use a 7-day window starting from Saturday (standard Persian training week) or rolling 7 days
+  // Configurable week boundary (Saturday, Monday, or Sunday)
   const startOfWeek = new Date(referenceDate);
   const dayOfWeek = startOfWeek.getDay(); // 0=Sun..6=Sat
-  const daysSinceSaturday = (dayOfWeek + 1) % 7;
-  startOfWeek.setDate(startOfWeek.getDate() - daysSinceSaturday);
+  const startOffset =
+    weekStartDay === 'monday'
+      ? (dayOfWeek + 6) % 7
+      : weekStartDay === 'sunday'
+        ? dayOfWeek
+        : (dayOfWeek + 1) % 7;
+  startOfWeek.setDate(startOfWeek.getDate() - startOffset);
   startOfWeek.setHours(0, 0, 0, 0);
 
   const thisWeekSessions = sortedDesc.filter(
@@ -614,25 +643,31 @@ export function calculateWeeklyStats(sessions: WorkoutSession[], referenceDate =
   );
 
   const completedDaysThisWeek = new Set<DayId>(thisWeekSessions.map((s) => s.dayId));
+  // Count sessions this week toward the weekly goal so custom rotating or repeated days count fairly
+  const completedCount = Math.max(completedDaysThisWeek.size, Math.min(thisWeekSessions.length, daysPerWeekGoal));
   const weeklyCompletionRate = Math.min(
     100,
-    Math.round((completedDaysThisWeek.size / 3) * 100)
+    Math.round((completedCount / daysPerWeekGoal) * 100)
   );
 
-  // Determine next planned workout day by rotating Day 1 -> Day 2 -> Day 3
+  // Determine next planned workout day by rotating through the active program's days
   const lastSession = sortedDesc[0] ?? null;
-  let nextPlannedDay: DayId = 'day1';
+  let nextPlannedDay: DayId = orderedDayIds[0];
   if (lastSession) {
-    if (lastSession.dayId === 'day1') nextPlannedDay = 'day2';
-    else if (lastSession.dayId === 'day2') nextPlannedDay = 'day3';
-    else nextPlannedDay = 'day1';
+    const lastIdx = orderedDayIds.indexOf(lastSession.dayId);
+    if (lastIdx !== -1) {
+      nextPlannedDay = orderedDayIds[(lastIdx + 1) % orderedDayIds.length];
+    } else {
+      // Fallback: pick first day not yet done this week
+      const uncompleted = orderedDayIds.find((id) => !completedDaysThisWeek.has(id));
+      nextPlannedDay = uncompleted ?? orderedDayIds[0];
+    }
   }
 
-  // Compute current training streak (number of consecutive weeks with >= 1 session, or total sessions in active streak)
+  // Compute current training streak (consecutive weeks with >= 1 session)
   let weekStreak = 0;
   if (sortedDesc.length > 0) {
     const checkWeekStart = new Date(startOfWeek);
-    // If no session yet this week, check starting from last week so streak doesn't reset mid-week
     if (thisWeekSessions.length === 0) {
       checkWeekStart.setDate(checkWeekStart.getDate() - 7);
     }
@@ -666,6 +701,8 @@ export function calculateWeeklyStats(sessions: WorkoutSession[], referenceDate =
     currentTrainingWeek,
     thisWeekSessions,
     completedDaysThisWeek: Array.from(completedDaysThisWeek),
+    completedCount,
+    daysPerWeekGoal,
     weeklyCompletionRate,
     lastSession,
     nextPlannedDay,
@@ -675,13 +712,14 @@ export function calculateWeeklyStats(sessions: WorkoutSession[], referenceDate =
 
 /**
  * Generates honest, data-driven Smart Coaching Insights from actual recorded sessions.
- * Never fabricates past performance; provides practical onboarding guidance when history is empty.
+ * Never fabricates past performance; provides universal onboarding guidance when history is empty.
  */
 export function generateSmartInsights(
   sessions: WorkoutSession[],
   exercises: Exercise[],
   calibrations: Record<string, CalibrationRecord>,
-  profile: UserProfile
+  profile: UserProfile,
+  extraPlanInsights: CoachingInsight[] = []
 ): CoachingInsight[] {
   const insights: CoachingInsight[] = [];
 
@@ -693,11 +731,11 @@ export function generateSmartInsights(
         category: 'onboarding',
         title: {
           fa: 'ارزیابی اولیه مربی را تکمیل کنید',
-          en: 'Complete Your Initial Coach Assessment',
+          en: 'Complete Your Athlete Profile',
         },
         message: {
-          fa: 'ثبت سن، وزن، سابقه تمرین و آسیب‌دیدگی‌های قبلی در بخش پروفایل به من کمک می‌کند توصیه‌های ایمنی و وزنه‌های مناسب شما را دقیق‌تر تنظیم کنم.',
-          en: 'Recording your experience, training history, and any past injuries in Profile lets your coach tailor safety cues and weight recommendations.',
+          fa: 'ثبت سطح تجربه، وزن بدن و محدودیت‌های مفصلی در پروفایل به مربی کمک می‌کند توصیه‌های ایمنی و وزنه‌های مناسب شما را دقیق‌تر تنظیم کند.',
+          en: 'Setting your experience level, units, and any joint limitations in Profile helps tailor coaching cues and safer weight targets.',
         },
       });
     }
@@ -718,26 +756,16 @@ export function generateSmartInsights(
             : 'Start Smart With Weight Finder',
       },
       message: {
-        fa: 'برای جلسه اول روز ۱، به جای حدس زدن وزنه‌های سنگین، ۲ ست گرم‌کردن سبک بزنید و وزنه‌ای انتخاب کنید که ۲ تکرار آخر آن چالشی باشد اما فرم اجرا کاملاً تمیز بماند.',
-        en: 'For your first Day 1 session, avoid guessing heavy loads. Do 2 light warm-up sets and choose weights where the last 2 reps feel challenging while keeping strict form.',
+        fa: 'برای اولین جلسه، به جای حدس زدن وزنه‌های سنگین، ۲ ست گرم‌کردن سبک بزنید و وزنه‌ای انتخاب کنید که ۲ تکرار آخر آن چالشی باشد اما فرم کاملاً تمیز بماند.',
+        en: 'For your first session, avoid guessing heavy loads. Do 2 light warm-up sets and pick weights where the last 2 reps feel challenging while form stays crisp.',
       },
     });
 
-    insights.push({
-      id: 'day1-volume-heads-up',
-      severity: 'caution',
-      category: 'recovery',
-      title: {
-        fa: 'مدیریت حجم بالای روز ۱ (سینه و جلو بازو)',
-        en: 'Managing High Pressing Volume on Day 1',
-      },
-      message: {
-        fa: 'روز ۱ شما شامل ۶ حرکت سینه (۱۸ ست کاری) است. برای جلوگیری از افت تکنیک در حرکات پایانی، ست‌های اول را تا ناتوانی مطلق نروید و بین حرکات ترکیبی ۲ تا ۲.۵ دقیقه استراحت واقعی بگیرید.',
-        en: 'Day 1 includes 6 chest exercises (18 working sets). Avoid going to absolute failure on early presses and take 2–2.5 minutes rest between compounds so form stays sharp.',
-      },
-    });
+    if (extraPlanInsights.length > 0) {
+      insights.push(extraPlanInsights[0]);
+    }
 
-    return insights;
+    return insights.slice(0, 4);
   }
 
   // Analyze real progression across exercises with logged history
@@ -807,6 +835,12 @@ export function generateSmartInsights(
     }
   }
 
+  // Surface a plan balance insight if available
+  const planCaution = extraPlanInsights.find((i) => i.severity === 'caution');
+  if (planCaution) {
+    insights.push(planCaution);
+  }
+
   if (insights.length === 0) {
     insights.push({
       id: 'steady-consistency',
@@ -823,17 +857,17 @@ export function generateSmartInsights(
     });
   }
 
-  // Keep top 4 most actionable insights
   return insights.slice(0, 4);
 }
 
 /**
- * Formats weight cleanly, making per-dumbbell vs total weight unambiguous.
+ * Formats weight cleanly, making per-dumbbell vs total weight and kg/lb unambiguous.
  */
 export function formatWeightDisplay(
   weightKg: number | null,
   weightMode: WeightMode,
-  lang: Language
+  lang: Language,
+  unit: WeightUnit = 'kg'
 ): string {
   if (weightMode === 'bodyweight_only') {
     return lang === 'fa' ? 'وزن بدن' : 'Bodyweight';
@@ -844,19 +878,22 @@ export function formatWeightDisplay(
   if (weightMode === 'bodyweight_optional' && weightKg === 0) {
     return lang === 'fa' ? 'وزن بدن' : 'Bodyweight';
   }
+  const val = toDisplayWeight(weightKg, unit);
+  const display = Number.isInteger(val) ? String(val) : val.toFixed(1).replace(/\.0$/, '');
+  const faDisplay = toFaDigits(display);
+  const unitLabelFa = unit === 'lb' ? 'پوند' : 'کیلوگرم';
+  const unitShortFa = unit === 'lb' ? 'پوند' : 'کیلو';
+
   if (weightMode === 'assisted_counterweight') {
-    if (weightKg === null) {
-      return lang === 'fa' ? 'وزنه کمکی دلخواه' : 'Set Assist Weight';
-    }
     if (weightKg === 0) {
-      return lang === 'fa' ? 'آزاد (بدون کمک)' : 'Unassisted (0 kg)';
+      return lang === 'fa' ? 'آزاد (بدون کمک)' : `Unassisted (0 ${unit})`;
     }
-    return lang === 'fa' ? `${weightKg} کیلو کمکی` : `${weightKg} kg assist`;
+    return lang === 'fa' ? `${faDisplay} ${unitShortFa} کمکی` : `${display} ${unit} assist`;
   }
   if (weightMode === 'per_dumbbell') {
     return lang === 'fa'
-      ? `${weightKg} کیلو (هر دمبل)`
-      : `${weightKg} kg / dumbbell`;
+      ? `${faDisplay} ${unitShortFa} (هر دمبل)`
+      : `${display} ${unit} / dumbbell`;
   }
-  return lang === 'fa' ? `${weightKg} کیلوگرم` : `${weightKg} kg`;
+  return lang === 'fa' ? `${faDisplay} ${unitLabelFa}` : `${display} ${unit}`;
 }

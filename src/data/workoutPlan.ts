@@ -2,11 +2,13 @@ import { DayId, Exercise, LocalizedText, MuscleId } from '../types/workout';
 import { DAY1_EXERCISES } from './exercisesDay1';
 import { DAY2_EXERCISES } from './exercisesDay2';
 import { DAY3_EXERCISES } from './exercisesDay3';
+import { UNIVERSAL_EXERCISES } from './exercisesUniversal';
 
 export const ALL_EXERCISES: Exercise[] = [
   ...DAY1_EXERCISES,
   ...DAY2_EXERCISES,
   ...DAY3_EXERCISES,
+  ...UNIVERSAL_EXERCISES,
 ];
 
 export const EXERCISES_BY_ID: Record<string, Exercise> = Object.fromEntries(

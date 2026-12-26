@@ -17,7 +17,7 @@ import {
   SetLog,
   WorkoutSession,
 } from '../types/workout';
-import { EXERCISES_BY_ID, WORKOUT_DAYS, WORKOUT_DAYS_BY_ID } from '../data/workoutPlan';
+import { ALL_EXERCISES, EXERCISES_BY_ID, WORKOUT_DAYS, WORKOUT_DAYS_BY_ID } from '../data/workoutPlan';
 import {
   calculateSessionVolumeKg,
   getCompletedWorkingSets,
@@ -66,7 +66,8 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
 
   const missingDayExercises = useMemo(() => {
     const existingIds = new Set(draft.exercises.map((e) => e.exerciseId));
-    return WORKOUT_DAYS_BY_ID[draft.dayId].exercises.filter((e) => !existingIds.has(e.id));
+    const pool = WORKOUT_DAYS_BY_ID[draft.dayId]?.exercises ?? ALL_EXERCISES;
+    return pool.filter((e) => !existingIds.has(e.id));
   }, [draft.dayId, draft.exercises]);
 
   const handleDayChange = (nextDayId: DayId) => {
@@ -224,6 +225,11 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
                 onChange={(e) => handleDayChange(e.target.value as DayId)}
                 className="min-h-[42px] w-full rounded-xl border border-white/12 bg-[#141720] px-3 py-2 text-xs font-semibold text-white focus:border-[#C8F135] focus:outline-none"
               >
+                {!WORKOUT_DAYS.some((d) => d.id === draft.dayId) && (
+                  <option value={draft.dayId}>
+                    {draft.dayNameSnapshot?.[lang] ?? (lang === 'fa' ? 'روز سفارشی' : 'Custom Day')}
+                  </option>
+                )}
                 {WORKOUT_DAYS.map((d) => (
                   <option key={d.id} value={d.id}>
                     {d.title[lang]}

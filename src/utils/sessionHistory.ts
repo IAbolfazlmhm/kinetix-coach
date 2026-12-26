@@ -1,5 +1,5 @@
 import { DayId, ExerciseLog, SetLog, WorkoutSession } from '../types/workout';
-import { WORKOUT_DAYS_BY_ID } from '../data/workoutPlan';
+import { EXERCISES_BY_ID, WORKOUT_DAYS_BY_ID } from '../data/workoutPlan';
 
 /**
  * Updates ISO timestamp's calendar date portion to match `nextDateISO` (YYYY-MM-DD)
@@ -82,25 +82,30 @@ export function deleteWorkoutSession(
 }
 
 /**
- * Builds default completed ExerciseLog entries for a selected Workout Day,
+ * Builds default completed ExerciseLog entries for a selected Workout Day or catalog exercise,
  * used when adding a missing exercise to a saved session.
  */
 export function createDefaultExerciseLogForHistory(
   dayId: DayId,
-  exerciseId: string
+  exerciseId: string,
+  overrideSets?: number,
+  overrideReps?: number
 ): ExerciseLog | null {
   const dayPlan = WORKOUT_DAYS_BY_ID[dayId];
-  const ex = dayPlan?.exercises.find((e) => e.id === exerciseId);
+  const ex = dayPlan?.exercises.find((e) => e.id === exerciseId) ?? EXERCISES_BY_ID[exerciseId];
   if (!ex) return null;
+
+  const setsCount = Math.max(1, overrideSets ?? ex.prescribedSets);
+  const repsCount = Math.max(1, overrideReps ?? ex.targetReps);
 
   return {
     exerciseId: ex.id,
-    sets: Array.from({ length: ex.prescribedSets }, (_, idx) => ({
+    sets: Array.from({ length: setsCount }, (_, idx) => ({
       id: `hist-${ex.id}-${idx + 1}-${Date.now()}`,
       setNumber: idx + 1,
       isWarmup: false,
       weightKg: 0,
-      reps: ex.targetReps,
+      reps: repsCount,
       rir: null,
       completed: true,
     })),

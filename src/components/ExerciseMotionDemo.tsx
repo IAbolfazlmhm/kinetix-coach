@@ -2,13 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { Pause, Play, RotateCcw } from 'lucide-react';
+import { Pause, Play, RotateCcw, Route } from 'lucide-react';
 import { Exercise, Language } from '../types/workout';
 import { createEquipment3D, EquipmentInstance } from './three/equipmentBuilder';
 import { evaluateExercisePose, EXERCISE_3D_CONFIGS } from './three/exerciseAnimations';
 import { createHumanRig3D, HumanRig3D } from './three/humanRig';
 import { createStudioMaterials, StudioMaterials } from './three/materials';
 import { CameraPresetId, Exercise3DConfig } from './three/types';
+import { MuscleAnatomyMap } from './MuscleAnatomyMap';
 
 interface ExerciseMotionDemoProps {
   exercise: Exercise;
@@ -37,16 +38,28 @@ function computeCameraPosition(
 ): [number, number, number] {
   const [tx, ty, tz] = config.cameraTarget;
   const d = config.cameraDistance * 1.15;
+
+  // Derive horizontal forward & right vectors from the exercise's facingDir so
+  // "Front" always looks at the athlete's chest/face and "Side" always shows profile.
+  const fxRaw = config.start.facingDir[0];
+  const fzRaw = config.start.facingDir[2];
+  const fLen = Math.hypot(fxRaw, fzRaw);
+  const fx = fLen > 0.25 ? fxRaw / fLen : 0;
+  const fz = fLen > 0.25 ? fzRaw / fLen : 1;
+  // Horizontal perpendicular right vector (cross(up, forward) = [fz, 0, -fx])
+  const rx = fz;
+  const rz = -fx;
+
   switch (preset) {
     case 'side':
-      return [tx + d * 1.02, ty + d * 0.14, tz + 0.08];
+      return [tx + rx * d * 1.04 + fx * 0.06, ty + d * 0.14, tz + rz * d * 1.04 + fz * 0.06];
     case 'front':
-      return [tx + 0.08, ty + d * 0.16, tz + d * 1.05];
+      return [tx + fx * d * 1.06 + rx * 0.06, ty + d * 0.16, tz + fz * d * 1.06 + rz * 0.06];
     case 'top':
-      return [tx + d * 0.25, ty + d * 1.05, tz + d * 0.55];
+      return [tx + (fx * 0.45 + rx * 0.22) * d, ty + d * 1.05, tz + (fz * 0.45 + rz * 0.22) * d];
     case 'three_quarter':
     default:
-      return [tx + d * 0.72, ty + d * 0.3, tz + d * 0.78];
+      return [tx + (fx * 0.76 + rx * 0.7) * d, ty + d * 0.3, tz + (fz * 0.76 + rz * 0.7) * d];
   }
 }
 
@@ -57,6 +70,39 @@ const CAMERA_PRESETS: Array<{ id: CameraPresetId; fa: string; en: string }> = [
   { id: 'top', fa: 'بالا', en: 'Top' },
 ];
 
+function buildTrajectoryGroup(config: Exercise3DConfig): {
+  group: THREE.Group;
+  dispose: () => void;
+} {
+  const group = new THREE.Group();
+  const samples = 24;
+  const leftPts: THREE.Vector3[] = [];
+  const rightPts: THREE.Vector3[] = [];
+  for (let i = 0; i <= samples; i++) {
+    const t = (i / samples) * 0.5; // 0..0.5 traces full start -> peak stroke
+    const { pose } = evaluateExercisePose(config, config.alternating ? t * 2 : t);
+    leftPts.push(new THREE.Vector3(pose.leftHand[0], pose.leftHand[1], pose.leftHand[2]));
+    rightPts.push(new THREE.Vector3(pose.rightHand[0], pose.rightHand[1], pose.rightHand[2]));
+  }
+  const mat = new THREE.LineBasicMaterial({
+    color: 0xc8f135,
+    transparent: true,
+    opacity: 0.72,
+  });
+  const leftGeo = new THREE.BufferGeometry().setFromPoints(leftPts);
+  const rightGeo = new THREE.BufferGeometry().setFromPoints(rightPts);
+  group.add(new THREE.Line(leftGeo, mat));
+  group.add(new THREE.Line(rightGeo, mat));
+  return {
+    group,
+    dispose: () => {
+      leftGeo.dispose();
+      rightGeo.dispose();
+      mat.dispose();
+    },
+  };
+}
+
 export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
   exercise,
   lang,
@@ -66,6 +112,7 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
 
   const [isPlaying, setIsPlaying] = useState(true);
   const [speed, setSpeed] = useState<0.5 | 1>(1);
+  const [showPath, setShowPath] = useState(false);
   const [cameraPreset, setCameraPreset] = useState<CameraPresetId>('three_quarter');
   const [phasePct, setPhasePct] = useState(0);
   const [phaseLabel, setPhaseLabel] = useState<'concentric' | 'hold' | 'eccentric'>('concentric');
@@ -75,6 +122,7 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
   // Refs shared with the persistent Three.js loop (zero React re-renders per frame)
   const isPlayingRef = useRef(isPlaying);
   const speedRef = useRef(speed);
+  const showPathRef = useRef(showPath);
   const cycleRef = useRef(0);
   const isScrubbingRef = useRef(false);
   const configRef = useRef<Exercise3DConfig>(
@@ -87,6 +135,7 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
     rig: HumanRig3D;
     materials: StudioMaterials;
     equipment: EquipmentInstance | null;
+    trajectory: { group: THREE.Group; dispose: () => void } | null;
     applyPreset: (preset: CameraPresetId, cfg: Exercise3DConfig) => void;
     renderOnce: () => void;
   } | null>(null);
@@ -98,6 +147,10 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
   useEffect(() => {
     speedRef.current = speed;
   }, [speed]);
+
+  useEffect(() => {
+    showPathRef.current = showPath;
+  }, [showPath]);
 
   // Persistent Three.js stage lifecycle (mounts once per component instance)
   useEffect(() => {
@@ -243,6 +296,10 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
     scene.add(initialEq.group);
     rig.setActiveMuscles(exercise.primaryMuscles, exercise.secondaryMuscles);
 
+    const initialTrajectory = buildTrajectoryGroup(initialCfg);
+    initialTrajectory.group.visible = false;
+    scene.add(initialTrajectory.group);
+
     sceneObjectsRef.current = {
       scene,
       camera,
@@ -250,6 +307,7 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
       rig,
       materials,
       equipment: initialEq,
+      trajectory: initialTrajectory,
       applyPreset,
       renderOnce,
     };
@@ -356,6 +414,7 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
       controls.dispose();
       canvas.removeEventListener('webglcontextlost', onContextLost);
       canvas.removeEventListener('webglcontextrestored', onContextRestored);
+      sceneObjectsRef.current?.trajectory?.dispose();
       sceneObjectsRef.current?.equipment?.dispose();
       rig.dispose();
       floorGeo.dispose();
@@ -369,7 +428,7 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Hot-swap exercise rig muscles, 3D equipment, and framing when `exercise` changes
+  // Hot-swap exercise rig muscles, 3D equipment, trajectory path, and framing when `exercise` changes
   useEffect(() => {
     const cfg = EXERCISE_3D_CONFIGS[exercise.motionPattern] ?? EXERCISE_3D_CONFIGS.pushup;
     configRef.current = cfg;
@@ -388,10 +447,26 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
     ctx.scene.add(nextEq.group);
     ctx.equipment = nextEq;
 
+    if (ctx.trajectory) {
+      ctx.scene.remove(ctx.trajectory.group);
+      ctx.trajectory.dispose();
+    }
+    const nextTraj = buildTrajectoryGroup(cfg);
+    nextTraj.group.visible = showPathRef.current;
+    ctx.scene.add(nextTraj.group);
+    ctx.trajectory = nextTraj;
+
     ctx.rig.setActiveMuscles(exercise.primaryMuscles, exercise.secondaryMuscles);
     ctx.applyPreset(cfg.defaultCamera, cfg);
     ctx.renderOnce();
   }, [exercise.id, exercise.motionPattern, exercise.primaryMuscles, exercise.secondaryMuscles]);
+
+  useEffect(() => {
+    const ctx = sceneObjectsRef.current;
+    if (!ctx?.trajectory) return;
+    ctx.trajectory.group.visible = showPath;
+    ctx.renderOnce();
+  }, [showPath]);
 
   const handleCameraPreset = (preset: CameraPresetId) => {
     setCameraPreset(preset);
@@ -468,17 +543,13 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
         </div>
 
         {contextLost && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#0B0F17] p-6 text-center gap-2">
-            <p className="text-sm font-bold text-white">
-              {lang === 'fa'
-                ? 'نمایشگر سه‌بعدی موقتاً در دسترس نیست'
-                : '3D Viewer temporarily unavailable'}
-            </p>
-            <p className="text-xs text-zinc-400">
-              {lang === 'fa'
-                ? 'لطفاً صفحه را مجدداً بارگذاری کنید.'
-                : 'Please reload the page to restore WebGL.'}
-            </p>
+          <div className="absolute inset-0 overflow-auto bg-[#0B0F17] p-4">
+            <MuscleAnatomyMap
+              primaryMuscles={exercise.primaryMuscles}
+              secondaryMuscles={exercise.secondaryMuscles}
+              lang={lang}
+              compact
+            />
           </div>
         )}
       </div>
@@ -486,7 +557,7 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
       {/* Compact Mobile-First 3D Control Dock (Outside WebGL Canvas) */}
       <div className="px-3.5 py-3 bg-[#12161F] border-t border-white/[0.06] space-y-2.5">
         {/* Phase Scrubber */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setIsPlaying((p) => !p)}
@@ -514,6 +585,20 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
 
           <button
             type="button"
+            onClick={() => setShowPath((v) => !v)}
+            title={lang === 'fa' ? 'نمایش مسیر حرکت' : 'Toggle Form Path'}
+            aria-label={lang === 'fa' ? 'نمایش مسیر حرکت' : 'Toggle Form Path'}
+            className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${
+              showPath
+                ? 'bg-[#C8F135]/15 border-[#C8F135]/40 text-[#C8F135]'
+                : 'bg-white/[0.04] border-white/10 text-zinc-300 hover:text-white'
+            }`}
+          >
+            <Route className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            type="button"
             onClick={() => setSpeed((s) => (s === 1 ? 0.5 : 1))}
             className={`px-2.5 h-9 rounded-xl text-xs font-extrabold border transition-colors shrink-0 ${
               speed === 0.5
@@ -534,25 +619,30 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
           </button>
         </div>
 
-        {/* 1-Tap Camera Angle Presets */}
-        <div className="grid grid-cols-4 gap-1.5">
-          {CAMERA_PRESETS.map((preset) => {
-            const active = cameraPreset === preset.id;
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => handleCameraPreset(preset.id)}
-                className={`py-1.5 rounded-xl text-[11px] font-bold transition-colors ${
-                  active
-                    ? 'bg-white/14 text-white border border-white/20'
-                    : 'bg-white/[0.03] text-zinc-400 border border-transparent hover:text-zinc-200 hover:bg-white/[0.06]'
-                }`}
-              >
-                {lang === 'fa' ? preset.fa : preset.en}
-              </button>
-            );
-          })}
+        {/* 1-Tap Camera Angle Presets + Tempo Badge */}
+        <div className="flex items-center gap-2">
+          <div className="grid flex-1 grid-cols-4 gap-1.5">
+            {CAMERA_PRESETS.map((preset) => {
+              const active = cameraPreset === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => handleCameraPreset(preset.id)}
+                  className={`py-1.5 rounded-xl text-[11px] font-bold transition-colors ${
+                    active
+                      ? 'bg-white/14 text-white border border-white/20'
+                      : 'bg-white/[0.03] text-zinc-400 border border-transparent hover:text-zinc-200 hover:bg-white/[0.06]'
+                  }`}
+                >
+                  {lang === 'fa' ? preset.fa : preset.en}
+                </button>
+              );
+            })}
+          </div>
+          <span className="font-num hidden sm:inline-flex shrink-0 items-center rounded-lg border border-white/8 bg-white/[0.03] px-2 py-1 text-[10px] font-semibold text-zinc-400">
+            {exercise.tempo.eccentric} · {exercise.tempo.pause} · {exercise.tempo.concentric}
+          </span>
         </div>
       </div>
     </div>

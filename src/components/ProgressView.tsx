@@ -2,8 +2,8 @@
 import React, { useMemo, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { BarChart3, ChevronDown, ChevronUp, GitCompare, Pencil, Plus, Scale, Trash2, TrendingUp } from 'lucide-react';
-import { BodyMeasurement, EffortTrackingMode, Language, WorkoutSession } from '../types/workout';
-import { ALL_EXERCISES, EXERCISES_BY_ID, WORKOUT_DAYS_BY_ID } from '../data/workoutPlan';
+import { BodyMeasurement, EffortTrackingMode, Language, WeightUnit, WorkoutProgram, WorkoutSession } from '../types/workout';
+import { ALL_EXERCISES, EXERCISES_BY_ID } from '../data/workoutPlan';
 import { UI_TEXT, t } from '../data/i18n';
 import {
   calculateSessionVolumeKg,
@@ -11,10 +11,13 @@ import {
   getCompletedWorkingSets,
   getLocalDateISO,
 } from '../utils/coachingEngine';
+import { findDayInPrograms, formatVolumeValue } from '../utils/programEngine';
 import { SessionEditModal } from './SessionEditModal';
 
 interface ProgressViewProps {
   lang: Language;
+  weightUnit: WeightUnit;
+  programs: WorkoutProgram[];
   effortTrackingMode: EffortTrackingMode;
   sessions: WorkoutSession[];
   bodyMeasurements: BodyMeasurement[];
@@ -143,6 +146,8 @@ const SimpleLineChart: React.FC<{
 
 export const ProgressView: React.FC<ProgressViewProps> = ({
   lang,
+  weightUnit,
+  programs,
   effortTrackingMode,
   sessions,
   bodyMeasurements,
@@ -150,6 +155,26 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
   onUpdateSession,
   onDeleteSession,
 }) => {
+  const getSessionDayLabel = (s: WorkoutSession) => {
+    if (s.dayNameSnapshot) return s.dayNameSnapshot[lang];
+    const found = findDayInPrograms(programs, s.dayId, s.programId);
+    if (found) return found.day.name[lang];
+    return s.dayId === 'day1'
+      ? lang === 'fa'
+        ? 'روز ۱'
+        : 'Day 1'
+      : s.dayId === 'day2'
+        ? lang === 'fa'
+          ? 'روز ۲'
+          : 'Day 2'
+        : s.dayId === 'day3'
+          ? lang === 'fa'
+            ? 'روز ۳'
+            : 'Day 3'
+          : lang === 'fa'
+            ? 'جلسه تمرینی'
+            : 'Workout Session';
+  };
   const [selectedExerciseId, setSelectedExerciseId] = useState<string>('barbell_bench_press');
   const [compareA, setCompareA] = useState<string>('');
   const [compareB, setCompareB] = useState<string>('');
@@ -444,7 +469,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                 <option value="">{lang === 'fa' ? 'انتخاب جلسه اول...' : 'Select Session A...'}</option>
                 {sortedAsc.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.dateISO} — {WORKOUT_DAYS_BY_ID[s.dayId].title[lang]}
+                    {s.dateISO} — {getSessionDayLabel(s)}
                   </option>
                 ))}
               </select>
@@ -458,7 +483,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                 <option value="">{lang === 'fa' ? 'انتخاب جلسه دوم...' : 'Select Session B...'}</option>
                 {sortedAsc.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.dateISO} — {WORKOUT_DAYS_BY_ID[s.dayId].title[lang]}
+                    {s.dateISO} — {getSessionDayLabel(s)}
                   </option>
                 ))}
               </select>
@@ -479,9 +504,9 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                   return (
                     <div key={sess.id} className="space-y-1.5">
                       <div className="font-num font-bold text-[#C8F135]">{sess.dateISO}</div>
-                      <div className="text-zinc-300">{WORKOUT_DAYS_BY_ID[sess.dayId].title[lang]}</div>
+                      <div className="text-zinc-300">{getSessionDayLabel(sess)}</div>
                       <div className="font-num text-zinc-400">
-                        {t(UI_TEXT.live.totalVolume, lang)}: <strong className="text-white">{vol} kg</strong>
+                        {t(UI_TEXT.live.totalVolume, lang)}: <strong className="text-white">{formatVolumeValue(vol, weightUnit, lang)}</strong>
                       </div>
                       <div className="font-num text-zinc-400">
                         {t(UI_TEXT.live.workingSetsDone, lang)}: <strong className="text-white">{workingSets}</strong>
@@ -537,7 +562,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                     >
                       <div className="min-w-0">
                         <div className="truncate text-sm font-bold text-white">
-                          {WORKOUT_DAYS_BY_ID[sess.dayId].title[lang]}
+                          {getSessionDayLabel(sess)}
                         </div>
                         <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-zinc-400">
                           <span className="font-num" dir="ltr">{sess.dateISO}</span>
@@ -546,7 +571,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                             <span className="font-num">{setsDone}</span> {t(UI_TEXT.common.sets, lang)}
                           </span>
                           <span aria-hidden="true">·</span>
-                          <span className="font-num" dir="ltr">{vol} kg</span>
+                          <span className="font-num" dir={lang === 'fa' ? 'rtl' : 'ltr'}>{formatVolumeValue(vol, weightUnit, lang)}</span>
                           <span aria-hidden="true">·</span>
                           <span className="font-num" dir="ltr">{sess.durationMinutes}m</span>
                         </div>
