@@ -772,30 +772,32 @@ export function createEquipment3D(
 
     case 'leg_ext_machine': {
       // Commercial Seated Leg Extension Machine (جلو پا دستگاه)
-      const stack = buildWeightStack(-0.62, 0.08, 1.72, 9);
-      addBox(group, 0.68, 0.05, 1.15, materials.machineFrame, -0.18, 0.025, 0);
+      const stack = buildWeightStack(-0.66, 0.08, 1.72, 9);
+      addBox(group, 0.72, 0.05, 1.18, materials.machineFrame, -0.18, 0.025, 0);
       // Seat & reclined backrest
-      addBox(group, 0.075, 0.54, 0.075, materials.machineFrame, 0, 0.27, -0.08);
-      addBox(group, 0.42, 0.08, 0.48, materials.leatherPad, 0, 0.56, 0.02);
-      addBox(group, 0.38, 0.72, 0.08, materials.leatherPad, 0, 0.98, -0.24, -0.14, 0, 0);
+      addBox(group, 0.075, 0.5, 0.075, materials.machineFrame, 0, 0.25, -0.1);
+      addBox(group, 0.48, 0.08, 0.48, materials.leatherPad, 0, 0.52, -0.02);
+      addBox(group, 0.42, 0.72, 0.08, materials.leatherPad, 0, 0.94, -0.28, -0.14, 0, 0);
       // Side seat stabilization handles
-      [-0.28, 0.28].forEach((xOff) => {
-        addCyl(group, 0.018, 0.018, 0.24, materials.gripAccent, xOff, 0.58, 0.06, Math.PI / 2, 0, 0, 10);
+      [-0.3, 0.3].forEach((xOff) => {
+        addCyl(group, 0.018, 0.018, 0.24, materials.gripAccent, xOff, 0.56, 0.02, Math.PI / 2, 0, 0, 10);
       });
-      // Knee pivot axle at [0, 0.54, 0.28]
-      addCyl(group, 0.04, 0.04, 0.52, materials.chrome, 0, 0.54, 0.28, 0, 0, Math.PI / 2, 14);
+      // Knee pivot axle at [0, 0.52, 0.27]
+      addCyl(group, 0.04, 0.04, 0.62, materials.chrome, 0, 0.52, 0.27, 0, 0, Math.PI / 2, 14);
 
-      // Pivoting shin lever arm + padded ankle roller
+      // Dual-side pivoting shin lever arm + wide padded ankle roller
       const legLever = new THREE.Group();
-      legLever.position.set(0, 0.54, 0.28);
-      addBox(legLever, 0.05, 0.42, 0.05, materials.machineAccent, -0.24, -0.21, 0);
-      addCyl(legLever, 0.065, 0.065, 0.46, materials.leatherPad, 0, -0.37, 0.07, 0, 0, Math.PI / 2, 14);
+      legLever.position.set(0, 0.52, 0.27);
+      addBox(legLever, 0.045, 0.42, 0.045, materials.machineAccent, -0.28, -0.21, 0);
+      addBox(legLever, 0.045, 0.42, 0.045, materials.machineAccent, 0.28, -0.21, 0);
+      addBox(legLever, 0.6, 0.04, 0.04, materials.machineFrame, 0, -0.37, 0);
+      addCyl(legLever, 0.064, 0.064, 0.54, materials.leatherPad, 0, -0.37, 0.065, 0, 0, Math.PI / 2, 14);
       group.add(legLever);
 
       updaters.push((rig, progress) => {
         const footZ = (rig.leftFootPos.z + rig.rightFootPos.z) * 0.5;
         const footY = (rig.leftFootPos.y + rig.rightFootPos.y) * 0.5;
-        const angle = Math.atan2(footZ - 0.28, 0.54 - footY);
+        const angle = Math.atan2(footZ - 0.27, 0.52 - footY);
         legLever.rotation.x = -angle;
         stack.movingPlates.position.y = stack.baseY + progress * 0.42;
       });
@@ -837,31 +839,33 @@ export function createEquipment3D(
 
     case 'seated_calf_machine': {
       // Plate-Loaded Seated Calf Raise Machine (ساق پا نشسته دستگاه)
-      addBox(group, 0.12, 0.05, 1.15, materials.machineFrame, 0, 0.025, 0.06);
-      addBox(group, 0.56, 0.04, 0.075, materials.machineFrame, 0, 0.02, -0.44);
-      addBox(group, 0.56, 0.04, 0.075, materials.machineFrame, 0, 0.02, 0.56);
-      // Seat post & pad
-      addBox(group, 0.065, 0.48, 0.065, materials.machineFrame, 0, 0.24, -0.2);
-      addBox(group, 0.36, 0.075, 0.36, materials.leatherPad, 0, 0.5, -0.2);
-      // Raised steel toe-block at z = 0.28 (height = 0.14m so heels can dip below!)
-      addBox(group, 0.48, 0.14, 0.12, materials.machineAccent, 0, 0.08, 0.29);
-      addBox(group, 0.48, 0.015, 0.12, materials.gripAccent, 0, 0.155, 0.29);
-      // Rear lever pivot post
-      addBox(group, 0.065, 0.54, 0.065, materials.machineFrame, 0, 0.27, 0.54);
+      addBox(group, 0.12, 0.05, 1.18, materials.machineFrame, 0, 0.025, 0.08);
+      addBox(group, 0.62, 0.04, 0.075, materials.machineFrame, 0, 0.02, -0.44);
+      addBox(group, 0.62, 0.04, 0.075, materials.machineFrame, 0, 0.02, 0.56);
+      // Seat post & cushioned pad
+      addBox(group, 0.065, 0.44, 0.065, materials.machineFrame, 0, 0.22, -0.2);
+      addBox(group, 0.42, 0.075, 0.38, materials.leatherPad, 0, 0.46, -0.2);
+      // Wide raised steel toe-block at z = 0.29 (heels dip cleanly below y = 0.15m!)
+      addBox(group, 0.56, 0.13, 0.12, materials.machineAccent, 0, 0.065, 0.29);
+      addBox(group, 0.56, 0.015, 0.12, materials.gripAccent, 0, 0.138, 0.29);
+      // Front lever pivot post & axle
+      addBox(group, 0.07, 0.52, 0.07, materials.machineFrame, 0, 0.26, 0.56);
+      addCyl(group, 0.026, 0.026, 0.24, materials.chrome, 0, 0.52, 0.56, 0, 0, Math.PI / 2, 12);
 
-      // Pivoting thigh-pad lever arm + front bumper plate peg
+      // Pivoting thigh-pad lever arm + front bumper plate horns
       const calfLever = new THREE.Group();
-      calfLever.position.set(0, 0.5, 0.54);
-      // Main arm extending back over athlete's knees
-      addBox(calfLever, 0.06, 0.06, 0.42, materials.machineAccent, 0, 0.1, -0.18);
-      // Dual padded knee/thigh pads resting on distal quads
-      addBox(calfLever, 0.16, 0.09, 0.2, materials.leatherPad, -0.12, 0.12, -0.32);
-      addBox(calfLever, 0.16, 0.09, 0.2, materials.leatherPad, 0.12, 0.12, -0.32);
+      calfLever.position.set(0, 0.52, 0.56);
+      // Main heavy arm extending cleanly back over distal quads
+      addBox(calfLever, 0.065, 0.06, 0.44, materials.machineAccent, 0, 0.1, -0.2);
+      // Crossbar supporting dual hip-width thigh pads (x = ±0.145m matching separated knees)
+      addBox(calfLever, 0.42, 0.045, 0.055, materials.machineFrame, 0, 0.1, -0.34);
+      addBox(calfLever, 0.15, 0.085, 0.2, materials.leatherPad, -0.145, 0.065, -0.34);
+      addBox(calfLever, 0.15, 0.085, 0.2, materials.leatherPad, 0.145, 0.065, -0.34);
       // Side grip handles on lever
-      addCyl(calfLever, 0.018, 0.018, 0.44, materials.gripAccent, 0, 0.2, -0.24, 0, 0, Math.PI / 2, 10);
+      addCyl(calfLever, 0.018, 0.018, 0.5, materials.gripAccent, 0, 0.16, -0.26, 0, 0, Math.PI / 2, 10);
       // Loaded Olympic plates on front peg
-      addCyl(calfLever, 0.022, 0.022, 0.44, materials.chrome, 0, 0.1, -0.02, 0, 0, Math.PI / 2, 10);
-      [-0.16, 0.16].forEach((xOff) => {
+      addCyl(calfLever, 0.022, 0.022, 0.5, materials.chrome, 0, 0.1, -0.02, 0, 0, Math.PI / 2, 10);
+      [-0.19, 0.19].forEach((xOff) => {
         addCyl(calfLever, 0.15, 0.15, 0.038, materials.rubberPlate, xOff, 0.1, -0.02, 0, 0, Math.PI / 2, 18);
         addCyl(calfLever, 0.1, 0.1, 0.042, materials.plateAccent, xOff, 0.1, -0.02, 0, 0, Math.PI / 2, 16);
       });
@@ -869,8 +873,8 @@ export function createEquipment3D(
 
       updaters.push((rig) => {
         const kneeY = (rig.leftKneePos.y + rig.rightKneePos.y) * 0.5;
-        // Tilt lever gently up and down with knee elevation
-        calfLever.rotation.x = -(kneeY - 0.56) * 2.1;
+        // Tilt lever gently up and down in lockstep with knee elevation
+        calfLever.rotation.x = -(kneeY - 0.52) * 1.9;
       });
       break;
     }
@@ -1312,48 +1316,62 @@ export function createEquipment3D(
     }
 
     case 'incline_chest_press_machine': {
-      // Plate-Loaded / Converging Incline Chest Press Machine (پرس بالاسینه دستگاه)
-      addBox(group, 1.48, 0.055, 0.1, materials.machineFrame, -0.08, 0.028, 0);
-      addBox(group, 0.1, 0.045, 0.78, materials.machineFrame, -0.76, 0.022, 0);
-      addBox(group, 0.1, 0.045, 0.72, materials.machineFrame, 0.56, 0.022, 0);
-      // Angled ~34° reclined seat & backrest matching incline_bench_db athlete coordinates
-      addBox(group, 0.065, 0.42, 0.065, materials.machineFrame, 0.2, 0.21, 0);
-      addBox(group, 0.36, 0.068, 0.34, materials.leatherPad, 0.19, 0.45, 0, 0, 0, 0.22);
-      addBox(group, 0.76, 0.072, 0.34, materials.leatherPad, -0.21, 0.73, 0, 0, 0, -0.58);
-      addBox(group, 0.06, 0.68, 0.06, materials.chrome, -0.36, 0.39, 0, 0, 0, 0.3);
-      // Rear upright overhead pivot gantry
-      [-0.36, 0.36].forEach((zOff) => {
-        addBox(group, 0.075, 1.72, 0.075, materials.machineFrame, -0.68, 0.86, zOff);
+      // Authentic Hammer Strength / DHZ Iso-Lateral Plate-Loaded Incline Press (پرس بالاسینه دستگاه)
+      // Heavy H-base frame & front foot cross-brace
+      addBox(group, 1.56, 0.06, 0.12, materials.machineFrame, -0.06, 0.03, 0);
+      addBox(group, 0.11, 0.05, 0.92, materials.machineFrame, -0.74, 0.025, 0);
+      addBox(group, 0.11, 0.05, 0.78, materials.machineFrame, 0.58, 0.025, 0);
+
+      // Angled ergonomic seat, backrest (~44° reclined) & headrest matching athlete torso
+      addBox(group, 0.07, 0.42, 0.07, materials.machineFrame, 0.2, 0.21, 0);
+      addBox(group, 0.36, 0.072, 0.35, materials.leatherPad, 0.19, 0.44, 0, 0, 0, 0.24);
+      addBox(group, 0.68, 0.075, 0.34, materials.leatherPad, -0.14, 0.71, 0, 0, 0, -0.74);
+      addBox(group, 0.22, 0.072, 0.26, materials.leatherPad, -0.34, 0.95, 0, 0, 0, -0.74);
+      addBox(group, 0.065, 0.72, 0.065, materials.chrome, -0.28, 0.42, 0, 0, 0, 0.36);
+
+      // Twin heavy tilted A-frame steel gantry towers behind shoulders + wide overhead pivot axle
+      [-0.39, 0.39].forEach((zOff) => {
+        addBox(group, 0.085, 1.62, 0.085, materials.machineFrame, -0.62, 0.81, zOff, 0, 0, -0.08);
+        addBox(group, 0.065, 1.1, 0.065, materials.machineFrame, -0.44, 0.5, zOff, 0, 0, 0.32);
+        // Bearing collar housing cap
+        addCyl(group, 0.062, 0.062, 0.075, materials.chrome, -0.56, 1.56, zOff, Math.PI / 2, 0, 0, 14);
       });
-      addCyl(group, 0.03, 0.03, 0.88, materials.chrome, -0.68, 1.66, 0, Math.PI / 2, 0, 0, 14);
-      // Cross-brace behind seat
-      addBox(group, 0.065, 0.065, 0.76, materials.machineFrame, -0.68, 1.12, 0);
+      addBox(group, 0.08, 0.08, 0.88, materials.machineFrame, -0.56, 1.56, 0);
+      addBox(group, 0.07, 0.07, 0.84, materials.machineFrame, -0.64, 1.05, 0);
+      addCyl(group, 0.03, 0.03, 0.94, materials.chrome, -0.56, 1.56, 0, Math.PI / 2, 0, 0, 14);
 
-      // Dynamic lever arms pinned to upper rear pivots [-0.68, 1.66, ±0.36], tracking hands exactly
-      const pivotL = new THREE.Vector3(-0.68, 1.66, -0.36);
-      const pivotR = new THREE.Vector3(-0.68, 1.66, 0.36);
-      const armL = new THREE.Mesh(track(new THREE.CylinderGeometry(0.026, 0.026, 1, 10)), materials.machineAccent);
-      const armR = new THREE.Mesh(track(new THREE.CylinderGeometry(0.026, 0.026, 1, 10)), materials.machineAccent);
-      const gripL = addCyl(group, 0.022, 0.022, 0.16, materials.gripAccent, 0, 1, 0, Math.PI / 2, 0, 0, 10);
-      const gripR = addCyl(group, 0.022, 0.022, 0.16, materials.gripAccent, 0, 1, 0, Math.PI / 2, 0, 0, 10);
-      // Side weight plates moving mid-way along each lever arm
-      const plateL = addCyl(group, 0.15, 0.15, 0.04, materials.rubberPlate, 0, 1.2, -0.45, Math.PI / 2, 0, 0, 18);
-      const plateR = addCyl(group, 0.15, 0.15, 0.04, materials.rubberPlate, 0, 1.2, 0.45, Math.PI / 2, 0, 0, 18);
-      const capL = addCyl(group, 0.095, 0.095, 0.045, materials.plateAccent, 0, 1.2, -0.45, Math.PI / 2, 0, 0, 16);
-      const capR = addCyl(group, 0.095, 0.095, 0.045, materials.plateAccent, 0, 1.2, 0.45, Math.PI / 2, 0, 0, 16);
-      group.add(armL, armR);
+      // Two independent articulated square-tube iso-lateral lever arm assemblies
+      const buildIsoArm = (side: -1 | 1) => {
+        const pivot = new THREE.Group();
+        pivot.position.set(-0.56, 1.56, side * 0.39);
+        // Upper heavy square arm extending downward & forward to elbow bend
+        addBox(pivot, 0.072, 0.68, 0.065, materials.machineAccent, 0.24, -0.25, 0, 0, 0, 0.72);
+        // Lower forward arm extending into the press handle
+        addBox(pivot, 0.062, 0.42, 0.058, materials.machineAccent, 0.54, -0.54, -side * 0.02, 0, 0, 0.46);
+        // Horizontal press handle + lime knurled grip zone
+        addCyl(pivot, 0.022, 0.022, 0.22, materials.chrome, 0.59, -0.62, -side * 0.08, Math.PI / 2, 0, 0, 12);
+        addCyl(pivot, 0.026, 0.026, 0.14, materials.gripAccent, 0.59, -0.62, -side * 0.08, Math.PI / 2, 0, 0, 12);
+        // Side Olympic weight horn bracket extending outward with dual stacked bumper plates
+        addCyl(pivot, 0.024, 0.024, 0.28, materials.chrome, 0.36, -0.36, side * 0.14, Math.PI / 2, 0, 0, 12);
+        addCyl(pivot, 0.175, 0.175, 0.04, materials.rubberPlate, 0.36, -0.36, side * 0.16, Math.PI / 2, 0, 0, 20);
+        addCyl(pivot, 0.115, 0.115, 0.044, materials.plateAccent, 0.36, -0.36, side * 0.16, Math.PI / 2, 0, 0, 18);
+        addCyl(pivot, 0.135, 0.135, 0.036, materials.rubberPlate, 0.36, -0.36, side * 0.215, Math.PI / 2, 0, 0, 18);
+        addCyl(pivot, 0.045, 0.045, 0.034, materials.chrome, 0.36, -0.36, side * 0.26, Math.PI / 2, 0, 0, 12);
+        group.add(pivot);
+        return pivot;
+      };
+      const armL = buildIsoArm(-1);
+      const armR = buildIsoArm(1);
 
-      updaters.push((rig) => {
-        gripL.position.copy(rig.leftHandPos);
-        gripR.position.copy(rig.rightHandPos);
-        stretchCylinderBetween(armL, pivotL, rig.leftHandPos);
-        stretchCylinderBetween(armR, pivotR, rig.rightHandPos);
-        plateL.position.lerpVectors(pivotL, rig.leftHandPos, 0.52);
-        plateL.position.z -= 0.085;
-        capL.position.copy(plateL.position);
-        plateR.position.lerpVectors(pivotR, rig.rightHandPos, 0.52);
-        plateR.position.z += 0.085;
-        capR.position.copy(plateR.position);
+      updaters.push((rig, progress) => {
+        // Pivot smoothly from upper-chest stretch upward & slightly inward (converging press arc)
+        const pitchL = Math.atan2(rig.leftHandPos.y - 1.56, rig.leftHandPos.x + 0.56);
+        const pitchR = Math.atan2(rig.rightHandPos.y - 1.56, rig.rightHandPos.x + 0.56);
+        armL.rotation.z = pitchL + 0.81;
+        armR.rotation.z = pitchR + 0.81;
+        // Subtle inward convergence toward lockout
+        armL.rotation.y = -progress * 0.09;
+        armR.rotation.y = progress * 0.09;
       });
       break;
     }

@@ -225,7 +225,7 @@ export function createHumanRig3D(materials: StudioMaterials): HumanRig3D {
 
   // ================= 3. NECK & SCULPTED HEAD =================
   const neckMesh = new THREE.Mesh(
-    trackGeo(new THREE.CylinderGeometry(0.052, 0.062, 0.1, 12)),
+    trackGeo(new THREE.CylinderGeometry(0.056, 0.068, 0.135, 12)),
     materials.athleteHead
   );
   neckMesh.castShadow = true;

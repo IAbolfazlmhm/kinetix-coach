@@ -467,7 +467,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     title={d.dateISO}
                     className={`h-7 w-full max-w-[26px] rounded-lg transition-transform ${
                       d.trained
-                        ? 'bg-[#C8F135] shadow-[0_0_12px_-3px_rgba(200,241,53,0.6)]'
+                        ? 'bg-[#C8F135] shadow-[0_2px_8px_-2px_rgba(200,241,53,0.45)]'
                         : d.warmedUp
                           ? 'bg-[#2DD4BF]/35 border border-[#2DD4BF]/60'
                           : d.isToday

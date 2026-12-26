@@ -1,11 +1,12 @@
 import { Exercise } from '../types/workout';
 
 /**
- * 16 verified, biomechanically coached movements added after auditing the user's
- * reference workout sheets (bringing the universal 3D catalog from 45 → 61).
+ * 17 verified, biomechanically coached movements added after auditing the user's
+ * reference workout sheets (bringing the universal 3D catalog from 45 → 62).
  * Spelling & Persian gym slang clarified (e.g., "هاگ پا" -> Machine Hack Squat,
  * "کول هالتر" -> Barbell Upright Row, "دمبل چرخشی" -> Seated Dumbbell Arnold Press,
- * "دمبل موازی بالا" -> Incline Neutral-Grip Dumbbell Press, "پشت بازو پرسی" -> Close-Grip Bench Press).
+ * "دمبل موازی بالا" -> Incline Neutral-Grip Dumbbell Press, "پشت بازو پرسی" -> Close-Grip Bench Press,
+ * "جلو بازو هالتر نیمه پایین + کامل" -> Barbell Curl Bottom-Half + Full).
  */
 export const PHOTO_PACK_EXERCISES: Exercise[] = [
   {
@@ -913,7 +914,7 @@ export const PHOTO_PACK_EXERCISES: Exercise[] = [
     },
     referenceSources: ['Exercises.com.au Cable Preacher Curl', 'NSCA Biceps Isolation'],
   },
-  // === 6 VERIFIED CHEST & TRICEPS MOVES FROM NEW PHOTO (55 → 61) ===
+  // === 7 VERIFIED CHEST, TRICEPS & BICEPS MOVES FROM PHOTOS (55 → 62) ===
   {
     id: 'incline_machine_chest_press',
     dayId: 'catalog',
@@ -1453,5 +1454,94 @@ export const PHOTO_PACK_EXERCISES: Exercise[] = [
       en: '1 easy warm-up set × 6 reps.',
     },
     referenceSources: ['Colossus Fitness Diamond Push-Up', 'NSCA Bodyweight Pressing'],
+  },
+  {
+    id: 'barbell_curl_half_full',
+    dayId: 'catalog',
+    order: 62,
+    nameFa: 'جلو بازو هالتر (نیمه پایین + کامل)',
+    nameEn: 'Barbell Curl (Bottom-Half + Full)',
+    prescribedSets: 3,
+    targetReps: 20,
+    equipmentCategory: 'barbell',
+    equipmentLabel: { fa: 'هالتر صاف یا EZ', en: 'Straight / EZ Barbell' },
+    exerciseType: 'isolation',
+    difficulty: 'intermediate',
+    restCategory: 'isolation',
+    weightMode: 'total',
+    weightIncrementKg: 2.5,
+    motionPattern: 'barbell_curl_half_full',
+    primaryMuscles: ['biceps', 'brachialis'],
+    secondaryMuscles: ['forearms'],
+    whatItImproves: {
+      fa: 'افزایش زمان تحت تنش و پمپ فوق‌العاده جلو بازو با ترکیب تکرارهای نیمه پایین (تا ۹۰ درجه) و سپس تکرارهای دامنه کامل.',
+      en: 'Maximizes biceps metabolic tension and stretch-position stimulus by pairing bottom-half curls (0–90°) directly with full-ROM curls.',
+    },
+    startingPosition: {
+      fa: 'صاف بایستید، پاها به عرض شانه، میله هالتر با گریپ زیر دست (کف دست رو به بالا) به عرض شانه جلو ران‌ها.',
+      en: 'Stand tall, feet shoulder-width, supinated grip on the barbell right in front of your thighs.',
+    },
+    stepByStep: [
+      { fa: 'فاز ۱ (نیمه پایین): آرنج‌ها را کنار تنه قفل کنید و میله را فقط تا زاویه ۹۰ درجه ساعد بالا بیاورید.', en: 'Phase 1 (Bottom Half): Pin elbows by your ribs and curl halfway until forearms reach parallel (90°).' },
+      { fa: 'با کنترل کامل میله را تا پایین برگردانید (تکرارهای نیمه پایین).', en: 'Lower smoothly back to full elbow extension before repeating your bottom-half reps.' },
+      { fa: 'فاز ۲ (دامنه کامل): بدون استراحت، میله را از پایین تا نزدیک شانه (انقباض کامل) بالا بیاورید.', en: 'Phase 2 (Full ROM): Immediately transition into full-range curls up toward shoulder height.' },
+      { fa: 'در پایین هر تکرار حرکت را بدون تاب دادن کمر یا تاباندن شانه کنترل کنید.', en: 'Lower under control on every rep without swinging your hips or lower back.' },
+    ],
+    breathing: {
+      fa: 'در بالا آوردن میله بازدم و در پایین آوردن دم.',
+      en: 'Exhale while curling up; inhale on the controlled descent.',
+    },
+    rangeOfMotion: {
+      fa: 'فاز اول: ۰ تا ۹۰ درجه (نیمه پایین). فاز دوم: ۰ تا انقباض کامل جلو بازو.',
+      en: 'Half reps: bottom stretch to 90° forearm angle; full reps: full stretch to peak squeeze.',
+    },
+    tempo: {
+      eccentric: '2s',
+      pause: '0.5s',
+      concentric: '1s',
+      explanation: { fa: 'ریتم روان و بدون ضربه برای حفظ تنش پیوسته در هر دو فاز.', en: 'Smooth continuous rhythm eliminating momentum across both phases.' },
+    },
+    postureAlignment: {
+      fa: 'شکم منقبض، باسن سفت، سر در راستای ستون فقرات و شانه‌ها رو به عقب و پایین.',
+      en: 'Braced abs, glutes squeezed, shoulders depressed, neck neutral.',
+    },
+    bodyStabilization: {
+      fa: 'اگر کمر شروع به تاب خوردن کرد، پشت به دیوار یا وزنه‌ای کمی سبک‌تر انتخاب کنید.',
+      en: 'Use a slightly lighter load than standard barbell curls so momentum never takes over.',
+    },
+    whereToFeel: {
+      fa: 'سوزش عمیق و کشش پرقدرت در شکم جلو بازو و بخش براکیالیس.',
+      en: 'Deep burn across the mid/lower biceps belly and brachialis.',
+    },
+    whatNotToFeel: {
+      fa: 'درد در گودی کمر یا فشار روی جلوی شانه.',
+      en: 'Lower-back arching or anterior shoulder rolling.',
+    },
+    coachTips: [
+      { fa: 'در برنامه ۱۰+۱۰ یعنی ۱۰ تکرار نیمه پایین و بلافاصله ۱۰ تکرار کامل بدون زمین گذاشتن میله.', en: 'For 10+10, perform 10 bottom-half reps followed immediately by 10 full-ROM reps unbroken.' },
+    ],
+    mistakes: [
+      {
+        title: { fa: 'بالا آوردن زیاد در فاز نیمه پایین', en: 'Curling Too High on Half Reps' },
+        whyItHappens: { fa: 'استفاده از تکانه و شتاب.', en: 'Momentum carries the bar past 90°.' },
+        whyItMatters: { fa: 'تفاوت تنش فاز اول و دوم را از بین می‌برد.', en: 'Removes the distinct constant-tension lower-range stimulus.' },
+        howToFix: { fa: 'دقیقاً وقتی ساعد موازی زمین شد مکث کوتاه کنید و برگردید.', en: 'Stop squarely when forearms are horizontal to the floor.' },
+      },
+    ],
+    safetyConsiderations: {
+      fa: 'اگر مچ دست روی میله صاف احساس فشار دارد، از میله EZ استفاده کنید.',
+      en: 'Switch to an EZ-curl bar if a straight bar irritates your wrists.',
+    },
+    spotterGuidance: {
+      fa: 'نیازی به یار کمکی نیست.',
+      en: 'Solo exercise; reduce weight rather than swinging.',
+    },
+    easierVariations: [{ fa: 'جلو بازو هالتر ایستاده (دامنه کامل)', en: 'Standing Barbell Bicep Curl' }],
+    harderVariations: [{ fa: 'جلو بازو ۲۱ (۷ پایین + ۷ بالا + ۷ کامل)', en: 'Barbell 21s Curl' }],
+    warmupProtocol: {
+      fa: '۱ ست سبک × ۸ تکرار کامل آرام.',
+      en: '1 light warm-up set × 8 smooth full reps.',
+    },
+    referenceSources: ['NSCA Barbell Curl Biomechanics', 'Biceps 21s Partial+Full Protocol'],
   },
 ];

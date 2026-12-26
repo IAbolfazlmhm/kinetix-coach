@@ -56,8 +56,8 @@ test('evaluateRepPhase follows concentric -> peak squeeze -> controlled eccentri
   assert.equal(evaluateRepPhase(0.97), 0, 'Reset pause should return to 0');
 });
 
-test('all 61 workout exercises map to a valid 3D animation config with finite evaluated poses', () => {
-  assert.equal(ALL_EXERCISES.length, 61, 'Exercise catalog should contain all 61 movements');
+test('all 62 workout exercises map to a valid 3D animation config with finite evaluated poses', () => {
+  assert.equal(ALL_EXERCISES.length, 62, 'Exercise catalog should contain all 62 movements');
   for (const ex of ALL_EXERCISES) {
     const cfg = EXERCISE_3D_CONFIGS[ex.motionPattern];
     assert.ok(cfg, `Missing 3D animation config for motionPattern: ${ex.motionPattern}`);
@@ -179,5 +179,45 @@ test('new chest & triceps pack enforces eccentric-first push-up phase and neutra
         `Cable clips head at norm=${norm}: cableY=${cableYAtHead.toFixed(3)}, headY=${pose.head[1]}`
       );
     }
+  }
+});
+
+test('reported 3D bugs stay fixed: smith squat reach, leg ext & calf knee gap, incline press reach, and half+full curl cycle', () => {
+  const smith = EXERCISE_3D_CONFIGS.smith_machine_squat;
+  for (const norm of [0, 0.25, 0.5, 0.75]) {
+    const { pose } = evaluateExercisePose(smith, norm);
+    const lHip: [number, number, number] = [pose.pelvis[0], pose.pelvis[1], pose.pelvis[2] - 0.105];
+    const legDist = vecLen(vecSub(pose.leftFoot, lHip));
+    assert.ok(legDist <= 0.84, `Smith squat leg snaps past 0.84m at norm=${norm}: ${legDist}`);
+  }
+
+  for (const id of ['leg_extension', 'seated_calf_raise'] as const) {
+    const cfg = EXERCISE_3D_CONFIGS[id];
+    for (const norm of [0, 0.25, 0.5, 0.75]) {
+      const { pose } = evaluateExercisePose(cfg, norm);
+      const hipSpread = pose.hipSpread ?? 0.105;
+      // When facing +Z, humanRig places leftHip at +X and rightHip at -X
+      const lHip: [number, number, number] = [pose.pelvis[0] + hipSpread, pose.pelvis[1], pose.pelvis[2]];
+      const rHip: [number, number, number] = [pose.pelvis[0] - hipSpread, pose.pelvis[1], pose.pelvis[2]];
+      const lK = solveTwoBoneIK(lHip, pose.leftFoot, 0.43, 0.41, pose.leftKneePole).mid;
+      const rK = solveTwoBoneIK(rHip, pose.rightFoot, 0.43, 0.41, pose.rightKneePole).mid;
+      const gap = vecLen(vecSub(lK, rK));
+      assert.ok(gap >= 0.22, `${id} knees too close at norm=${norm}: gap=${gap}`);
+    }
+  }
+
+  const halfFull = EXERCISE_3D_CONFIGS.barbell_curl_half_full;
+  const halfPeak = evaluateExercisePose(halfFull, 0.22).progress;
+  const fullPeak = evaluateExercisePose(halfFull, 0.72).progress;
+  assert.ok(halfPeak > 0.35 && halfPeak < 0.55, `Expected half-rep peak near 0.48, got ${halfPeak}`);
+  assert.ok(fullPeak > 0.9, `Expected full-rep peak near 1.0, got ${fullPeak}`);
+
+  // Confirm incline machine chest press stays comfortably inside arm reach (<= 0.58m)
+  const incM = EXERCISE_3D_CONFIGS.incline_machine_chest_press;
+  for (const norm of [0, 0.5]) {
+    const { pose } = evaluateExercisePose(incM, norm);
+    const sh: [number, number, number] = [pose.chest[0], pose.chest[1] + 0.02, -0.21];
+    const armDist = vecLen(vecSub(pose.leftHand, sh));
+    assert.ok(armDist <= 0.58, `Incline machine press arm exceeds 0.58m at norm=${norm}: ${armDist}`);
   }
 });

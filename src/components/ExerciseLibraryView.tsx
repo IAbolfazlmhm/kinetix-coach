@@ -1,4 +1,4 @@
-// Searchable and filterable universal exercise library across all 61 coached movements.
+// Searchable and filterable universal exercise library across all 62 coached movements.
 // Optimized for buttery mobile scrolling & typing: compact flat cards (no per-card shadow overdraw),
 // content-visibility with `auto` cached height, precomputed search index, useDeferredValue,
 // O(1) Set lookups, and React.memo cards.

@@ -156,7 +156,7 @@ export const WorkoutPlanView: React.FC<WorkoutPlanViewProps> = ({
       </div>
 
       {/* Clean Day Summary Card */}
-      <section className="kx-surface-hero overflow-hidden rounded-3xl p-5 space-y-4">
+      <section className="kx-surface-hero rounded-3xl p-5 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="text-lg font-extrabold text-white">{dayPlan.name[lang]}</h2>

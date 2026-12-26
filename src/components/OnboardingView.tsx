@@ -106,13 +106,14 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-          className="kx-surface-hero relative overflow-hidden rounded-3xl p-6 sm:p-10"
+          className="kx-surface-hero relative rounded-3xl p-6 sm:p-10"
         >
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-28 -end-24 h-72 w-72 rounded-full"
-            style={{ background: 'radial-gradient(circle, rgba(200,241,53,0.14) 0%, transparent 70%)' }}
-          />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl">
+            <div
+              className="absolute -top-28 -end-24 h-72 w-72 rounded-full"
+              style={{ background: 'radial-gradient(circle, rgba(200,241,53,0.14) 0%, transparent 70%)' }}
+            />
+          </div>
 
           <div className="relative max-w-2xl space-y-4">
             <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl leading-[1.15]">
@@ -122,8 +123,8 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
             </h1>
             <p className="text-sm leading-relaxed text-[#98A0AE] sm:text-base">
               {lang === 'fa'
-                ? 'با ۶۱ حرکت استاندارد و مدل سه‌بعدی تعاملی، استودیو گرم‌کردن سه‌بعدی، قالب‌های علمی آماده، تحلیل تعادل عضلات و محاسبه هوشمند وزنه شروع — کاملاً آفلاین و بدون نیاز به ثبت‌نام.'
-                : '61 coached exercises with interactive Three.js biomechanics, a Guided 3D Warm-Up Studio, customizable weekly splits, live muscle-balance heatmaps, and smart weight calibration — offline-ready from day one.'}
+                ? 'با ۶۲ حرکت استاندارد و مدل سه‌بعدی تعاملی، استودیو گرم‌کردن سه‌بعدی، قالب‌های علمی آماده، تحلیل تعادل عضلات و محاسبه هوشمند وزنه شروع — کاملاً آفلاین و بدون نیاز به ثبت‌نام.'
+                : '62 coached exercises with interactive Three.js biomechanics, a Guided 3D Warm-Up Studio, customizable weekly splits, live muscle-balance heatmaps, and smart weight calibration — offline-ready from day one.'}
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-2">

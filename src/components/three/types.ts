@@ -94,7 +94,7 @@ export interface Exercise3DConfig {
   /** True for static holds like plank */
   isIsometric?: boolean;
   /** Continuous procedural override for fluid mobility warm-up loops */
-  cyclicOverride?: 'arm_circles' | 'leg_swings' | 'torso_twist' | 'march' | 'overhead_lat' | 'scap_prep';
+  cyclicOverride?: 'arm_circles' | 'leg_swings' | 'torso_twist' | 'march' | 'overhead_lat' | 'scap_prep' | 'half_full_curl';
   /** Recommended camera framing */
   defaultCamera: CameraPresetId;
   cameraTarget: Vec3;

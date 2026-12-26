@@ -563,9 +563,9 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
         animate={{ opacity: 1, y: 0 }}
         className="mx-auto max-w-2xl space-y-6 pb-10"
       >
-        <section className="kx-surface-hero relative overflow-hidden rounded-3xl p-6 text-center sm:p-7">
+        <section className="kx-surface-hero relative rounded-3xl p-6 text-center sm:p-7">
           {/* Lightweight CSS confetti burst */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-44 overflow-hidden" aria-hidden="true">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-44 overflow-hidden rounded-t-3xl" aria-hidden="true">
             {confettiPieces.map((p, idx) => (
               <span
                 key={idx}
@@ -583,7 +583,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
             ))}
           </div>
 
-          <div className="relative mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#C8F135] text-[#08090C] shadow-[0_12px_30px_-8px_rgba(200,241,53,0.55)]">
+          <div className="relative mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#C8F135] text-[#08090C] shadow-[0_6px_18px_-6px_rgba(200,241,53,0.48)]">
             <Trophy className="h-7 w-7" />
           </div>
           <p className="kx-eyebrow relative mt-4 text-[#C8F135]">
@@ -1354,7 +1354,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
           )}
 
           {/* Prescribed Working Sets — Clean Tabular Rows with Hairline Dividers */}
-          <div className="overflow-hidden rounded-2xl bg-[#0B0D12]/80">
+          <div className="rounded-2xl bg-[#0B0D12]/80 px-1 py-0.5">
             <div
               className={`grid items-center gap-2 border-b border-white/[0.06] px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-[#616878] ${
                 showEffortColumn
@@ -1501,7 +1501,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                         }
                         className={`flex h-9 w-11 items-center justify-center rounded-xl transition-colors ${
                           set.completed
-                            ? 'bg-[#C8F135] text-[#08090C] shadow-[0_4px_14px_-4px_rgba(200,241,53,0.6)]'
+                            ? 'bg-[#C8F135] text-[#08090C] shadow-[0_2px_8px_-2px_rgba(200,241,53,0.45)]'
                             : 'bg-white/[0.07] text-zinc-300 hover:bg-white/[0.14]'
                         }`}
                       >

@@ -120,6 +120,7 @@ export type MotionPatternId =
   | 'overhead_cable_triceps_ext'
   | 'close_grip_bench_press'
   | 'close_grip_push_up'
+  | 'barbell_curl_half_full'
   | 'warmup_cardio'
   | 'warmup_arm_circles'
   | 'warmup_scap_wrist'
