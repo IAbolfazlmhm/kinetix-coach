@@ -178,17 +178,17 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 16, scale: 0.98 }}
         transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-        className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-white/12 bg-[#13161E] shadow-2xl sm:rounded-3xl"
+        className="kx-modal-panel flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl"
       >
         {/* Sticky Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-white/8 px-4 py-3.5 sm:px-6">
+        <div className="flex items-center justify-between gap-3 border-b border-white/[0.065] px-4 py-3.5 sm:px-6">
           <div className="min-w-0">
             <h2 id="edit-session-title" className="truncate text-base font-bold text-white sm:text-lg">
               {lang === 'fa' ? 'ویرایش جزئیات جلسه تمرینی' : 'Edit Saved Workout Session'}
             </h2>
-            <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-zinc-400">
+            <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[#98A0AE]">
               <span>
-                <span className="font-num font-semibold text-zinc-200">{liveMetrics.workingSets}</span>{' '}
+                <span className="font-num font-semibold text-[#F4F5F7]">{liveMetrics.workingSets}</span>{' '}
                 {lang === 'fa' ? 'ست کاری' : 'working sets'}
               </span>
               <span aria-hidden="true">·</span>
@@ -201,7 +201,7 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label={lang === 'fa' ? 'بستن' : 'Close'}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#0D1016] text-zinc-400 transition hover:text-white"
+            className="kx-btn-tonal flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#98A0AE] hover:text-white"
           >
             <X className="h-5 w-5" />
           </button>
@@ -210,12 +210,12 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
         {/* Scrollable Content */}
         <div className="flex-1 space-y-5 overflow-y-auto px-4 py-4 sm:px-6">
           {/* Session Meta Grid: Day, Date, Duration */}
-          <div className="grid grid-cols-1 gap-3 rounded-2xl border border-white/8 bg-[#0D1016] p-4 sm:grid-cols-3">
+          <div className="kx-well grid grid-cols-1 gap-3 p-4 sm:grid-cols-3">
             {/* Day Selector */}
             <div>
               <label
                 htmlFor="edit-sess-day"
-                className="mb-1.5 block text-[11px] font-semibold text-zinc-400"
+                className="mb-1.5 block text-[11px] font-semibold text-[#98A0AE]"
               >
                 {lang === 'fa' ? 'روز برنامه' : 'Workout Day'}
               </label>
@@ -223,7 +223,7 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
                 id="edit-sess-day"
                 value={draft.dayId}
                 onChange={(e) => handleDayChange(e.target.value as DayId)}
-                className="min-h-[42px] w-full rounded-xl border border-white/12 bg-[#141720] px-3 py-2 text-xs font-semibold text-white focus:border-[#C8F135] focus:outline-none"
+                className="kx-input min-h-[42px] w-full rounded-xl px-3 py-2 text-xs font-semibold"
               >
                 {!WORKOUT_DAYS.some((d) => d.id === draft.dayId) && (
                   <option value={draft.dayId}>
@@ -242,7 +242,7 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
             <div>
               <label
                 htmlFor="edit-sess-date"
-                className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold text-zinc-400"
+                className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold text-[#98A0AE]"
               >
                 <Calendar className="h-3.5 w-3.5 text-[#C8F135]" />
                 <span>{lang === 'fa' ? 'تاریخ تمرین' : 'Workout Date'}</span>
@@ -253,7 +253,7 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
                 required
                 value={draft.dateISO}
                 onChange={(e) => setDraft((prev) => ({ ...prev, dateISO: e.target.value }))}
-                className="font-num min-h-[42px] w-full rounded-xl border border-white/12 bg-[#141720] px-3 py-2 text-xs font-semibold text-white focus:border-[#C8F135] focus:outline-none"
+                className="kx-input font-num min-h-[42px] w-full rounded-xl px-3 py-2 text-xs font-semibold"
               />
             </div>
 
@@ -261,7 +261,7 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
             <div>
               <label
                 htmlFor="edit-sess-duration"
-                className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold text-zinc-400"
+                className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold text-[#98A0AE]"
               >
                 <Clock className="h-3.5 w-3.5 text-[#C8F135]" />
                 <span>{lang === 'fa' ? 'مدت زمان (دقیقه)' : 'Duration (min)'}</span>
@@ -276,7 +276,7 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
                     }))
                   }
                   aria-label="-5 minutes"
-                  className="flex h-[42px] w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#141720] text-zinc-300 hover:text-white"
+                  className="kx-btn-tonal flex h-[42px] w-9 shrink-0 items-center justify-center rounded-xl text-[#98A0AE] hover:text-white"
                 >
                   <Minus className="h-3.5 w-3.5" />
                 </button>
@@ -292,7 +292,7 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
                       durationMinutes: Math.max(1, Math.min(360, Number(e.target.value) || 1)),
                     }))
                   }
-                  className="font-num min-h-[42px] w-full rounded-xl border border-white/12 bg-[#141720] px-2 py-2 text-center text-sm font-bold text-white focus:border-[#C8F135] focus:outline-none"
+                  className="kx-input font-num min-h-[42px] w-full rounded-xl px-2 py-2 text-center text-sm font-bold"
                 />
                 <button
                   type="button"
@@ -303,7 +303,7 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
                     }))
                   }
                   aria-label="+5 minutes"
-                  className="flex h-[42px] w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#141720] text-zinc-300 hover:text-white"
+                  className="kx-btn-tonal flex h-[42px] w-9 shrink-0 items-center justify-center rounded-xl text-[#98A0AE] hover:text-white"
                 >
                   <Plus className="h-3.5 w-3.5" />
                 </button>
@@ -314,7 +314,7 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
             <div className="sm:col-span-3">
               <label
                 htmlFor="edit-sess-note"
-                className="mb-1.5 block text-[11px] font-semibold text-zinc-400"
+                className="mb-1.5 block text-[11px] font-semibold text-[#98A0AE]"
               >
                 {lang === 'fa' ? 'یادداشت کلی جلسه (اختیاری)' : 'Session Note (optional)'}
               </label>
@@ -328,7 +328,7 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
                     ? 'مثلاً سطح انرژی خوب بود، تمرین با کنترل عالی...'
                     : 'e.g. Strong energy, clean control on all sets...'
                 }
-                className="min-h-[40px] w-full rounded-xl border border-white/10 bg-[#141720] px-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-[#C8F135] focus:outline-none"
+                className="kx-input min-h-[40px] w-full rounded-xl px-3 py-2 text-xs placeholder-[#616878]"
               />
             </div>
           </div>
@@ -344,7 +344,7 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
             </div>
 
             {draft.exercises.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-white/12 bg-[#0D1016] p-5 text-center text-xs text-zinc-400">
+              <div className="kx-well border border-dashed border-white/[0.1] p-5 text-center text-xs text-[#98A0AE]">
                 {lang === 'fa'
                   ? 'هیچ حرکتی در این جلسه باقی نمانده است. از پایین حرکت اضافه کنید یا جلسه را حذف کنید.'
                   : 'No exercises left in this session. Add an exercise below or delete the session.'}
@@ -369,7 +369,7 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
                 return (
                   <div
                     key={`${exLog.exerciseId}-${exIdx}`}
-                    className="space-y-3 rounded-2xl border border-white/8 bg-[#0D1016] p-3.5 sm:p-4"
+                    className="kx-well space-y-3 p-3.5 sm:p-4"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
@@ -381,7 +381,7 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
                             : exLog.exerciseId}
                         </div>
                         {exDef && (
-                          <div className="mt-0.5 text-[11px] text-zinc-400">
+                          <div className="mt-0.5 text-[11px] text-[#98A0AE]">
                             {lang === 'fa' ? exDef.nameEn : exDef.nameFa}
                           </div>
                         )}
@@ -394,16 +394,16 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
                             ? `حذف حرکت ${exDef?.nameFa ?? exLog.exerciseId}`
                             : `Remove ${exDef?.nameEn ?? exLog.exerciseId}`
                         }
-                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/8 bg-[#141720] text-zinc-400 transition hover:border-red-500/40 hover:text-red-400"
+                        className="kx-btn-tonal inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#98A0AE] hover:text-rose-400"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
 
                     {/* Sets Table */}
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
                       <div
-                        className={`grid items-center gap-1.5 px-2 text-[10px] font-semibold text-zinc-400 sm:gap-2 ${
+                        className={`grid items-center gap-1.5 px-2 text-[10px] font-semibold text-[#616878] sm:gap-2 ${
                           effortTrackingMode !== 'off'
                             ? 'grid-cols-[28px_1fr_1fr_64px_72px]'
                             : 'grid-cols-[28px_1fr_1fr_72px]'
@@ -451,8 +451,8 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
                             key={s.id}
                             className={`grid items-center gap-1.5 rounded-xl border px-2 py-2 sm:gap-2 ${
                               s.completed
-                                ? 'border-[#C8F135]/20 bg-[#141923]'
-                                : 'border-white/6 bg-[#11141C] opacity-70'
+                                ? 'border-[#C8F135]/20 bg-[#C8F135]/[0.05]'
+                                : 'border-white/[0.05] bg-[#0B0D12] opacity-75'
                             } ${
                               effortTrackingMode !== 'off'
                                 ? 'grid-cols-[28px_1fr_1fr_64px_72px]'
@@ -470,8 +470,8 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
                               }
                               className={`font-num flex h-7 w-7 items-center justify-center rounded-lg text-[11px] font-bold ${
                                 s.isWarmup
-                                  ? 'bg-amber-500/20 text-amber-300'
-                                  : 'bg-white/6 text-zinc-200'
+                                  ? 'bg-[#F59E0B]/20 text-[#F59E0B]'
+                                  : 'bg-white/[0.06] text-[#F4F5F7]'
                               }`}
                             >
                               {s.isWarmup ? 'W' : sIdx + 1}
@@ -479,7 +479,7 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
 
                             {/* Weight Input */}
                             {isBodyweight ? (
-                              <div className="flex h-9 items-center justify-center rounded-lg bg-white/[0.03] text-[11px] text-zinc-500">
+                              <div className="flex h-9 items-center justify-center rounded-lg bg-white/[0.03] text-[11px] text-[#616878]">
                                 {lang === 'fa' ? 'وزن بدن' : 'BW'}
                               </div>
                             ) : (
@@ -494,7 +494,7 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
                                     weightKg: Math.max(0, parseFloat(e.target.value) || 0),
                                   })
                                 }
-                                className="font-num h-9 w-full min-w-0 rounded-lg border border-white/10 bg-[#0A0B0E] px-2 text-center text-xs font-bold text-white focus:border-[#C8F135] focus:outline-none"
+                                className="kx-input font-num h-9 w-full min-w-0 rounded-lg px-2 text-center text-xs font-bold"
                               />
                             )}
 
@@ -510,7 +510,7 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
                                   reps: Math.max(0, parseInt(e.target.value, 10) || 0),
                                 })
                               }
-                              className="font-num h-9 w-full min-w-0 rounded-lg border border-white/10 bg-[#0A0B0E] px-2 text-center text-xs font-bold text-white focus:border-[#C8F135] focus:outline-none"
+                              className="kx-input font-num h-9 w-full min-w-0 rounded-lg px-2 text-center text-xs font-bold"
                             />
 
                             {/* Optional Effort Column */}
@@ -520,7 +520,7 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
                                 onClick={() =>
                                   updateSet(exIdx, s.id, { rir: nextSimpleFeelRir(s.rir) })
                                 }
-                                className="h-9 w-16 rounded-lg border border-white/10 bg-[#0A0B0E] px-1.5 text-[11px] font-semibold text-zinc-200 hover:border-[#C8F135]/50"
+                                className="kx-input h-9 w-16 rounded-lg px-1.5 text-[11px] font-semibold"
                               >
                                 {simpleLabel}
                               </button>
@@ -533,7 +533,7 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
                                     rir: e.target.value === '' ? null : Number(e.target.value),
                                   })
                                 }
-                                className="font-num h-9 w-16 rounded-lg border border-white/10 bg-[#0A0B0E] px-1 text-center text-[11px] text-white"
+                                className="kx-input font-num h-9 w-16 rounded-lg px-1 text-center text-[11px]"
                               >
                                 <option value="">—</option>
                                 {[0, 1, 2, 3, 4, 5].map((r) => (
@@ -560,8 +560,8 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
                                 }
                                 className={`flex h-9 w-9 items-center justify-center rounded-lg border transition ${
                                   s.completed
-                                    ? 'border-[#C8F135] bg-[#C8F135] text-[#0A0B0E]'
-                                    : 'border-white/12 bg-[#0A0B0E] text-zinc-500'
+                                    ? 'border-[#C8F135] bg-[#C8F135] text-[#08090C]'
+                                    : 'border-white/[0.1] bg-[#0B0D12] text-[#616878]'
                                 }`}
                               >
                                 <Check className="h-4 w-4" />
@@ -570,7 +570,7 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
                                 type="button"
                                 onClick={() => removeSetFromExercise(exIdx, s.id)}
                                 aria-label={lang === 'fa' ? 'حذف ست' : 'Remove set'}
-                                className="flex h-9 w-8 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-red-500/10 hover:text-red-400"
+                                className="flex h-9 w-8 items-center justify-center rounded-lg text-[#616878] transition hover:bg-rose-500/10 hover:text-rose-400"
                               >
                                 <X className="h-3.5 w-3.5" />
                               </button>
@@ -585,7 +585,7 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
                       <button
                         type="button"
                         onClick={() => addSetToExercise(exIdx)}
-                        className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-white/10 bg-[#141720] px-2.5 py-1 text-[11px] font-semibold text-zinc-200 transition hover:border-[#C8F135]/50 hover:text-[#C8F135]"
+                        className="kx-btn-tonal inline-flex min-h-[34px] items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold hover:text-[#C8F135]"
                       >
                         <Plus className="h-3.5 w-3.5" />
                         <span>{lang === 'fa' ? 'افزودن ست' : 'Add Set'}</span>
@@ -595,7 +595,7 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
                         value={exLog.exerciseNotes ?? ''}
                         onChange={(e) => updateExerciseNote(exIdx, e.target.value)}
                         placeholder={lang === 'fa' ? 'یادداشت حرکت...' : 'Exercise note...'}
-                        className="min-h-[34px] flex-1 min-w-[140px] rounded-lg border border-white/8 bg-[#141720] px-2.5 py-1 text-[11px] text-zinc-200 placeholder-zinc-500 focus:border-[#C8F135] focus:outline-none"
+                        className="kx-input min-h-[34px] min-w-[140px] flex-1 rounded-lg px-2.5 py-1 text-[11px] placeholder-[#616878]"
                       />
                     </div>
                   </div>
@@ -605,12 +605,12 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
 
             {/* Add Missing Exercise Picker */}
             {missingDayExercises.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-white/12 bg-[#0D1016] p-3">
+              <div className="kx-well flex flex-wrap items-center gap-2 border border-dashed border-white/[0.1] p-3">
                 <select
                   aria-label={lang === 'fa' ? 'افزودن حرکت از برنامه این روز' : 'Add exercise from day plan'}
                   value={addExerciseId}
                   onChange={(e) => setAddExerciseId(e.target.value)}
-                  className="min-h-[38px] flex-1 rounded-lg border border-white/10 bg-[#141720] px-2.5 py-1.5 text-xs text-white focus:border-[#C8F135] focus:outline-none"
+                  className="kx-input min-h-[38px] flex-1 rounded-lg px-2.5 py-1.5 text-xs"
                 >
                   <option value="">
                     {lang === 'fa'
@@ -627,7 +627,7 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
                   type="button"
                   disabled={!addExerciseId}
                   onClick={handleAddMissingExercise}
-                  className="inline-flex min-h-[38px] items-center gap-1 rounded-lg bg-[#1C202B] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#C8F135] hover:text-[#0A0B0E] disabled:opacity-40"
+                  className="kx-btn-tonal inline-flex min-h-[38px] items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold hover:bg-[#C8F135] hover:text-[#08090C] disabled:opacity-40"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>{lang === 'fa' ? 'افزودن' : 'Add'}</span>
@@ -638,13 +638,13 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
         </div>
 
         {/* Sticky Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-white/8 bg-[#0D1016] px-4 py-3.5 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-white/[0.065] bg-[#0B0D12] px-4 py-3.5 sm:px-6">
           {/* Delete Session with Inline Confirmation */}
           {!confirmDelete ? (
             <button
               type="button"
               onClick={() => setConfirmDelete(true)}
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-red-500/25 bg-red-500/10 px-3.5 py-2 text-xs font-semibold text-red-300 transition hover:bg-red-500/20"
+              className="kx-btn-danger inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
             >
               <Trash2 className="h-4 w-4" />
               <span>{lang === 'fa' ? 'حذف این روز' : 'Delete Session'}</span>
@@ -654,7 +654,7 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
               <button
                 type="button"
                 onClick={() => onDelete(session.id)}
-                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-red-500 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-red-600"
+                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-rose-500 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-rose-600"
               >
                 <Trash2 className="h-4 w-4" />
                 <span>{lang === 'fa' ? 'بله، حذف شود' : 'Confirm Delete'}</span>
@@ -662,7 +662,7 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmDelete(false)}
-                className="min-h-[42px] rounded-xl border border-white/10 px-3 py-2 text-xs text-zinc-400 hover:text-white"
+                className="kx-btn-tonal min-h-[42px] rounded-xl px-3 py-2 text-xs text-[#98A0AE] hover:text-white"
               >
                 {lang === 'fa' ? 'انصراف' : 'Cancel'}
               </button>
@@ -674,13 +674,13 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[42px] rounded-xl border border-white/10 bg-[#141720] px-4 py-2 text-xs font-semibold text-zinc-300 transition hover:text-white"
+              className="kx-btn-tonal min-h-[42px] rounded-xl px-4 py-2 text-xs font-semibold"
             >
               {lang === 'fa' ? 'انصراف' : 'Cancel'}
             </button>
             <button
               type="submit"
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#C8F135] px-5 py-2 text-xs font-bold text-[#0A0B0E] transition hover:brightness-105 active:scale-[0.98]"
+              className="kx-btn-volt inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-5 py-2 text-xs"
             >
               <Save className="h-4 w-4" />
               <span>{lang === 'fa' ? 'ذخیره تغییرات' : 'Save Changes'}</span>

@@ -142,14 +142,14 @@ export const WeightCalibrationModal: React.FC<WeightCalibrationModalProps> = ({
         initial={{ opacity: 0, y: 24, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-        className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-3xl border border-white/10 bg-[#13161E] p-5 shadow-2xl sm:rounded-2xl sm:p-6"
+        className="kx-modal-panel max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-3xl p-5 sm:rounded-3xl sm:p-6"
       >
-        <div className="flex items-start justify-between gap-4 border-b border-white/8 pb-4">
+        <div className="flex items-start justify-between gap-4 border-b border-white/[0.065] pb-4">
           <div>
             <h2 className="text-lg font-bold text-white">{t(UI_TEXT.calibration.title, lang)}</h2>
-            <p className="mt-1 text-xs text-zinc-400">
+            <p className="mt-1 text-xs text-[#98A0AE]">
               {lang === 'fa' ? exercise.nameFa : exercise.nameEn} ·{' '}
-              <span className="font-num text-zinc-300">
+              <span className="font-num text-[#F4F5F7]">
                 {exercise.prescribedSets} × {exercise.targetReps}
               </span>
             </p>
@@ -158,32 +158,32 @@ export const WeightCalibrationModal: React.FC<WeightCalibrationModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label={t(UI_TEXT.common.close, lang)}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 text-zinc-400 transition hover:bg-white/5 hover:text-white"
+            className="kx-btn-tonal flex h-10 w-10 items-center justify-center rounded-xl text-[#98A0AE] hover:text-white"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Simple Human Explanation (Zero RIR/RPE Jargon) */}
-        <div className="mt-4 rounded-xl border border-white/8 bg-[#0D1017] p-3.5">
+        <div className="kx-well mt-4 p-3.5">
           <div className="flex items-center gap-2 text-xs font-semibold text-[#C8F135]">
             <Info className="h-4 w-4 shrink-0" />
             <span>{t(UI_TEXT.calibration.rirExplainTitle, lang)}</span>
           </div>
-          <p className="mt-1.5 text-xs leading-relaxed text-zinc-300">
+          <p className="mt-1.5 text-xs leading-relaxed text-[#98A0AE]">
             {t(UI_TEXT.calibration.rirExplainBody, lang)}
           </p>
         </div>
 
         {/* Step 1: Warm-up reminder */}
-        <div className="mt-3.5 rounded-xl border border-white/8 bg-[#181C26] p-3.5 text-xs">
-          <div className="font-semibold text-zinc-200">{t(UI_TEXT.calibration.step1, lang)}</div>
-          <p className="mt-1 leading-relaxed text-zinc-400">{exercise.warmupProtocol[lang]}</p>
+        <div className="kx-well mt-3.5 p-3.5 text-xs">
+          <div className="font-semibold text-[#F4F5F7]">{t(UI_TEXT.calibration.step1, lang)}</div>
+          <p className="mt-1 leading-relaxed text-[#98A0AE]">{exercise.warmupProtocol[lang]}</p>
         </div>
 
         {/* Step 2: Test Set Form */}
         {isBodyweightOnly ? (
-          <div className="mt-4 space-y-3 rounded-xl border border-white/8 bg-[#181C26] p-4 text-sm text-zinc-300">
+          <div className="kx-well mt-4 space-y-3 p-4 text-sm text-[#98A0AE]">
             <p className="leading-relaxed">
               {lang === 'fa'
                 ? 'این حرکت با وزن بدن اجرا می‌شود و نیازی به وزنه خارجی نیست. تمرکز شما تکمیل تمام ست‌ها با دامنه کامل و تمپوی کنترل‌شده است.'
@@ -192,19 +192,19 @@ export const WeightCalibrationModal: React.FC<WeightCalibrationModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="w-full rounded-xl bg-[#C8F135] py-3 text-sm font-semibold text-[#0A0B0E]"
+              className="kx-btn-volt w-full rounded-xl py-3 text-sm"
             >
               {t(UI_TEXT.common.close, lang)}
             </button>
           </div>
         ) : (
           <form onSubmit={handleCalculate} className="mt-4 space-y-4">
-            <div className="text-xs font-semibold text-zinc-200">
+            <div className="text-xs font-semibold text-[#F4F5F7]">
               {t(UI_TEXT.calibration.step2, lang)}
             </div>
 
             {isPerDumbbell && (
-              <div className="rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
+              <div className="kx-badge-amber rounded-lg px-3 py-2 text-xs">
                 {lang === 'fa'
                   ? 'توجه: در حرکات دمبلی، وزن «هر یک دمبل» را وارد کنید (مثلاً ۱۰ کیلو برای هر دست).'
                   : 'Note: Enter the weight of EACH individual dumbbell (e.g., 10 kg per hand).'}
@@ -212,7 +212,7 @@ export const WeightCalibrationModal: React.FC<WeightCalibrationModalProps> = ({
             )}
 
             {isAssisted && (
-              <div className="rounded-lg border border-sky-500/25 bg-sky-500/10 px-3 py-2 text-xs text-sky-200">
+              <div className="kx-badge-teal rounded-lg px-3 py-2 text-xs">
                 {lang === 'fa'
                   ? 'توجه (دستگاه کمکی): وزنه‌ای که پین دستگاه رویش قرار دارد را وارد کنید. عدد بیشتر = کمک بیشتر (آسان‌تر).'
                   : 'Note (Assisted Machine): Enter the counterweight pin load. Higher kg = more assistance (easier).'}
@@ -223,7 +223,7 @@ export const WeightCalibrationModal: React.FC<WeightCalibrationModalProps> = ({
               <div>
                 <label
                   htmlFor="cal-test-weight"
-                  className="mb-1.5 block text-xs font-medium text-zinc-300"
+                  className="mb-1.5 block text-xs font-medium text-[#98A0AE]"
                 >
                   {isAssisted
                     ? lang === 'fa'
@@ -240,14 +240,14 @@ export const WeightCalibrationModal: React.FC<WeightCalibrationModalProps> = ({
                   value={testWeight}
                   onChange={(e) => setTestWeight(e.target.value)}
                   placeholder={isPerDumbbell ? '8' : isAssisted ? '35' : '30'}
-                  className="font-num w-full rounded-xl border border-white/10 bg-[#0A0B0E] px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:border-[#C8F135] focus:outline-none"
+                  className="kx-input font-num w-full rounded-xl px-3.5 py-2.5 text-sm placeholder-[#616878]"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="cal-test-reps"
-                  className="mb-1.5 block text-xs font-medium text-zinc-300"
+                  className="mb-1.5 block text-xs font-medium text-[#98A0AE]"
                 >
                   {t(UI_TEXT.calibration.testReps, lang)}
                 </label>
@@ -259,14 +259,14 @@ export const WeightCalibrationModal: React.FC<WeightCalibrationModalProps> = ({
                   inputMode="numeric"
                   value={testReps}
                   onChange={(e) => setTestReps(e.target.value)}
-                  className="font-num w-full rounded-xl border border-white/10 bg-[#0A0B0E] px-3.5 py-2.5 text-sm text-white focus:border-[#C8F135] focus:outline-none"
+                  className="kx-input font-num w-full rounded-xl px-3.5 py-2.5 text-sm"
                 />
               </div>
             </div>
 
             {/* 4 Plain Human Feel Cards (Replaces confusing RIR/RPE grids) */}
             <div>
-              <span className="mb-2 block text-xs font-medium text-zinc-300">
+              <span className="mb-2 block text-xs font-medium text-[#98A0AE]">
                 {t(UI_TEXT.calibration.difficultyLabel, lang)}
               </span>
               <div className="grid grid-cols-2 gap-2">
@@ -279,18 +279,18 @@ export const WeightCalibrationModal: React.FC<WeightCalibrationModalProps> = ({
                       onClick={() => setSelectedFeel(opt.id)}
                       className={`rounded-xl border p-3 text-start transition ${
                         active
-                          ? 'border-[#C8F135] bg-[#C8F135]/12 text-white'
-                          : 'border-white/10 bg-[#0A0B0E] text-zinc-300 hover:border-white/20'
+                          ? 'border-[#C8F135]/45 bg-[#C8F135]/10 text-white'
+                          : 'border-white/[0.065] bg-[#0B0D12] text-[#98A0AE] hover:border-white/[0.14]'
                       }`}
                     >
                       <div
                         className={`text-xs font-bold ${
-                          active ? 'text-[#C8F135]' : 'text-zinc-100'
+                          active ? 'text-[#C8F135]' : 'text-[#F4F5F7]'
                         }`}
                       >
                         {opt.title[lang]}
                       </div>
-                      <div className="mt-0.5 text-[11px] leading-snug text-zinc-400">
+                      <div className="mt-0.5 text-[11px] leading-snug text-[#616878]">
                         {opt.hint[lang]}
                       </div>
                     </button>
@@ -300,7 +300,7 @@ export const WeightCalibrationModal: React.FC<WeightCalibrationModalProps> = ({
             </div>
 
             {errorMsg && (
-              <p role="alert" className="text-xs font-medium text-red-400">
+              <p role="alert" className="text-xs font-medium text-rose-400">
                 {errorMsg}
               </p>
             )}

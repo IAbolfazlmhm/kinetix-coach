@@ -606,7 +606,7 @@ export default function App() {
                 type="button"
                 onClick={() => handleChangeLanguage(lang === 'fa' ? 'en' : 'fa')}
                 aria-label={lang === 'fa' ? 'Switch to English' : 'تغییر زبان به فارسی'}
-                className="inline-flex min-h-[36px] items-center justify-center rounded-xl border border-white/10 bg-[#141821] px-2.5 text-[11px] font-bold text-zinc-200 transition hover:bg-[#1B202C]"
+                className="kx-btn-tonal inline-flex min-h-[36px] items-center justify-center rounded-xl px-2.5 text-[11px] font-bold"
               >
                 {lang === 'fa' ? 'EN' : 'فا'}
               </button>
@@ -618,13 +618,12 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => handleNavClick('warmup')}
-                className={`inline-flex min-h-[36px] items-center gap-1.5 whitespace-nowrap rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition md:hidden ${
-                  isWarmupActive
-                    ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-300'
-                    : 'border-white/10 bg-[#141821] text-zinc-200 hover:bg-[#1B202C]'
+                aria-label={lang === 'fa' ? 'گرم‌کردن سه‌بعدی' : '3D Warm-Up'}
+                className={`inline-flex min-h-[36px] items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs font-semibold transition md:hidden ${
+                  isWarmupActive ? 'kx-badge-teal' : 'kx-btn-tonal text-[#2DD4BF]'
                 }`}
               >
-                <Flame className="h-3.5 w-3.5 text-[#C8F135]" />
+                <Flame className="h-3.5 w-3.5" />
               </button>
 
               {inLiveWorkout ? (

@@ -1,6 +1,6 @@
 // Performance trends, session comparisons, and body measurement tracking.
 import React, { useMemo, useState } from 'react';
-import { AnimatePresence } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   Award,
   BarChart3,
@@ -262,9 +262,11 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
             ? 'جلسه تمرینی'
             : 'Workout Session';
   };
+  const [activeTab, setActiveTab] = useState<'overview' | 'badges' | 'history'>('overview');
   const [selectedExerciseId, setSelectedExerciseId] = useState<string>('barbell_bench_press');
   const [compareA, setCompareA] = useState<string>('');
   const [compareB, setCompareB] = useState<string>('');
+  const [showCompare, setShowCompare] = useState(false);
   const [expandedSessionId, setExpandedSessionId] = useState<string | null>(null);
   const [editingSession, setEditingSession] = useState<WorkoutSession | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
@@ -356,7 +358,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
   const sessionObjB = sessions.find((s) => s.id === compareB);
 
   return (
-    <div className="space-y-6 pb-8">
+    <div className="mx-auto max-w-4xl space-y-5 pb-8">
       <header className="space-y-1">
         <p className="kx-eyebrow">
           {lang === 'fa' ? 'پایش عملکرد و دستاوردها' : 'Performance & Milestones'}
@@ -367,117 +369,219 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
         <p className="text-sm text-[#98A0AE]">{t(UI_TEXT.progress.subtitle, lang)}</p>
       </header>
 
-      {/* Athlete Rank & XP Hero + Achievement Cabinet */}
-      <section className="kx-surface-hero rounded-3xl p-5 sm:p-6 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#C8F135]/15 text-[#C8F135]">
-              <Crown className="h-6 w-6" />
+      {/* 3-Tab Segmented Navigation */}
+      <div className="kx-segmented" role="tablist" aria-label={t(UI_TEXT.progress.title, lang)}>
+        {(
+          [
+            { id: 'overview', fa: 'نمای کلی', en: 'Overview' },
+            {
+              id: 'badges',
+              fa: `نشان‌ها (${fmtNum(motivation.unlockedCount, lang)}/${fmtNum(motivation.badges.length, lang)})`,
+              en: `Badges (${motivation.unlockedCount}/${motivation.badges.length})`,
+            },
+            {
+              id: 'history',
+              fa: `تاریخچه (${fmtNum(sessions.length, lang)})`,
+              en: `History (${sessions.length})`,
+            },
+          ] as { id: 'overview' | 'badges' | 'history'; fa: string; en: string }[]
+        ).map((tab) => {
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setActiveTab(tab.id)}
+              className={`relative min-h-[40px] flex-1 rounded-xl px-2 py-2 text-xs font-bold transition-colors ${
+                active ? 'text-white' : 'text-[#98A0AE] hover:text-white'
+              }`}
+            >
+              {active && (
+                <motion.span
+                  layoutId="progress-tab-pill"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  className="absolute inset-0 rounded-xl border border-white/[0.08] bg-[#171A22] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
+                />
+              )}
+              <span className="relative z-10 flex items-center justify-center gap-1.5">
+                {active && <span className="h-1.5 w-1.5 rounded-full bg-[#C8F135]" />}
+                <span>{tab[lang]}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* ================= TAB 1: OVERVIEW ================= */}
+      {activeTab === 'overview' && (
+        <div className="space-y-4">
+          {/* Athlete Rank & XP Hero + Totals */}
+          <section className="kx-surface-hero space-y-4 rounded-3xl p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3.5">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#C8F135]/15 text-[#C8F135]">
+                  <Crown className="h-5 w-5" />
+                </div>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-num rounded-full bg-[#C8F135] px-2.5 py-0.5 text-[10px] font-extrabold text-[#08090C]">
+                      {lang === 'fa'
+                        ? `سطح ${fmtNum(motivation.rank.level, lang)}`
+                        : `LVL ${motivation.rank.level}`}
+                    </span>
+                    <h2 className="text-lg font-extrabold text-white">
+                      {motivation.rank.title[lang]}
+                    </h2>
+                  </div>
+                  <p className="mt-0.5 text-xs text-[#98A0AE]">
+                    {motivation.nextRank
+                      ? lang === 'fa'
+                        ? `${fmtNum(motivation.nextRank.minXp - motivation.totalXp, lang)} امتیاز تا ${motivation.nextRank.title.fa}`
+                        : `${motivation.nextRank.minXp - motivation.totalXp} XP to ${motivation.nextRank.title.en}`
+                      : lang === 'fa'
+                        ? 'بالاترین سطح ورزشکاری فعال است'
+                        : 'Peak athlete tier unlocked'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="text-end">
+                <div className="kx-eyebrow">{lang === 'fa' ? 'تجربه کل' : 'Total XP'}</div>
+                <div className="font-num mt-0.5 text-xl font-black text-[#C8F135]">
+                  {fmtNum(motivation.totalXp, lang)}
+                </div>
+              </div>
             </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-num rounded-full bg-[#C8F135] px-2.5 py-0.5 text-[10px] font-extrabold text-[#08090C]">
-                  {lang === 'fa'
-                    ? `سطح ${fmtNum(motivation.rank.level, lang)}`
-                    : `LVL ${motivation.rank.level}`}
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] text-[#98A0AE]">
+                <span>
+                  {motivation.nextRank ? motivation.nextRank.title[lang] : motivation.rank.title[lang]}
                 </span>
-                <h2 className="text-lg font-extrabold text-white">
-                  {motivation.rank.title[lang]}
+                <span className="font-num font-bold text-[#C8F135]">
+                  {fmtPercent(motivation.levelProgressPct, lang)}
+                </span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-white/[0.07]" dir="ltr">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-[#C8F135] to-[#2DD4BF] transition-all duration-500"
+                  style={{ width: `${motivation.levelProgressPct}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              <div className="kx-well p-3">
+                <div className="text-[10px] text-[#616878]">
+                  {lang === 'fa' ? 'جلسات' : 'Workouts'}
+                </div>
+                <div className="font-num mt-1 text-lg font-extrabold text-white">
+                  {fmtNum(motivation.totalSessions, lang)}
+                </div>
+              </div>
+              <div className="kx-well p-3">
+                <div className="text-[10px] text-[#616878]">
+                  {lang === 'fa' ? 'ست کاری' : 'Working Sets'}
+                </div>
+                <div className="font-num mt-1 text-lg font-extrabold text-white">
+                  {fmtNum(motivation.totalWorkingSets, lang)}
+                </div>
+              </div>
+              <div className="kx-well p-3">
+                <div className="text-[10px] text-[#616878]">
+                  {lang === 'fa' ? 'حجم کل' : 'Volume'}
+                </div>
+                <div className="font-num mt-1 text-lg font-extrabold text-[#2DD4BF]">
+                  {formatVolumeValue(motivation.totalVolumeKg, weightUnit, lang)}
+                </div>
+              </div>
+              <div className="kx-well p-3">
+                <div className="text-[10px] text-[#616878]">
+                  {lang === 'fa' ? 'رکوردها' : 'PRs'}
+                </div>
+                <div className="font-num mt-1 text-lg font-extrabold text-[#F59E0B]">
+                  {fmtNum(motivation.totalPrs, lang)}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Chart 1: Exercise Progression */}
+          <section className="kx-surface space-y-4 rounded-3xl p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <TrendingUp className="h-4.5 w-4.5 text-[#C8F135]" />
+                <h2 className="text-base font-bold text-white">
+                  {t(UI_TEXT.progress.exerciseChartTitle, lang)}
                 </h2>
               </div>
+
+              <select
+                aria-label={lang === 'fa' ? 'انتخاب حرکت برای نمودار' : 'Select exercise for chart'}
+                value={selectedExerciseId}
+                onChange={(e) => setSelectedExerciseId(e.target.value)}
+                className="kx-input min-h-[38px] max-w-full rounded-xl px-3 py-1.5 text-xs font-medium"
+              >
+                {ALL_EXERCISES.map((ex) => (
+                  <option key={ex.id} value={ex.id}>
+                    {lang === 'fa' ? `${ex.nameFa} (${ex.nameEn})` : `${ex.nameEn} (${ex.nameFa})`}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <SimpleLineChart
+              points={exercisePoints}
+              unit={selectedEx.weightMode === 'bodyweight_only' ? ' reps' : 'kg'}
+              emptyText={
+                lang === 'fa'
+                  ? `هنوز ست کاری برای «${selectedEx.nameFa}» ثبت نشده است. با تکمیل جلسات، روند واقعی شما اینجا رسم می‌شود.`
+                  : `No working sets recorded yet for ${selectedEx.nameEn}. Real progression will plot here as you log sessions.`
+              }
+            />
+          </section>
+
+          {/* Chart 2: Session Volume */}
+          <section className="kx-surface space-y-4 rounded-3xl p-5">
+            <div className="flex items-center gap-2">
+              <BarChart3 className="h-4.5 w-4.5 text-[#2DD4BF]" />
+              <h2 className="text-base font-bold text-white">
+                {t(UI_TEXT.progress.weeklyVolumeTitle, lang)}
+              </h2>
+            </div>
+            <SimpleLineChart
+              points={volumePoints}
+              unit="kg"
+              accent="#2DD4BF"
+              emptyText={
+                lang === 'fa'
+                  ? 'پس از ثبت اولین تمرین، مجموع حجم وزنه‌های جابه‌جاشده هر جلسه اینجا نمایش داده می‌شود.'
+                  : 'Total lifted volume per workout session will chart here after your first logged workout.'
+              }
+            />
+          </section>
+        </div>
+      )}
+
+      {/* ================= TAB 2: BADGES ================= */}
+      {activeTab === 'badges' && (
+        <section className="kx-surface space-y-4 rounded-3xl p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-bold text-white">
+                {lang === 'fa' ? 'کابینت نشان‌ها و دستاوردها' : 'Achievement Badges'}
+              </h2>
               <p className="mt-0.5 text-xs text-[#98A0AE]">
-                {motivation.nextRank
-                  ? lang === 'fa'
-                    ? `${fmtNum(motivation.nextRank.minXp - motivation.totalXp, lang)} امتیاز تجربه تا ${motivation.nextRank.title.fa}`
-                    : `${motivation.nextRank.minXp - motivation.totalXp} XP to ${motivation.nextRank.title.en}`
-                  : lang === 'fa'
-                    ? 'بالاترین سطح ورزشکاری فعال است'
-                    : 'Peak athlete tier unlocked'}
+                {lang === 'fa' ? 'مبتنی بر داده‌های واقعی تمرین شما' : 'Earned strictly from logged workouts'}
               </p>
             </div>
-          </div>
-
-          <div className="flex items-center gap-4 text-center sm:text-end">
-            <div>
-              <div className="kx-eyebrow">{lang === 'fa' ? 'تجربه کل' : 'Total XP'}</div>
-              <div className="font-num mt-0.5 text-xl font-black text-[#C8F135]">
-                {fmtNum(motivation.totalXp, lang)}
-              </div>
-            </div>
-            <div className="h-8 w-px bg-white/[0.08]" />
-            <div>
-              <div className="kx-eyebrow">{lang === 'fa' ? 'نشان‌ها' : 'Badges'}</div>
-              <div className="font-num mt-0.5 text-xl font-black text-white">
-                {fmtNum(motivation.unlockedCount, lang)}/{fmtNum(motivation.badges.length, lang)}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* XP Progress Track */}
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-[11px] text-[#98A0AE]">
-            <span>
-              {motivation.nextRank ? motivation.nextRank.title[lang] : motivation.rank.title[lang]}
-            </span>
-            <span className="font-num font-bold text-[#C8F135]">
-              {fmtPercent(motivation.levelProgressPct, lang)}
+            <span className="kx-badge-volt font-num rounded-full px-3 py-1 text-xs font-extrabold">
+              {fmtNum(motivation.unlockedCount, lang)}/{fmtNum(motivation.badges.length, lang)}
             </span>
           </div>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-white/[0.07]" dir="ltr">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-[#C8F135] to-[#2DD4BF] transition-all duration-500"
-              style={{ width: `${motivation.levelProgressPct}%` }}
-            />
-          </div>
-        </div>
 
-        {/* Quick Real-Data Totals Strip */}
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          <div className="kx-well p-3">
-            <div className="text-[10px] text-[#616878]">
-              {lang === 'fa' ? 'جلسات تکمیل‌شده' : 'Workouts'}
-            </div>
-            <div className="font-num mt-1 text-lg font-extrabold text-white">
-              {fmtNum(motivation.totalSessions, lang)}
-            </div>
-          </div>
-          <div className="kx-well p-3">
-            <div className="text-[10px] text-[#616878]">
-              {lang === 'fa' ? 'ست کاری واقعی' : 'Working Sets'}
-            </div>
-            <div className="font-num mt-1 text-lg font-extrabold text-white">
-              {fmtNum(motivation.totalWorkingSets, lang)}
-            </div>
-          </div>
-          <div className="kx-well p-3">
-            <div className="text-[10px] text-[#616878]">
-              {lang === 'fa' ? 'حجم کل' : 'Total Volume'}
-            </div>
-            <div className="font-num mt-1 text-lg font-extrabold text-[#2DD4BF]">
-              {formatVolumeValue(motivation.totalVolumeKg, weightUnit, lang)}
-            </div>
-          </div>
-          <div className="kx-well p-3">
-            <div className="text-[10px] text-[#616878]">
-              {lang === 'fa' ? 'رکورد شخصی' : 'Personal Records'}
-            </div>
-            <div className="font-num mt-1 text-lg font-extrabold text-[#F59E0B]">
-              {fmtNum(motivation.totalPrs, lang)}
-            </div>
-          </div>
-        </div>
-
-        {/* 9-Badge Achievement Cabinet */}
-        <div className="border-t border-white/[0.06] pt-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xs font-bold text-white">
-              {lang === 'fa' ? 'کابینت نشان‌ها و دستاوردها' : 'Achievement Badges'}
-            </h3>
-            <span className="text-[11px] text-[#98A0AE]">
-              {lang === 'fa' ? 'مبتنی بر داده‌های واقعی تمرین شما' : 'Earned strictly from logged work'}
-            </span>
-          </div>
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             {motivation.badges.map((badge) => {
               const Icon = BADGE_ICON_MAP[badge.icon];
@@ -487,7 +591,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                   key={badge.id}
                   className={`rounded-2xl p-3.5 transition ${
                     badge.unlocked
-                      ? 'bg-[#C8F135]/[0.07] border border-[#C8F135]/25'
+                      ? 'border border-[#C8F135]/25 bg-[#C8F135]/[0.07]'
                       : 'kx-well opacity-85'
                   }`}
                 >
@@ -496,7 +600,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                       className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
                         badge.unlocked
                           ? 'bg-[#C8F135] text-[#08090C]'
-                          : 'bg-white/[0.05] text-zinc-500'
+                          : 'bg-white/[0.05] text-[#616878]'
                       }`}
                     >
                       {badge.unlocked ? <Icon className="h-4.5 w-4.5" /> : <Lock className="h-4 w-4" />}
@@ -505,7 +609,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                       <div className="flex items-center justify-between gap-2">
                         <span
                           className={`truncate text-xs font-bold ${
-                            badge.unlocked ? 'text-white' : 'text-zinc-300'
+                            badge.unlocked ? 'text-white' : 'text-[#98A0AE]'
                           }`}
                         >
                           {badge.title[lang]}
@@ -535,439 +639,399 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
               );
             })}
           </div>
-        </div>
-      </section>
-
-      {/* Chart 1: Exercise Progression */}
-      <section className="kx-surface space-y-4 rounded-3xl p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <TrendingUp className="h-4.5 w-4.5 text-[#C8F135]" />
-            <h2 className="text-base font-bold text-white">
-              {t(UI_TEXT.progress.exerciseChartTitle, lang)}
-            </h2>
-          </div>
-
-          <select
-            aria-label={lang === 'fa' ? 'انتخاب حرکت برای نمودار' : 'Select exercise for chart'}
-            value={selectedExerciseId}
-            onChange={(e) => setSelectedExerciseId(e.target.value)}
-            className="kx-input min-h-[38px] max-w-full rounded-xl px-3 py-1.5 text-xs font-medium"
-          >
-            {ALL_EXERCISES.map((ex) => (
-              <option key={ex.id} value={ex.id}>
-                {lang === 'fa' ? `${ex.nameFa} (${ex.nameEn})` : `${ex.nameEn} (${ex.nameFa})`}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <SimpleLineChart
-          points={exercisePoints}
-          unit={selectedEx.weightMode === 'bodyweight_only' ? ' reps' : 'kg'}
-          emptyText={
-            lang === 'fa'
-              ? `هنوز ست کاری برای «${selectedEx.nameFa}» ثبت نشده است. با تکمیل جلسات، روند واقعی شما اینجا رسم می‌شود.`
-              : `No working sets recorded yet for ${selectedEx.nameEn}. Real progression will plot here as you log sessions.`
-          }
-        />
-      </section>
-
-      {/* Charts 2 & 3: Volume & Body Weight */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <section className="kx-surface space-y-4 rounded-3xl p-5">
-          <div className="flex items-center gap-2">
-            <BarChart3 className="h-4.5 w-4.5 text-[#2DD4BF]" />
-            <h2 className="text-base font-bold text-white">
-              {t(UI_TEXT.progress.weeklyVolumeTitle, lang)}
-            </h2>
-          </div>
-          <SimpleLineChart
-            points={volumePoints}
-            unit="kg"
-            accent="#2DD4BF"
-            emptyText={
-              lang === 'fa'
-                ? 'پس از ثبت اولین تمرین، مجموع حجم وزنه‌های جابه‌جاشده هر جلسه اینجا نمایش داده می‌شود.'
-                : 'Total lifted volume per workout session will chart here after your first logged workout.'
-            }
-          />
         </section>
+      )}
 
-        <section className="kx-surface space-y-4 rounded-3xl p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Scale className="h-4.5 w-4.5 text-[#F59E0B]" />
-              <h2 className="text-base font-bold text-white">
-                {t(UI_TEXT.progress.bodyWeightTitle, lang)}
-              </h2>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowBodyForm((v) => !v)}
-              className="kx-btn-tonal inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold"
-            >
-              <Plus className="h-3.5 w-3.5 text-[#C8F135]" />
-              <span>{t(UI_TEXT.progress.logBodyBtn, lang)}</span>
-            </button>
-          </div>
+      {/* ================= TAB 3: HISTORY & BODY ================= */}
+      {activeTab === 'history' && (
+        <div className="space-y-4">
+          {/* Historical Workout Logs */}
+          <section className="kx-surface space-y-3 rounded-3xl p-5">
+            <h2 className="text-base font-bold text-white">{t(UI_TEXT.progress.historyTitle, lang)}</h2>
 
-          {showBodyForm && (
-            <form onSubmit={handleSaveBody} className="kx-well-sunk space-y-3 rounded-2xl p-4">
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label htmlFor="bw-date" className="mb-1 block text-[11px] text-[#98A0AE]">
-                    {lang === 'fa' ? 'تاریخ' : 'Date'}
-                  </label>
-                  <input
-                    id="bw-date"
-                    type="date"
-                    value={bwDate}
-                    onChange={(e) => setBwDate(e.target.value)}
-                    className="kx-input font-num w-full rounded-lg px-2.5 py-2 text-xs"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="bw-kg" className="mb-1 block text-[11px] text-[#98A0AE]">
-                    {lang === 'fa' ? 'وزن بدن (کیلو) *' : 'Body Weight (kg) *'}
-                  </label>
-                  <input
-                    id="bw-kg"
-                    type="number"
-                    step="0.1"
-                    value={bwKg}
-                    onChange={(e) => setBwKg(e.target.value)}
-                    placeholder="75.0"
-                    className="kx-input font-num w-full rounded-lg px-2.5 py-2 text-xs"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="bw-waist" className="mb-1 block text-[11px] text-[#98A0AE]">
-                    {lang === 'fa' ? 'دور کمر (سانتی‌متر)' : 'Waist (cm, optional)'}
-                  </label>
-                  <input
-                    id="bw-waist"
-                    type="number"
-                    step="0.5"
-                    value={waistCm}
-                    onChange={(e) => setWaistCm(e.target.value)}
-                    placeholder="82"
-                    className="kx-input font-num w-full rounded-lg px-2.5 py-2 text-xs"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="bw-arm" className="mb-1 block text-[11px] text-[#98A0AE]">
-                    {lang === 'fa' ? 'دور بازو (سانتی‌متر)' : 'Arm (cm, optional)'}
-                  </label>
-                  <input
-                    id="bw-arm"
-                    type="number"
-                    step="0.5"
-                    value={armCm}
-                    onChange={(e) => setArmCm(e.target.value)}
-                    placeholder="36"
-                    className="kx-input font-num w-full rounded-lg px-2.5 py-2 text-xs"
-                  />
-                </div>
+            {sessions.length === 0 ? (
+              <div className="kx-well border border-dashed border-white/[0.08] p-6 text-center text-xs text-[#98A0AE]">
+                {lang === 'fa'
+                  ? 'هنوز هیچ جلسه تمرینی ثبت نشده است. اولین جلسه خود را از داشبورد یا برنامه من شروع کنید.'
+                  : 'No workout logs recorded yet. Start your first session from Dashboard or My Plan.'}
               </div>
-              {bwError && <p className="text-xs text-red-400">{bwError}</p>}
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowBodyForm(false)}
-                  className="rounded-lg px-3 py-1.5 text-xs text-zinc-400 hover:text-white"
-                >
-                  {t(UI_TEXT.common.cancel, lang)}
-                </button>
-                <button
-                  type="submit"
-                  className="kx-btn-volt rounded-lg px-4 py-1.5 text-xs"
-                >
-                  {t(UI_TEXT.common.save, lang)}
-                </button>
-              </div>
-            </form>
-          )}
-
-          <SimpleLineChart
-            points={bodyWeightPoints}
-            unit="kg"
-            accent="#F59E0B"
-            emptyText={
-              lang === 'fa'
-                ? 'هنوز وزن بدنی ثبت نشده است. با دکمه «ثبت وزن و اندازه بدن» اولین مقدار واقعی خود را ثبت کنید.'
-                : 'No body weight entries logged yet. Click "Log Body Measurement" to record your real baseline.'
-            }
-          />
-        </section>
-      </div>
-
-      {/* Compare Two Training Sessions */}
-      <section className="kx-surface space-y-4 rounded-3xl p-5">
-        <div className="flex items-center gap-2">
-          <GitCompare className="h-4.5 w-4.5 text-[#C8F135]" />
-          <h2 className="text-base font-bold text-white">
-            {t(UI_TEXT.progress.compareTitle, lang)}
-          </h2>
-        </div>
-
-        {sessions.length < 2 ? (
-          <p className="kx-well border border-dashed border-white/[0.08] p-4 text-xs text-zinc-400">
-            {lang === 'fa'
-              ? 'برای مقایسه دو جلسه، حداقل ۲ جلسه تمرینی باید ثبت شده باشد.'
-              : 'Log at least 2 workout sessions to compare them side by side.'}
-          </p>
-        ) : (
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <select
-                aria-label={lang === 'fa' ? 'انتخاب جلسه اول' : 'Select Session A'}
-                value={compareA}
-                onChange={(e) => setCompareA(e.target.value)}
-                className="kx-input min-h-[40px] rounded-xl px-3 py-2 text-xs"
-              >
-                <option value="">{lang === 'fa' ? 'انتخاب جلسه اول...' : 'Select Session A...'}</option>
-                {sortedAsc.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.dateISO} — {getSessionDayLabel(s)}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                aria-label={lang === 'fa' ? 'انتخاب جلسه دوم' : 'Select Session B'}
-                value={compareB}
-                onChange={(e) => setCompareB(e.target.value)}
-                className="kx-input min-h-[40px] rounded-xl px-3 py-2 text-xs"
-              >
-                <option value="">{lang === 'fa' ? 'انتخاب جلسه دوم...' : 'Select Session B...'}</option>
-                {sortedAsc.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.dateISO} — {getSessionDayLabel(s)}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {sessionObjA && sessionObjB && (
-              <div className="kx-well grid grid-cols-2 gap-4 divide-x divide-white/[0.06] rtl:divide-x-reverse p-4 text-xs">
-                {[sessionObjA, sessionObjB].map((sess, i) => {
+            ) : (
+              <div className="divide-y divide-white/[0.055]">
+                {[...sortedAsc].reverse().map((sess) => {
+                  const isOpen = expandedSessionId === sess.id;
                   const vol = calculateSessionVolumeKg(sess, EXERCISES_BY_ID);
-                  const workingSets = sess.exercises.reduce(
+                  const setsDone = sess.exercises.reduce(
                     (sum, e) => sum + getCompletedWorkingSets(e).length,
                     0
                   );
-                  const totalReps = sess.exercises.reduce(
-                    (sum, e) => sum + getCompletedWorkingSets(e).reduce((r, x) => r + x.reps, 0),
-                    0
-                  );
+                  const isPendingDelete = pendingDeleteId === sess.id;
+
                   return (
-                    <div key={sess.id} className={`space-y-1.5 ${i === 1 ? 'ps-4' : ''}`}>
-                      <div className="font-num font-bold text-[#C8F135]">{sess.dateISO}</div>
-                      <div className="font-medium text-zinc-200">{getSessionDayLabel(sess)}</div>
-                      <div className="text-[#98A0AE]">
-                        {t(UI_TEXT.live.totalVolume, lang)}:{' '}
-                        <strong className="font-num text-white">{formatVolumeValue(vol, weightUnit, lang)}</strong>
+                    <div key={sess.id} className="kx-virtual-row py-2 first:pt-0 last:pb-0">
+                      <div className="flex items-center justify-between gap-2 rounded-xl px-1 py-1.5 transition hover:bg-white/[0.025]">
+                        <button
+                          type="button"
+                          onClick={() => setExpandedSessionId(isOpen ? null : sess.id)}
+                          aria-expanded={isOpen}
+                          className="flex min-h-[42px] min-w-0 flex-1 items-center justify-between gap-2 text-start transition"
+                        >
+                          <div className="min-w-0">
+                            <div className="truncate text-sm font-bold text-white">
+                              {getSessionDayLabel(sess)}
+                            </div>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[#98A0AE]">
+                              <span className="font-num" dir="ltr">{sess.dateISO}</span>
+                              <span aria-hidden="true">·</span>
+                              <span>
+                                <span className="font-num">{fmtNum(setsDone, lang)}</span> {t(UI_TEXT.common.sets, lang)}
+                              </span>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-num" dir={lang === 'fa' ? 'rtl' : 'ltr'}>{formatVolumeValue(vol, weightUnit, lang)}</span>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-num" dir={lang === 'fa' ? 'rtl' : 'ltr'}>
+                                {lang === 'fa'
+                                  ? `${fmtNum(sess.durationMinutes, lang)} دقیقه`
+                                  : `${sess.durationMinutes}m`}
+                              </span>
+                            </div>
+                          </div>
+                          {isOpen ? (
+                            <ChevronUp className="h-4 w-4 shrink-0 text-[#98A0AE]" />
+                          ) : (
+                            <ChevronDown className="h-4 w-4 shrink-0 text-[#616878]" />
+                          )}
+                        </button>
+
+                        <div className="flex shrink-0 items-center gap-1">
+                          {!isPendingDelete ? (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPendingDeleteId(null);
+                                  setEditingSession(sess);
+                                }}
+                                aria-label={
+                                  lang === 'fa'
+                                    ? `ویرایش جلسه ${sess.dateISO}`
+                                    : `Edit session ${sess.dateISO}`
+                                }
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#98A0AE] transition hover:bg-white/[0.06] hover:text-[#C8F135]"
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setPendingDeleteId(sess.id)}
+                                aria-label={
+                                  lang === 'fa'
+                                    ? `حذف جلسه ${sess.dateISO}`
+                                    : `Delete session ${sess.dateISO}`
+                                }
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#616878] transition hover:bg-rose-500/10 hover:text-rose-400"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </>
+                          ) : (
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onDeleteSession(sess.id);
+                                  setPendingDeleteId(null);
+                                  if (compareA === sess.id) setCompareA('');
+                                  if (compareB === sess.id) setCompareB('');
+                                  if (expandedSessionId === sess.id) setExpandedSessionId(null);
+                                }}
+                                className="min-h-[32px] rounded-lg bg-rose-500 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-rose-600"
+                              >
+                                {lang === 'fa' ? 'حذف' : 'Delete'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setPendingDeleteId(null)}
+                                className="kx-btn-tonal min-h-[32px] rounded-lg px-2 py-1 text-[11px]"
+                              >
+                                {lang === 'fa' ? 'لغو' : 'Cancel'}
+                              </button>
+                            </div>
+                          )}
+                        </div>
                       </div>
-                      <div className="text-[#98A0AE]">
-                        {t(UI_TEXT.live.workingSetsDone, lang)}:{' '}
-                        <strong className="font-num text-white">{fmtNum(workingSets, lang)}</strong>
-                      </div>
-                      <div className="text-[#98A0AE]">
-                        {t(UI_TEXT.live.totalReps, lang)}:{' '}
-                        <strong className="font-num text-white">{fmtNum(totalReps, lang)}</strong>
-                      </div>
-                      <div className="text-[#98A0AE]">
-                        {t(UI_TEXT.live.duration, lang)}:{' '}
-                        <strong className="font-num text-white">
-                          {lang === 'fa'
-                            ? `${fmtNum(sess.durationMinutes, lang)} دقیقه`
-                            : `${sess.durationMinutes}m`}
-                        </strong>
-                      </div>
+
+                      {isOpen && (
+                        <div className="kx-well mt-1.5 space-y-2.5 p-3.5 text-xs">
+                          {sess.sessionNotes && (
+                            <div className="rounded-lg bg-white/[0.04] px-3 py-2 text-[11px] text-[#F4F5F7]">
+                              {sess.sessionNotes}
+                            </div>
+                          )}
+
+                          {sess.exercises.map((exLog) => {
+                            const working = getCompletedWorkingSets(exLog);
+                            if (working.length === 0) return null;
+                            const ex = EXERCISES_BY_ID[exLog.exerciseId];
+                            return (
+                              <div
+                                key={exLog.exerciseId}
+                                className="space-y-0.5 border-b border-white/[0.05] pb-2 last:border-b-0 last:pb-0"
+                              >
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <span className="font-semibold text-[#F4F5F7]">
+                                    {ex ? (lang === 'fa' ? ex.nameFa : ex.nameEn) : exLog.exerciseId}
+                                  </span>
+                                  <span className="font-num text-[#98A0AE]">
+                                    {working
+                                      .map((s) => {
+                                        const eff = formatEffortLabel(s.rir, effortTrackingMode, lang);
+                                        return `${s.weightKg > 0 ? `${s.weightKg}kg×` : ''}${s.reps}${
+                                          eff ? ` (${eff})` : ''
+                                        }`;
+                                      })
+                                      .join(' · ')}
+                                  </span>
+                                </div>
+                                {exLog.exerciseNotes && (
+                                  <p className="text-[11px] text-[#616878]">{exLog.exerciseNotes}</p>
+                                )}
+                              </div>
+                            );
+                          })}
+
+                          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-white/[0.05] pt-2">
+                            <button
+                              type="button"
+                              onClick={() => setEditingSession(sess)}
+                              className="kx-btn-tonal inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold"
+                            >
+                              <Pencil className="h-3.5 w-3.5 text-[#C8F135]" />
+                              <span>{lang === 'fa' ? 'ویرایش جزئیات این روز' : 'Edit Session Details'}</span>
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })}
               </div>
             )}
-          </div>
-        )}
-      </section>
+          </section>
 
-      {/* Historical Workout Logs */}
-      <section className="kx-surface space-y-3 rounded-3xl p-5">
-        <h2 className="text-base font-bold text-white">{t(UI_TEXT.progress.historyTitle, lang)}</h2>
+          {/* Body Weight Tracking */}
+          <section className="kx-surface space-y-4 rounded-3xl p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Scale className="h-4.5 w-4.5 text-[#F59E0B]" />
+                <h2 className="text-base font-bold text-white">
+                  {t(UI_TEXT.progress.bodyWeightTitle, lang)}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowBodyForm((v) => !v)}
+                className="kx-btn-tonal inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold"
+              >
+                <Plus className="h-3.5 w-3.5 text-[#C8F135]" />
+                <span>{t(UI_TEXT.progress.logBodyBtn, lang)}</span>
+              </button>
+            </div>
 
-        {sessions.length === 0 ? (
-          <div className="kx-well border border-dashed border-white/[0.08] p-6 text-center text-xs text-zinc-400">
-            {lang === 'fa'
-              ? 'هنوز هیچ جلسه تمرینی ثبت نشده است. اولین جلسه خود را از داشبورد یا برنامه من شروع کنید.'
-              : 'No workout logs recorded yet. Start your first session from Dashboard or My Plan.'}
-          </div>
-        ) : (
-          <div className="divide-y divide-white/[0.055]">
-            {[...sortedAsc].reverse().map((sess) => {
-              const isOpen = expandedSessionId === sess.id;
-              const vol = calculateSessionVolumeKg(sess, EXERCISES_BY_ID);
-              const setsDone = sess.exercises.reduce(
-                (sum, e) => sum + getCompletedWorkingSets(e).length,
-                0
-              );
-
-              const isPendingDelete = pendingDeleteId === sess.id;
-
-              return (
-                <div key={sess.id} className="kx-virtual-row py-2 first:pt-0 last:pb-0">
-                  <div className="flex items-center justify-between gap-2 rounded-xl px-1 py-1.5 transition hover:bg-white/[0.025]">
-                    <button
-                      type="button"
-                      onClick={() => setExpandedSessionId(isOpen ? null : sess.id)}
-                      aria-expanded={isOpen}
-                      className="flex min-h-[42px] min-w-0 flex-1 items-center justify-between gap-2 text-start transition"
-                    >
-                      <div className="min-w-0">
-                        <div className="truncate text-sm font-bold text-white">
-                          {getSessionDayLabel(sess)}
-                        </div>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[#98A0AE]">
-                          <span className="font-num" dir="ltr">{sess.dateISO}</span>
-                          <span aria-hidden="true">·</span>
-                          <span>
-                            <span className="font-num">{fmtNum(setsDone, lang)}</span> {t(UI_TEXT.common.sets, lang)}
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span className="font-num" dir={lang === 'fa' ? 'rtl' : 'ltr'}>{formatVolumeValue(vol, weightUnit, lang)}</span>
-                          <span aria-hidden="true">·</span>
-                          <span className="font-num" dir={lang === 'fa' ? 'rtl' : 'ltr'}>
-                            {lang === 'fa'
-                              ? `${fmtNum(sess.durationMinutes, lang)} دقیقه`
-                              : `${sess.durationMinutes}m`}
-                          </span>
-                        </div>
-                      </div>
-                      {isOpen ? (
-                        <ChevronUp className="h-4 w-4 shrink-0 text-zinc-400" />
-                      ) : (
-                        <ChevronDown className="h-4 w-4 shrink-0 text-zinc-500" />
-                      )}
-                    </button>
-
-                    {/* Quick Edit & Delete Actions */}
-                    <div className="flex shrink-0 items-center gap-1">
-                      {!isPendingDelete ? (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPendingDeleteId(null);
-                              setEditingSession(sess);
-                            }}
-                            aria-label={
-                              lang === 'fa'
-                                ? `ویرایش جلسه ${sess.dateISO}`
-                                : `Edit session ${sess.dateISO}`
-                            }
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-white/[0.06] hover:text-[#C8F135]"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setPendingDeleteId(sess.id)}
-                            aria-label={
-                              lang === 'fa'
-                                ? `حذف جلسه ${sess.dateISO}`
-                                : `Delete session ${sess.dateISO}`
-                            }
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-red-500/10 hover:text-red-400"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </>
-                      ) : (
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onDeleteSession(sess.id);
-                              setPendingDeleteId(null);
-                              if (compareA === sess.id) setCompareA('');
-                              if (compareB === sess.id) setCompareB('');
-                              if (expandedSessionId === sess.id) setExpandedSessionId(null);
-                            }}
-                            className="min-h-[32px] rounded-lg bg-red-500 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-red-600"
-                          >
-                            {lang === 'fa' ? 'حذف' : 'Delete'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setPendingDeleteId(null)}
-                            className="kx-btn-tonal min-h-[32px] rounded-lg px-2 py-1 text-[11px]"
-                          >
-                            {lang === 'fa' ? 'لغو' : 'Cancel'}
-                          </button>
-                        </div>
-                      )}
-                    </div>
+            {showBodyForm && (
+              <form onSubmit={handleSaveBody} className="kx-well-sunk space-y-3 rounded-2xl p-4">
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label htmlFor="bw-date" className="mb-1 block text-[11px] text-[#98A0AE]">
+                      {lang === 'fa' ? 'تاریخ' : 'Date'}
+                    </label>
+                    <input
+                      id="bw-date"
+                      type="date"
+                      value={bwDate}
+                      onChange={(e) => setBwDate(e.target.value)}
+                      className="kx-input font-num w-full rounded-lg px-2.5 py-2 text-xs"
+                    />
                   </div>
-
-                  {isOpen && (
-                    <div className="kx-well mt-1.5 space-y-2.5 p-3.5 text-xs">
-                      {sess.sessionNotes && (
-                        <div className="rounded-lg bg-white/[0.04] px-3 py-2 text-[11px] text-zinc-300">
-                          {sess.sessionNotes}
-                        </div>
-                      )}
-
-                      {sess.exercises.map((exLog) => {
-                        const working = getCompletedWorkingSets(exLog);
-                        if (working.length === 0) return null;
-                        const ex = EXERCISES_BY_ID[exLog.exerciseId];
-                        return (
-                          <div
-                            key={exLog.exerciseId}
-                            className="space-y-0.5 border-b border-white/[0.05] pb-2 last:border-b-0 last:pb-0"
-                          >
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="font-semibold text-zinc-200">
-                                {ex ? (lang === 'fa' ? ex.nameFa : ex.nameEn) : exLog.exerciseId}
-                              </span>
-                              <span className="font-num text-[#98A0AE]">
-                                {working
-                                  .map((s) => {
-                                    const eff = formatEffortLabel(s.rir, effortTrackingMode, lang);
-                                    return `${s.weightKg > 0 ? `${s.weightKg}kg×` : ''}${s.reps}${
-                                      eff ? ` (${eff})` : ''
-                                    }`;
-                                  })
-                                  .join(' · ')}
-                              </span>
-                            </div>
-                            {exLog.exerciseNotes && (
-                              <p className="text-[11px] text-zinc-500">{exLog.exerciseNotes}</p>
-                            )}
-                          </div>
-                        );
-                      })}
-
-                      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-white/[0.05] pt-2">
-                        <button
-                          type="button"
-                          onClick={() => setEditingSession(sess)}
-                          className="kx-btn-tonal inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold"
-                        >
-                          <Pencil className="h-3.5 w-3.5 text-[#C8F135]" />
-                          <span>{lang === 'fa' ? 'ویرایش جزئیات این روز' : 'Edit Session Details'}</span>
-                        </button>
-                      </div>
-                    </div>
-                  )}
+                  <div>
+                    <label htmlFor="bw-kg" className="mb-1 block text-[11px] text-[#98A0AE]">
+                      {lang === 'fa' ? 'وزن بدن (کیلو) *' : 'Body Weight (kg) *'}
+                    </label>
+                    <input
+                      id="bw-kg"
+                      type="number"
+                      step="0.1"
+                      value={bwKg}
+                      onChange={(e) => setBwKg(e.target.value)}
+                      placeholder="75.0"
+                      className="kx-input font-num w-full rounded-lg px-2.5 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="bw-waist" className="mb-1 block text-[11px] text-[#98A0AE]">
+                      {lang === 'fa' ? 'دور کمر (سانتی‌متر)' : 'Waist (cm, optional)'}
+                    </label>
+                    <input
+                      id="bw-waist"
+                      type="number"
+                      step="0.5"
+                      value={waistCm}
+                      onChange={(e) => setWaistCm(e.target.value)}
+                      placeholder="82"
+                      className="kx-input font-num w-full rounded-lg px-2.5 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="bw-arm" className="mb-1 block text-[11px] text-[#98A0AE]">
+                      {lang === 'fa' ? 'دور بازو (سانتی‌متر)' : 'Arm (cm, optional)'}
+                    </label>
+                    <input
+                      id="bw-arm"
+                      type="number"
+                      step="0.5"
+                      value={armCm}
+                      onChange={(e) => setArmCm(e.target.value)}
+                      placeholder="36"
+                      className="kx-input font-num w-full rounded-lg px-2.5 py-2 text-xs"
+                    />
+                  </div>
                 </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
+                {bwError && <p className="text-xs text-rose-400">{bwError}</p>}
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowBodyForm(false)}
+                    className="kx-btn-ghost rounded-lg px-3 py-1.5 text-xs"
+                  >
+                    {t(UI_TEXT.common.cancel, lang)}
+                  </button>
+                  <button type="submit" className="kx-btn-volt rounded-lg px-4 py-1.5 text-xs">
+                    {t(UI_TEXT.common.save, lang)}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            <SimpleLineChart
+              points={bodyWeightPoints}
+              unit="kg"
+              accent="#F59E0B"
+              emptyText={
+                lang === 'fa'
+                  ? 'هنوز وزن بدنی ثبت نشده است. با دکمه «ثبت وزن و اندازه بدن» اولین مقدار واقعی خود را ثبت کنید.'
+                  : 'No body weight entries logged yet. Click "Log Body Measurement" to record your real baseline.'
+              }
+            />
+          </section>
+
+          {/* Collapsible Compare Two Training Sessions */}
+          <section className="kx-surface rounded-3xl p-5">
+            <button
+              type="button"
+              onClick={() => setShowCompare((v) => !v)}
+              aria-expanded={showCompare}
+              className="flex w-full items-center justify-between gap-2 text-start"
+            >
+              <div className="flex items-center gap-2">
+                <GitCompare className="h-4.5 w-4.5 text-[#C8F135]" />
+                <h2 className="text-sm font-bold text-white">
+                  {t(UI_TEXT.progress.compareTitle, lang)}
+                </h2>
+              </div>
+              {showCompare ? (
+                <ChevronUp className="h-4 w-4 text-[#98A0AE]" />
+              ) : (
+                <ChevronDown className="h-4 w-4 text-[#98A0AE]" />
+              )}
+            </button>
+
+            {showCompare && (
+              <div className="mt-4 border-t border-white/[0.06] pt-4">
+                {sessions.length < 2 ? (
+                  <p className="kx-well border border-dashed border-white/[0.08] p-4 text-xs text-[#98A0AE]">
+                    {lang === 'fa'
+                      ? 'برای مقایسه دو جلسه، حداقل ۲ جلسه تمرینی باید ثبت شده باشد.'
+                      : 'Log at least 2 workout sessions to compare them side by side.'}
+                  </p>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <select
+                        aria-label={lang === 'fa' ? 'انتخاب جلسه اول' : 'Select Session A'}
+                        value={compareA}
+                        onChange={(e) => setCompareA(e.target.value)}
+                        className="kx-input min-h-[40px] rounded-xl px-3 py-2 text-xs"
+                      >
+                        <option value="">{lang === 'fa' ? 'انتخاب جلسه اول...' : 'Select Session A...'}</option>
+                        {sortedAsc.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.dateISO} — {getSessionDayLabel(s)}
+                          </option>
+                        ))}
+                      </select>
+
+                      <select
+                        aria-label={lang === 'fa' ? 'انتخاب جلسه دوم' : 'Select Session B'}
+                        value={compareB}
+                        onChange={(e) => setCompareB(e.target.value)}
+                        className="kx-input min-h-[40px] rounded-xl px-3 py-2 text-xs"
+                      >
+                        <option value="">{lang === 'fa' ? 'انتخاب جلسه دوم...' : 'Select Session B...'}</option>
+                        {sortedAsc.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.dateISO} — {getSessionDayLabel(s)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {sessionObjA && sessionObjB && (
+                      <div className="kx-well grid grid-cols-2 gap-4 divide-x divide-white/[0.06] rtl:divide-x-reverse p-4 text-xs">
+                        {[sessionObjA, sessionObjB].map((sess, i) => {
+                          const vol = calculateSessionVolumeKg(sess, EXERCISES_BY_ID);
+                          const workingSets = sess.exercises.reduce(
+                            (sum, e) => sum + getCompletedWorkingSets(e).length,
+                            0
+                          );
+                          const totalReps = sess.exercises.reduce(
+                            (sum, e) => sum + getCompletedWorkingSets(e).reduce((r, x) => r + x.reps, 0),
+                            0
+                          );
+                          return (
+                            <div key={sess.id} className={`space-y-1.5 ${i === 1 ? 'ps-4' : ''}`}>
+                              <div className="font-num font-bold text-[#C8F135]">{sess.dateISO}</div>
+                              <div className="font-medium text-[#F4F5F7]">{getSessionDayLabel(sess)}</div>
+                              <div className="text-[#98A0AE]">
+                                {t(UI_TEXT.live.totalVolume, lang)}:{' '}
+                                <strong className="font-num text-white">{formatVolumeValue(vol, weightUnit, lang)}</strong>
+                              </div>
+                              <div className="text-[#98A0AE]">
+                                {t(UI_TEXT.live.workingSetsDone, lang)}:{' '}
+                                <strong className="font-num text-white">{fmtNum(workingSets, lang)}</strong>
+                              </div>
+                              <div className="text-[#98A0AE]">
+                                {t(UI_TEXT.live.totalReps, lang)}:{' '}
+                                <strong className="font-num text-white">{fmtNum(totalReps, lang)}</strong>
+                              </div>
+                              <div className="text-[#98A0AE]">
+                                {t(UI_TEXT.live.duration, lang)}:{' '}
+                                <strong className="font-num text-white">
+                                  {lang === 'fa'
+                                    ? `${fmtNum(sess.durationMinutes, lang)} دقیقه`
+                                    : `${sess.durationMinutes}m`}
+                                </strong>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
 
       <AnimatePresence>
         {editingSession && (

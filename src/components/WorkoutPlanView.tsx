@@ -79,7 +79,7 @@ export const WorkoutPlanView: React.FC<WorkoutPlanViewProps> = ({
 
   if (!dayPlan) {
     return (
-      <div className="mx-auto max-w-2xl rounded-2xl border border-dashed border-white/15 bg-[#12161F] p-8 text-center space-y-4">
+      <div className="kx-surface mx-auto max-w-2xl space-y-4 rounded-2xl border-dashed border-white/15 p-8 text-center">
         <p className="text-sm text-zinc-300">
           {lang === 'fa' ? 'این برنامه هنوز هیچ روزی ندارد.' : 'This program has no workout days yet.'}
         </p>

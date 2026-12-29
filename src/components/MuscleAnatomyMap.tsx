@@ -148,7 +148,7 @@ export const MuscleAnatomyMap: React.FC<MuscleAnatomyMapProps> = React.memo(({
       )}
 
       <div
-        className={`grid grid-cols-2 gap-3 rounded-xl border border-white/8 bg-[#0E1015] ${
+        className={`kx-well-sunk grid grid-cols-2 gap-3 rounded-xl ${
           compact ? 'p-3' : 'p-4'
         }`}
       >

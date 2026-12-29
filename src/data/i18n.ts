@@ -164,7 +164,7 @@ export const UI_TEXT = {
   },
   library: {
     title: { fa: 'بانک آموزشی حرکات برنامه', en: 'Personal Exercise Library' },
-    searchPlaceholder: { fa: 'جستجوی نام فارسی یا انگلیسی حرکت...', en: 'Search Persian or English exercise name...' },
+    searchPlaceholder: { fa: 'جستجوی حرکت...', en: 'Search moves...' },
     filterDay: { fa: 'روز تمرین', en: 'Workout Day' },
     filterMuscle: { fa: 'عضله', en: 'Muscle' },
     filterEquipment: { fa: 'تجهیزات', en: 'Equipment' },

@@ -127,13 +127,13 @@ function getSimpleFeelBadge(rir: number | null, lang: Language): { label: string
   if (rir === null) {
     return {
       label: lang === 'fa' ? 'انتخاب' : 'Tap',
-      cls: 'border-white/10 bg-[#141720] text-zinc-400',
+      cls: 'border-white/[0.08] bg-[#0B0D12] text-[#98A0AE]',
     };
   }
   if (rir >= 3) {
     return {
       label: lang === 'fa' ? 'سبک' : 'Easy',
-      cls: 'border-emerald-500/35 bg-emerald-500/12 text-emerald-300',
+      cls: 'border-[#2DD4BF]/35 bg-[#2DD4BF]/12 text-[#2DD4BF]',
     };
   }
   if (rir >= 1) {
@@ -144,7 +144,7 @@ function getSimpleFeelBadge(rir: number | null, lang: Language): { label: string
   }
   return {
     label: lang === 'fa' ? 'سخت' : 'Hard',
-    cls: 'border-amber-500/40 bg-amber-500/14 text-amber-300',
+    cls: 'border-[#F59E0B]/40 bg-[#F59E0B]/14 text-[#F59E0B]',
   };
 }
 
@@ -798,11 +798,11 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
           </h1>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
             onClick={() => setShowWarmupChecklist((v) => !v)}
-            className="kx-btn-tonal inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-[#2DD4BF]"
+            className="kx-btn-tonal inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs font-semibold text-[#2DD4BF]"
           >
             <Flame className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">{lang === 'fa' ? 'گرم‌کردن' : 'Warm-Up'}</span>
@@ -811,15 +811,15 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
           <button
             type="button"
             onClick={() => setConfirmDiscard(true)}
-            className="min-h-[38px] rounded-xl px-3 py-1.5 text-xs font-medium text-[#98A0AE] transition hover:bg-red-500/10 hover:text-red-300"
+            className="kx-btn-tonal min-h-[38px] shrink-0 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold text-[#98A0AE] hover:text-rose-300"
           >
-            {t(UI_TEXT.live.discardWorkout, lang)}
+            {lang === 'fa' ? 'لغو' : 'Cancel'}
           </button>
 
           <button
             type="button"
             onClick={handleCompleteSession}
-            className="kx-btn-volt min-h-[38px] rounded-xl px-4 py-1.5 text-xs whitespace-nowrap"
+            className="kx-btn-volt min-h-[38px] shrink-0 whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs"
           >
             {t(UI_TEXT.live.finishWorkout, lang)} ({fmtNum(totalWorkingDoneOverall, lang)})
           </button>
@@ -834,16 +834,16 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.18 }}
-            className="space-y-2.5 rounded-2xl border border-amber-500/25 bg-[#14161D] p-4"
+            className="kx-surface space-y-2.5 rounded-2xl border-[#F59E0B]/25 p-4"
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-xs font-bold text-amber-300">
+              <h2 className="text-xs font-bold text-[#F59E0B]">
                 {t(UI_TEXT.plan.warmupSectionTitle, lang)}
               </h2>
               <button
                 type="button"
                 onClick={() => setShowWarmupChecklist(false)}
-                className="text-zinc-400 hover:text-white"
+                className="text-[#98A0AE] hover:text-white"
                 aria-label={t(UI_TEXT.common.close, lang)}
               >
                 <X className="h-4 w-4" />
@@ -854,7 +854,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
               return (
                 <label
                   key={item.id}
-                  className="flex cursor-pointer items-start gap-3 rounded-xl bg-[#0D1016] p-3 text-xs"
+                  className="kx-well flex cursor-pointer items-start gap-3 p-3 text-xs"
                 >
                   <input
                     type="checkbox"
@@ -872,7 +872,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                       {item.title[lang]}{' '}
                       <span className="font-num text-[#C8F135]">({item.durationOrReps[lang]})</span>
                     </div>
-                    <p className="mt-0.5 text-zinc-400">{item.detail[lang]}</p>
+                    <p className="mt-0.5 text-[#98A0AE]">{item.detail[lang]}</p>
                   </div>
                 </label>
               );
@@ -882,7 +882,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
       </AnimatePresence>
 
       {/* Horizontal Exercise Progress Switcher */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+      <div className="kx-no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1">
         {exercises.map((ex, idx) => {
           const exLog = draft.exercises.find((e) => e.exerciseId === ex.id);
           const doneSets = getCompletedWorkingSets(exLog).length;
@@ -894,14 +894,14 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
               key={ex.id}
               type="button"
               onClick={() => handleGoExercise(idx)}
-              className={`font-num flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
+              className={`font-num flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
                 isCurrent
-                  ? 'border-[#C8F135] bg-[#C8F135] text-[#0A0B0E]'
+                  ? 'kx-chip-active'
                   : allDone
-                    ? 'border-emerald-500/35 bg-emerald-500/15 text-emerald-300'
+                    ? 'kx-chip-teal'
                     : doneSets > 0
-                      ? 'border-amber-500/35 bg-amber-500/10 text-amber-200'
-                      : 'border-white/8 bg-[#13161E] text-zinc-400 hover:text-white'
+                      ? 'kx-badge-amber'
+                      : 'kx-chip'
               }`}
             >
               <span>{idx + 1}</span>
@@ -920,7 +920,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
             exit={{ opacity: 0, y: -8, scale: 0.98 }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             aria-live="polite"
-            className="rounded-2xl border border-[#C8F135]/40 bg-[#141A12] p-4"
+            className="kx-surface-hero rounded-2xl border-[#C8F135]/35 p-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3.5">
@@ -931,7 +931,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                       cy="24"
                       r="20"
                       fill="none"
-                      stroke="#242C1F"
+                      stroke="rgba(255,255,255,0.08)"
                       strokeWidth="4"
                     />
                     <circle
@@ -953,7 +953,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                   <div className="text-xs font-semibold text-[#C8F135]">
                     {t(UI_TEXT.live.restTimer, lang)}
                     {restRemaining === 0 && (
-                      <span className="ms-2 text-emerald-300">
+                      <span className="ms-2 text-[#2DD4BF]">
                         — {lang === 'fa' ? 'زمان استراحت تمام شد!' : 'Rest Complete!'}
                       </span>
                     )}
@@ -975,7 +975,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                       restEndsAtRef.current = Date.now() + nextRem * 1000;
                     }
                   }}
-                  className="font-num min-h-[40px] rounded-xl border border-white/15 bg-[#0E130D] px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:bg-white/10"
+                  className="kx-btn-tonal font-num min-h-[40px] rounded-xl px-3 py-1.5 text-xs font-semibold"
                 >
                   +15s
                 </button>
@@ -990,7 +990,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                       setRestRunning(true);
                     }
                   }}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-white/15"
+                  className="kx-btn-tonal inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold"
                 >
                   {restRunning ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
                   <span>{restRunning ? t(UI_TEXT.live.pause, lang) : t(UI_TEXT.live.resume, lang)}</span>
@@ -999,7 +999,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                   type="button"
                   onClick={() => startRestCountdown(restTotal)}
                   aria-label={t(UI_TEXT.live.reset, lang)}
-                  className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-white/12 text-zinc-300 hover:bg-white/10"
+                  className="kx-btn-tonal flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl text-[#98A0AE] hover:text-white"
                 >
                   <RotateCcw className="h-4 w-4" />
                 </button>
@@ -1010,7 +1010,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                     restEndsAtRef.current = null;
                     setRestVisible(false);
                   }}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#C8F135] px-3.5 py-1.5 text-xs font-bold text-[#0A0B0E]"
+                  className="kx-btn-volt inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs"
                 >
                   <SkipForward className="h-3.5 w-3.5" />
                   <span>{t(UI_TEXT.live.skipRest, lang)}</span>
@@ -1024,10 +1024,10 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
       {/* Main Guided Exercise Workspace */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Left/Top: Exercise Coach Panel + 3D Viewer */}
-        <section className="space-y-4 rounded-2xl border border-white/8 bg-[#13161E] p-4 sm:p-5 lg:col-span-5">
+        <section className="kx-surface space-y-4 rounded-3xl p-4 sm:p-5 lg:col-span-5">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <div className="text-xs font-medium text-zinc-400">
+              <div className="text-xs font-medium text-[#98A0AE]">
                 {t(UI_TEXT.live.exerciseOf, lang)}{' '}
                 <span className="font-num text-[#C8F135]">{draft.currentExerciseIndex + 1}</span>{' '}
                 {t(UI_TEXT.live.of, lang)} <span className="font-num">{exercises.length}</span>
@@ -1035,15 +1035,15 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
               <h2 className="mt-0.5 text-xl font-bold text-white">
                 {lang === 'fa' ? currentExercise.nameFa : currentExercise.nameEn}
               </h2>
-              <p className="ltr-inline text-xs text-zinc-400">
+              <p className="ltr-inline text-xs text-[#616878]">
                 {lang === 'fa' ? currentExercise.nameEn : currentExercise.nameFa}
               </p>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex shrink-0 items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setShowSwapModal(true)}
-                className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-2.5 py-1.5 text-[11px] font-semibold text-zinc-200 hover:border-[#C8F135]/40 hover:text-[#C8F135] transition"
+                className="kx-btn-tonal inline-flex min-h-[32px] shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-semibold hover:text-[#C8F135]"
               >
                 <ArrowLeftRight className="h-3 w-3" />
                 <span>{lang === 'fa' ? 'جایگزین' : 'Swap'}</span>
@@ -1051,11 +1051,11 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
               <button
                 type="button"
                 onClick={() => setShowDemo((v) => !v)}
-                className="rounded-lg border border-white/10 px-2.5 py-1.5 text-[11px] font-medium text-zinc-300 hover:bg-white/5"
+                className="kx-btn-tonal inline-flex min-h-[32px] shrink-0 items-center whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-[#98A0AE] hover:text-white"
               >
                 {showDemo
                   ? lang === 'fa'
-                    ? 'مخفی کردن ۳D'
+                    ? 'مخفی ۳D'
                     : 'Hide 3D'
                   : lang === 'fa'
                     ? 'نمایش ۳D'
@@ -1067,7 +1067,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
           {showDemo && (
             <Suspense
               fallback={
-                <div className="flex h-[240px] flex-col items-center justify-center gap-2 rounded-3xl border border-white/[0.06] bg-[#0B0F17] text-xs font-medium text-zinc-400">
+                <div className="kx-well-sunk flex h-[240px] flex-col items-center justify-center gap-2 rounded-3xl text-xs font-medium text-[#98A0AE]">
                   <span className="h-6 w-6 animate-spin rounded-full border-2 border-white/15 border-t-[#C8F135]" />
                   <span>{lang === 'fa' ? 'در حال بارگذاری ۳D...' : 'Loading 3D studio...'}</span>
                 </div>
@@ -1079,14 +1079,14 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
 
           {/* Quick Targets & Previous Performance */}
           <div className="grid grid-cols-2 gap-2.5 text-xs">
-            <div className="rounded-xl border border-white/6 bg-[#0D1016] p-3">
-              <div className="text-[11px] text-zinc-500">{t(UI_TEXT.live.target, lang)}</div>
+            <div className="kx-well p-3">
+              <div className="text-[11px] text-[#616878]">{t(UI_TEXT.live.target, lang)}</div>
               <div className="font-num mt-0.5 text-sm font-bold text-[#C8F135]">
                 {currentExercise.prescribedSets} × {currentExercise.targetReps}
               </div>
             </div>
-            <div className="rounded-xl border border-white/6 bg-[#0D1016] p-3">
-              <div className="text-[11px] text-zinc-500">{t(UI_TEXT.live.recommended, lang)}</div>
+            <div className="kx-well p-3">
+              <div className="text-[11px] text-[#616878]">{t(UI_TEXT.live.recommended, lang)}</div>
               <div className="mt-0.5 text-sm font-bold text-white">
                 {formatWeightDisplay(progression.recommendedWeightKg, currentExercise.weightMode, lang, weightUnit)}
               </div>
@@ -1100,13 +1100,13 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
               role="dialog"
               aria-modal="true"
             >
-              <div className="max-h-[80vh] w-full max-w-md space-y-3 overflow-y-auto rounded-2xl border border-white/10 bg-[#12161F] p-5">
+              <div className="kx-modal-panel max-h-[80vh] w-full max-w-md space-y-3 overflow-y-auto rounded-3xl p-5">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <h3 className="text-sm font-extrabold text-white">
                       {lang === 'fa' ? 'جایگزینی سریع حرکت' : 'Swap Exercise (This Session)'}
                     </h3>
-                    <p className="mt-0.5 text-[11px] text-zinc-400">
+                    <p className="mt-0.5 text-[11px] text-[#98A0AE]">
                       {lang === 'fa'
                         ? 'حرکات جایگزین با بیشترین همپوشانی عضلانی:'
                         : 'Top alternatives targeting the same muscles:'}
@@ -1116,7 +1116,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                     type="button"
                     onClick={() => setShowSwapModal(false)}
                     aria-label={t(UI_TEXT.common.close, lang)}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-zinc-400 hover:text-white"
+                    className="kx-btn-tonal flex h-8 w-8 items-center justify-center rounded-lg text-[#98A0AE] hover:text-white"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -1149,13 +1149,13 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                         onUpdateDraft({ ...draft, exercises: replacedLogs });
                         setShowSwapModal(false);
                       }}
-                      className="flex w-full items-center justify-between gap-2 rounded-xl border border-white/8 bg-[#0C0F16] px-3.5 py-2.5 text-start hover:border-[#C8F135]/40 transition"
+                      className="kx-well flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-start transition hover:bg-[#171A22]"
                     >
                       <div className="min-w-0">
                         <div className="truncate text-xs font-bold text-white">
                           {lang === 'fa' ? alt.nameFa : alt.nameEn}
                         </div>
-                        <div className="truncate text-[10px] text-zinc-400">
+                        <div className="truncate text-[10px] text-[#98A0AE]">
                           {alt.equipmentLabel[lang]} ·{' '}
                           {alt.primaryMuscles.map((m) => MUSCLE_LABELS[m][lang].split(' (')[0]).join(' · ')}
                         </div>
@@ -1169,20 +1169,20 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
           )}
 
           {previousPerf && (
-            <div className="rounded-xl border border-white/6 bg-[#0D1016] px-3.5 py-2.5 text-xs">
-              <span className="text-zinc-400">
+            <div className="kx-well px-3.5 py-2.5 text-xs">
+              <span className="text-[#98A0AE]">
                 {t(UI_TEXT.live.previousBest, lang)} ({previousPerf.dateISO}):{' '}
               </span>
-              <span className="font-num font-semibold text-zinc-200">{previousPerf.summary}</span>
+              <span className="font-num font-semibold text-[#F4F5F7]">{previousPerf.summary}</span>
             </div>
           )}
 
           {/* Brief Coaching Cues */}
-          <div className="space-y-2 rounded-xl border border-white/6 bg-[#0E1118] p-3.5">
-            <div className="text-xs font-bold text-[#C8F135]">
+          <div className="kx-well space-y-2 p-3.5">
+            <div className="kx-eyebrow text-[#C8F135]">
               {t(UI_TEXT.exerciseDetail.coachTipsTitle, lang)}
             </div>
-            <ul className="space-y-1.5 text-xs leading-relaxed text-zinc-300">
+            <ul className="space-y-1.5 text-xs leading-relaxed text-[#98A0AE]">
               {currentExercise.coachTips.slice(0, 3).map((cue, i) => (
                 <li key={i} className="flex items-start gap-2">
                   <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C8F135]" />
@@ -1196,7 +1196,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
             <button
               type="button"
               onClick={() => onOpenExerciseGuide(currentExercise.id)}
-              className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-[#1B1F2A] px-3 py-2 text-xs font-semibold text-zinc-100 hover:bg-[#252B3B]"
+              className="kx-btn-tonal inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold"
             >
               <BookOpen className="h-4 w-4 text-[#C8F135]" />
               <span>{t(UI_TEXT.common.viewCoachGuide, lang)}</span>
@@ -1205,9 +1205,9 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
               <button
                 type="button"
                 onClick={() => setShowCalibration(true)}
-                className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-[#1B1F2A] px-3 py-2 text-xs font-semibold text-zinc-100 hover:bg-[#252B3B]"
+                className="kx-btn-tonal inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold"
               >
-                <Calculator className="h-4 w-4 text-amber-400" />
+                <Calculator className="h-4 w-4 text-[#F59E0B]" />
                 <span>{t(UI_TEXT.common.calibrateWeight, lang)}</span>
               </button>
             )}
@@ -1576,12 +1576,12 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
           <motion.div
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="w-full max-w-sm space-y-4 rounded-2xl border border-white/10 bg-[#13161E] p-5"
+            className="kx-modal-panel w-full max-w-sm space-y-4 rounded-3xl p-5"
           >
             <h3 className="text-base font-bold text-white">
               {lang === 'fa' ? 'لغو جلسه تمرینی فعلی؟' : 'Cancel Current Workout?'}
             </h3>
-            <p className="text-xs leading-relaxed text-zinc-400">
+            <p className="text-xs leading-relaxed text-[#98A0AE]">
               {lang === 'fa'
                 ? 'ست‌های ثبت‌شده در این جلسه ناتمام ذخیره نخواهند شد.'
                 : 'Sets recorded in this unfinished draft will be discarded.'}
@@ -1590,14 +1590,14 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmDiscard(false)}
-                className="min-h-[42px] rounded-xl border border-white/10 px-4 py-2 text-xs font-semibold text-zinc-300"
+                className="kx-btn-tonal min-h-[42px] rounded-xl px-4 py-2 text-xs font-semibold"
               >
                 {t(UI_TEXT.common.cancel, lang)}
               </button>
               <button
                 type="button"
                 onClick={onDiscardWorkout}
-                className="min-h-[42px] rounded-xl bg-red-500 px-4 py-2 text-xs font-bold text-white"
+                className="min-h-[42px] rounded-xl bg-rose-500 px-4 py-2 text-xs font-bold text-white hover:bg-rose-600"
               >
                 {lang === 'fa' ? 'بله، لغو شود' : 'Discard Draft'}
               </button>

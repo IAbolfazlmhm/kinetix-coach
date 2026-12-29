@@ -101,7 +101,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
         <button
           type="button"
           onClick={() => setShowGuide(true)}
-          className="inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/12 bg-[#141821] px-3 py-1.5 text-xs font-semibold text-zinc-200 transition hover:bg-[#1B202C]"
+          className="kx-btn-tonal inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold"
         >
           <Download className="h-3.5 w-3.5 text-[#C8F135]" />
           <span>{lang === 'fa' ? 'نصب iOS' : 'Install'}</span>
@@ -124,7 +124,7 @@ const InstallGuideModal: React.FC<{
     role="dialog"
     aria-modal="true"
   >
-    <div className="w-full max-w-md space-y-4 rounded-t-3xl border border-white/10 bg-[#13161E] p-5 shadow-2xl sm:rounded-2xl">
+    <div className="kx-modal-panel w-full max-w-md space-y-4 rounded-t-3xl p-5 sm:rounded-3xl">
       <div className="flex items-center justify-between">
         <h3 className="text-base font-extrabold text-white">
           {isIOS
@@ -139,13 +139,13 @@ const InstallGuideModal: React.FC<{
           type="button"
           onClick={onClose}
           aria-label={lang === 'fa' ? 'بستن' : 'Close'}
-          className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 text-zinc-400 hover:text-white"
+          className="kx-btn-tonal flex h-10 w-10 items-center justify-center rounded-xl text-[#98A0AE] hover:text-white"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
 
-      <ol className="space-y-3 text-xs leading-relaxed text-zinc-300">
+      <ol className="space-y-3 text-xs leading-relaxed text-[#98A0AE]">
         {isIOS ? (
           <>
             <li className="flex items-start gap-2.5">
@@ -155,12 +155,12 @@ const InstallGuideModal: React.FC<{
               <span>
                 {lang === 'fa' ? (
                   <>
-                    در پایین مرورگر Safari دکمه <strong>اشتراک‌گذاری (Share)</strong>{' '}
+                    در پایین مرورگر Safari دکمه <strong className="text-white">اشتراک‌گذاری (Share)</strong>{' '}
                     <Share className="inline h-3.5 w-3.5 text-[#C8F135]" /> را لمس کنید.
                   </>
                 ) : (
                   <>
-                    Tap the <strong>Share</strong> button{' '}
+                    Tap the <strong className="text-white">Share</strong> button{' '}
                     <Share className="inline h-3.5 w-3.5 text-[#C8F135]" /> in Safari&apos;s toolbar.
                   </>
                 )}
@@ -216,7 +216,7 @@ const InstallGuideModal: React.FC<{
       <button
         type="button"
         onClick={onClose}
-        className="min-h-[44px] w-full rounded-xl bg-[#C8F135] py-2.5 text-xs font-extrabold text-[#0A0B0E]"
+        className="kx-btn-volt min-h-[44px] w-full rounded-xl py-2.5 text-xs"
       >
         {lang === 'fa' ? 'متوجه شدم' : 'Got It'}
       </button>
@@ -232,9 +232,9 @@ export const OfflineIndicator: React.FC<{ lang: Language }> = ({ lang }) => {
   return (
     <div
       role="status"
-      className="fixed bottom-20 start-4 z-50 flex items-center gap-2 rounded-xl border border-amber-400/35 bg-[#1B170E] px-3 py-2 text-xs font-semibold text-amber-200 shadow-lg md:bottom-5"
+      className="fixed bottom-20 start-4 z-50 flex items-center gap-2 rounded-xl border border-[#F59E0B]/35 bg-[#111319] px-3 py-2 text-xs font-semibold text-[#F59E0B] shadow-lg md:bottom-5"
     >
-      <WifiOff className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+      <WifiOff className="h-3.5 w-3.5 shrink-0" />
       <span>
         {lang === 'fa'
           ? 'حالت آفلاین باشگاه — تمام اطلاعات امن و محلی ذخیره می‌شوند'

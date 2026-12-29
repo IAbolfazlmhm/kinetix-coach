@@ -257,9 +257,9 @@ export const PlanBuilderView: React.FC<PlanBuilderViewProps> = ({
       </div>
 
       {/* Saved Program Switcher */}
-      <section className="space-y-3 rounded-2xl border border-white/10 bg-[#12161F] p-4">
+      <section className="kx-surface space-y-3 rounded-3xl p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs font-bold text-zinc-300">
+          <div className="flex items-center gap-2 text-xs font-bold text-[#F4F5F7]">
             <Layers className="h-4 w-4 text-[#C8F135]" />
             <span>{lang === 'fa' ? 'برنامه‌های ذخیره‌شده' : 'Your Saved Programs'}</span>
           </div>
@@ -267,7 +267,7 @@ export const PlanBuilderView: React.FC<PlanBuilderViewProps> = ({
             <button
               type="button"
               onClick={() => setShowTemplates(true)}
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] px-2.5 text-[11px] font-semibold text-zinc-200 hover:bg-white/[0.08]"
+              className="kx-btn-tonal inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-2.5 text-[11px] font-semibold"
             >
               <Sparkles className="h-3.5 w-3.5 text-[#C8F135]" />
               <span>{lang === 'fa' ? 'از قالب' : 'Templates'}</span>
@@ -275,7 +275,7 @@ export const PlanBuilderView: React.FC<PlanBuilderViewProps> = ({
             <button
               type="button"
               onClick={handleCreateBlank}
-              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#C8F135]/40 bg-[#C8F135]/12 px-2.5 text-[11px] font-bold text-[#C8F135] hover:bg-[#C8F135]/20"
+              className="kx-badge-volt inline-flex min-h-[34px] items-center gap-1 rounded-lg px-2.5 text-[11px] font-bold transition hover:brightness-110"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>{lang === 'fa' ? 'برنامه جدید' : 'New Blank'}</span>
@@ -294,10 +294,8 @@ export const PlanBuilderView: React.FC<PlanBuilderViewProps> = ({
                   onSetActiveProgram(prog.id);
                   if (prog.days[0]) onSelectDayId(prog.days[0].id);
                 }}
-                className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
-                  isActive
-                    ? 'border-[#C8F135]/50 bg-[#C8F135]/15 text-[#C8F135]'
-                    : 'border-white/8 bg-[#0C0F16] text-zinc-300 hover:border-white/20'
+                className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                  isActive ? 'kx-badge-volt' : 'kx-chip'
                 }`}
               >
                 <span>{prog.name[lang]}</span>
@@ -310,12 +308,12 @@ export const PlanBuilderView: React.FC<PlanBuilderViewProps> = ({
         </div>
 
         {/* Active Program Inline Settings */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/6 pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-3">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setEditingMeta((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.04] border border-white/10 px-2.5 py-1.5 text-[11px] font-semibold text-zinc-200 hover:bg-white/[0.08]"
+              className="kx-btn-tonal inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold"
             >
               <Edit3 className="h-3 w-3" />
               <span>{lang === 'fa' ? 'ویرایش نام و هدف هفتگی' : 'Rename / Weekly Goal'}</span>
@@ -323,7 +321,7 @@ export const PlanBuilderView: React.FC<PlanBuilderViewProps> = ({
             <button
               type="button"
               onClick={handleDuplicateProgram}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.04] border border-white/10 px-2.5 py-1.5 text-[11px] font-semibold text-zinc-300 hover:bg-white/[0.08]"
+              className="kx-btn-tonal inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-[#98A0AE] hover:text-white"
             >
               <Copy className="h-3 w-3" />
               <span>{lang === 'fa' ? 'کپی' : 'Duplicate'}</span>
@@ -333,7 +331,7 @@ export const PlanBuilderView: React.FC<PlanBuilderViewProps> = ({
             <button
               type="button"
               onClick={() => setConfirmDeleteProg(true)}
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-400 hover:text-red-300"
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-400 hover:text-rose-300"
             >
               <Trash2 className="h-3.5 w-3.5" />
               <span>{lang === 'fa' ? 'حذف برنامه' : 'Delete Plan'}</span>
@@ -342,20 +340,20 @@ export const PlanBuilderView: React.FC<PlanBuilderViewProps> = ({
         </div>
 
         {editingMeta && (
-          <div className="grid grid-cols-1 gap-3 rounded-xl bg-[#0C0F16] p-3.5 border border-white/8 sm:grid-cols-3">
+          <div className="kx-well grid grid-cols-1 gap-3 p-3.5 sm:grid-cols-3">
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-[11px] text-zinc-400">
+              <label className="mb-1 block text-[11px] text-[#98A0AE]">
                 {lang === 'fa' ? 'نام برنامه' : 'Program Name'}
               </label>
               <input
                 type="text"
                 value={activeProgram.name[lang]}
                 onChange={(e) => handleRenameProgram(e.target.value)}
-                className="min-h-[40px] w-full rounded-xl border border-white/12 bg-[#12161F] px-3 text-sm text-white focus:border-[#C8F135] focus:outline-none"
+                className="kx-input min-h-[40px] w-full rounded-xl px-3 text-sm"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] text-zinc-400">
+              <label className="mb-1 block text-[11px] text-[#98A0AE]">
                 {lang === 'fa' ? 'هدف هفتگی (روز)' : 'Target Days / Week'}
               </label>
               <select
@@ -366,7 +364,7 @@ export const PlanBuilderView: React.FC<PlanBuilderViewProps> = ({
                     daysPerWeekGoal: Number(e.target.value),
                   }))
                 }
-                className="min-h-[40px] w-full rounded-xl border border-white/12 bg-[#12161F] px-3 text-sm text-white focus:border-[#C8F135] focus:outline-none"
+                className="kx-input min-h-[40px] w-full rounded-xl px-3 text-sm"
               >
                 {[1, 2, 3, 4, 5, 6, 7].map((n) => (
                   <option key={n} value={n}>
@@ -380,25 +378,27 @@ export const PlanBuilderView: React.FC<PlanBuilderViewProps> = ({
       </section>
 
       {/* Mobile Edit / Audit Toggle */}
-      <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-white/8 bg-[#12161F] p-1 lg:hidden">
+      <div className="kx-segmented lg:hidden" role="tablist">
         <button
           type="button"
+          role="tab"
+          aria-selected={mobileTab === 'edit'}
+          data-active={mobileTab === 'edit'}
           onClick={() => setMobileTab('edit')}
-          className={`rounded-lg py-2 text-xs font-bold transition ${
-            mobileTab === 'edit' ? 'bg-[#C8F135] text-[#090B0E]' : 'text-zinc-400'
-          }`}
+          className="kx-segmented-btn min-h-[38px]"
         >
           {lang === 'fa' ? 'روزها و حرکات' : 'Days & Moves'}
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={mobileTab === 'audit'}
+          data-active={mobileTab === 'audit'}
           onClick={() => setMobileTab('audit')}
-          className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
-            mobileTab === 'audit' ? 'bg-[#C8F135] text-[#090B0E]' : 'text-zinc-400'
-          }`}
+          className="kx-segmented-btn inline-flex min-h-[38px] items-center justify-center gap-1.5"
         >
           <span>{lang === 'fa' ? 'تحلیل تعادل' : 'Balance'}</span>
-          <span className="font-num rounded px-1.5 py-0.5 text-[10px] bg-black/20">
+          <span className="font-num rounded bg-white/[0.08] px-1.5 py-0.5 text-[10px] text-[#C8F135]">
             {fmtNum(balance.balanceScore, lang)}
           </span>
         </button>
@@ -417,10 +417,8 @@ export const PlanBuilderView: React.FC<PlanBuilderViewProps> = ({
                   key={day.id}
                   type="button"
                   onClick={() => onSelectDayId(day.id)}
-                  className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition ${
-                    isSelected
-                      ? 'border-[#C8F135] bg-[#C8F135] text-[#090B0E]'
-                      : 'border-white/10 bg-[#12161F] text-zinc-300 hover:border-white/25'
+                  className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition ${
+                    isSelected ? 'kx-chip-active' : 'kx-chip'
                   }`}
                 >
                   <span className="font-num opacity-70">{fmtNum(idx + 1, lang)}</span>
@@ -431,7 +429,7 @@ export const PlanBuilderView: React.FC<PlanBuilderViewProps> = ({
             <button
               type="button"
               onClick={handleAddDay}
-              className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-dashed border-white/20 px-3 py-1.5 text-xs font-semibold text-zinc-300 hover:border-[#C8F135]/50 hover:text-[#C8F135]"
+              className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-dashed border-white/20 px-3 py-1.5 text-xs font-semibold text-[#98A0AE] hover:border-[#C8F135]/50 hover:text-[#C8F135]"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>{lang === 'fa' ? 'افزودن روز' : 'Add Day'}</span>
@@ -675,7 +673,7 @@ export const PlanBuilderView: React.FC<PlanBuilderViewProps> = ({
           role="dialog"
           aria-modal="true"
         >
-          <div className="max-h-[85vh] w-full max-w-xl space-y-4 overflow-y-auto rounded-3xl border border-white/10 bg-[#12161F] p-5">
+          <div className="kx-modal-panel max-h-[85vh] w-full max-w-xl space-y-4 overflow-y-auto rounded-3xl p-5">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-extrabold text-white">
                 {lang === 'fa' ? 'افزودن از قالب‌های آماده' : 'Add From Starter Templates'}
@@ -683,7 +681,7 @@ export const PlanBuilderView: React.FC<PlanBuilderViewProps> = ({
               <button
                 type="button"
                 onClick={() => setShowTemplates(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-zinc-400 hover:text-white"
+                className="kx-btn-tonal flex h-8 w-8 items-center justify-center rounded-lg text-[#98A0AE] hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -692,11 +690,11 @@ export const PlanBuilderView: React.FC<PlanBuilderViewProps> = ({
               {PROGRAM_TEMPLATES.map((tpl) => (
                 <div
                   key={tpl.id}
-                  className="flex items-center justify-between gap-3 rounded-2xl border border-white/8 bg-[#0C0F16] p-4"
+                  className="kx-well flex items-center justify-between gap-3 p-4"
                 >
                   <div className="min-w-0">
                     <div className="text-sm font-bold text-white">{tpl.name[lang]}</div>
-                    <p className="mt-0.5 text-[11px] text-zinc-400">
+                    <p className="mt-0.5 text-[11px] text-[#98A0AE]">
                       {tpl.daysPerWeekGoal} {lang === 'fa' ? 'روز/هفته' : 'days/wk'} · {tpl.description[lang]}
                     </p>
                   </div>
@@ -708,7 +706,7 @@ export const PlanBuilderView: React.FC<PlanBuilderViewProps> = ({
                       if (cloned.days[0]) onSelectDayId(cloned.days[0].id);
                       setShowTemplates(false);
                     }}
-                    className="shrink-0 rounded-xl bg-[#C8F135] px-3.5 py-2 text-xs font-bold text-[#090B0E]"
+                    className="kx-btn-volt shrink-0 rounded-xl px-3.5 py-2 text-xs"
                   >
                     {lang === 'fa' ? 'استفاده' : 'Use'}
                   </button>
@@ -726,11 +724,11 @@ export const PlanBuilderView: React.FC<PlanBuilderViewProps> = ({
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-sm space-y-4 rounded-2xl border border-white/10 bg-[#12161F] p-5">
+          <div className="kx-modal-panel w-full max-w-sm space-y-4 rounded-2xl p-5">
             <h3 className="text-base font-bold text-white">
               {lang === 'fa' ? 'حذف این برنامه؟' : 'Delete this program?'}
             </h3>
-            <p className="text-xs leading-relaxed text-zinc-400">
+            <p className="text-xs leading-relaxed text-[#98A0AE]">
               {lang === 'fa'
                 ? 'تاریخچه تمرین‌های ثبت‌شده شما حفظ خواهد شد و فقط این قالب برنامه حذف می‌شود.'
                 : 'Your logged workout history stays safe — only this saved plan template will be removed.'}
@@ -739,7 +737,7 @@ export const PlanBuilderView: React.FC<PlanBuilderViewProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmDeleteProg(false)}
-                className="min-h-[40px] rounded-xl border border-white/10 px-4 text-xs font-semibold text-zinc-300"
+                className="kx-btn-tonal min-h-[40px] rounded-xl px-4 text-xs font-semibold"
               >
                 {lang === 'fa' ? 'انصراف' : 'Cancel'}
               </button>
@@ -749,7 +747,7 @@ export const PlanBuilderView: React.FC<PlanBuilderViewProps> = ({
                   onDeleteProgram(activeProgram.id);
                   setConfirmDeleteProg(false);
                 }}
-                className="min-h-[40px] rounded-xl bg-red-500 px-4 text-xs font-bold text-white"
+                className="min-h-[40px] rounded-xl bg-rose-500 px-4 text-xs font-bold text-white hover:bg-rose-600"
               >
                 {lang === 'fa' ? 'حذف' : 'Delete'}
               </button>

@@ -144,7 +144,7 @@ export const ProgramBalancePanel: React.FC<ProgramBalancePanelProps> = ({
                   style={{ width: `${(analysis.upperSets / totalUpperLower) * 100}%` }}
                 />
                 <div
-                  className="bg-emerald-400 transition-all"
+                  className="bg-[#2DD4BF] transition-all"
                   style={{ width: `${(analysis.lowerSets / totalUpperLower) * 100}%` }}
                 />
               </div>

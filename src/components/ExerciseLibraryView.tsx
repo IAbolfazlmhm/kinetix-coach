@@ -3,7 +3,7 @@
 // content-visibility with `auto` cached height, precomputed search index, useDeferredValue,
 // O(1) Set lookups, and React.memo cards.
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
-import { Bookmark, ChevronLeft, ChevronRight, Plus, Search, Wrench, X } from 'lucide-react';
+import { Bookmark, ChevronLeft, ChevronRight, Plus, Search, SlidersHorizontal, Wrench, X } from 'lucide-react';
 import {
   DifficultyLevel,
   EquipmentCategory,
@@ -149,6 +149,7 @@ export const ExerciseLibraryView: React.FC<ExerciseLibraryViewProps> = ({
   const [typeFilter, setTypeFilter] = useState<ExerciseType | 'all'>('all');
   const [difficultyFilter, setDifficultyFilter] = useState<DifficultyLevel | 'all'>('all');
   const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [addingExercise, setAddingExercise] = useState<Exercise | null>(null);
   const [addedToast, setAddedToast] = useState<string | null>(null);
 
@@ -199,13 +200,16 @@ export const ExerciseLibraryView: React.FC<ExerciseLibraryViewProps> = ({
     favoriteSet,
   ]);
 
+  const secondaryFilterCount =
+    (muscleFilter !== 'all' ? 1 : 0) +
+    (equipmentFilter !== 'all' ? 1 : 0) +
+    (typeFilter !== 'all' ? 1 : 0) +
+    (difficultyFilter !== 'all' ? 1 : 0);
+
   const hasActiveFilters =
     query.trim() !== '' ||
     dayFilter !== 'all' ||
-    muscleFilter !== 'all' ||
-    equipmentFilter !== 'all' ||
-    typeFilter !== 'all' ||
-    difficultyFilter !== 'all' ||
+    secondaryFilterCount > 0 ||
     onlyFavorites;
 
   const handleClearFilters = useCallback(() => {
@@ -263,38 +267,69 @@ export const ExerciseLibraryView: React.FC<ExerciseLibraryViewProps> = ({
         )}
       </header>
 
-      {/* Search & Filters */}
-      <div className="kx-surface space-y-3 rounded-3xl p-3.5 sm:p-4">
-        <div className="relative">
-          <Search
-            className={`pointer-events-none absolute top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500 ${
-              lang === 'fa' ? 'right-3.5' : 'left-3.5'
+      {/* Progressive-Disclosure Search & Filters */}
+      <div className="kx-surface space-y-2.5 rounded-3xl p-3 sm:p-4">
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <Search
+              className={`pointer-events-none absolute top-1/2 h-4 w-4 -translate-y-1/2 text-[#616878] ${
+                lang === 'fa' ? 'right-3.5' : 'left-3.5'
+              }`}
+            />
+            <input
+              type="search"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t(UI_TEXT.library.searchPlaceholder, lang)}
+              aria-label={t(UI_TEXT.library.searchPlaceholder, lang)}
+              className={`kx-input min-h-[42px] w-full rounded-xl py-2 text-sm placeholder-[#616878] ${
+                lang === 'fa' ? 'pr-10 pl-3.5' : 'pl-10 pr-3.5'
+              }`}
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setOnlyFavorites((v) => !v)}
+            aria-label={t(UI_TEXT.common.favorites, lang)}
+            aria-pressed={onlyFavorites}
+            className={`flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl transition ${
+              onlyFavorites ? 'kx-badge-volt' : 'kx-btn-tonal text-[#98A0AE] hover:text-white'
             }`}
-          />
-          <input
-            type="search"
-            autoComplete="off"
-            autoCorrect="off"
-            spellCheck={false}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t(UI_TEXT.library.searchPlaceholder, lang)}
-            aria-label={t(UI_TEXT.library.searchPlaceholder, lang)}
-            className={`kx-input min-h-[42px] w-full rounded-xl py-2 text-sm placeholder-zinc-500 ${
-              lang === 'fa' ? 'pr-10 pl-4' : 'pl-10 pr-4'
+          >
+            <Bookmark className={`h-4 w-4 ${onlyFavorites ? 'fill-current' : ''}`} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((v) => !v)}
+            aria-expanded={filtersOpen}
+            className={`inline-flex h-[42px] shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition ${
+              filtersOpen || secondaryFilterCount > 0
+                ? 'kx-badge-teal'
+                : 'kx-btn-tonal text-[#98A0AE] hover:text-white'
             }`}
-          />
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            <span>{lang === 'fa' ? 'فیلتر' : 'Filters'}</span>
+            {secondaryFilterCount > 0 && (
+              <span className="font-num flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#2DD4BF] px-1 text-[10px] font-extrabold text-[#08090C]">
+                {fmtNum(secondaryFilterCount, lang)}
+              </span>
+            )}
+          </button>
         </div>
 
         {/* Active Plan Day Filter Chips */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+        <div className="kx-no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
           <button
             type="button"
             onClick={() => setDayFilter('all')}
             className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold ${
-              dayFilter === 'all'
-                ? 'bg-[#C8F135] text-[#08090C]'
-                : 'bg-white/[0.045] text-[#98A0AE]'
+              dayFilter === 'all' ? 'kx-chip-active' : 'kx-chip'
             }`}
           >
             {lang === 'fa'
@@ -307,9 +342,7 @@ export const ExerciseLibraryView: React.FC<ExerciseLibraryViewProps> = ({
               type="button"
               onClick={() => setDayFilter(day.id)}
               className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold ${
-                dayFilter === day.id
-                  ? 'bg-[#C8F135] text-[#08090C]'
-                  : 'bg-white/[0.045] text-[#98A0AE]'
+                dayFilter === day.id ? 'kx-chip-active' : 'kx-chip'
               }`}
             >
               {lang === 'fa' ? `روز ${fmtNum(idx + 1, lang)}` : `D${idx + 1}`}: {day.name[lang]}
@@ -317,68 +350,57 @@ export const ExerciseLibraryView: React.FC<ExerciseLibraryViewProps> = ({
           ))}
         </div>
 
-        {/* Select Filters */}
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-          <select
-            value={muscleFilter}
-            onChange={(e) => setMuscleFilter(e.target.value as MuscleId | 'all')}
-            className="kx-input min-h-[38px] rounded-xl px-2.5 text-xs"
-          >
-            <option value="all">{t(UI_TEXT.library.filterMuscle, lang)}</option>
-            {AVAILABLE_PRIMARY_MUSCLES.map((m) => (
-              <option key={m} value={m}>
-                {getShortMuscleLabel(m, lang)}
-              </option>
-            ))}
-          </select>
+        {/* Collapsible Secondary Filters */}
+        {filtersOpen && (
+          <div className="grid grid-cols-2 gap-2 border-t border-white/[0.06] pt-2.5 sm:grid-cols-4">
+            <select
+              value={muscleFilter}
+              onChange={(e) => setMuscleFilter(e.target.value as MuscleId | 'all')}
+              className="kx-input min-h-[38px] rounded-xl px-2.5 text-xs"
+            >
+              <option value="all">{t(UI_TEXT.library.filterMuscle, lang)}</option>
+              {AVAILABLE_PRIMARY_MUSCLES.map((m) => (
+                <option key={m} value={m}>
+                  {getShortMuscleLabel(m, lang)}
+                </option>
+              ))}
+            </select>
 
-          <select
-            value={equipmentFilter}
-            onChange={(e) => setEquipmentFilter(e.target.value as EquipmentCategory | 'all')}
-            className="kx-input min-h-[38px] rounded-xl px-2.5 text-xs"
-          >
-            <option value="all">{t(UI_TEXT.library.filterEquipment, lang)}</option>
-            {EQUIPMENT_KEYS.map((eq) => (
-              <option key={eq} value={eq}>
-                {EQUIPMENT_LABELS[eq][lang]}
-              </option>
-            ))}
-          </select>
+            <select
+              value={equipmentFilter}
+              onChange={(e) => setEquipmentFilter(e.target.value as EquipmentCategory | 'all')}
+              className="kx-input min-h-[38px] rounded-xl px-2.5 text-xs"
+            >
+              <option value="all">{t(UI_TEXT.library.filterEquipment, lang)}</option>
+              {EQUIPMENT_KEYS.map((eq) => (
+                <option key={eq} value={eq}>
+                  {EQUIPMENT_LABELS[eq][lang]}
+                </option>
+              ))}
+            </select>
 
-          <select
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value as ExerciseType | 'all')}
-            className="kx-input min-h-[38px] rounded-xl px-2.5 text-xs"
-          >
-            <option value="all">{t(UI_TEXT.library.filterType, lang)}</option>
-            <option value="compound">{t(UI_TEXT.common.compound, lang)}</option>
-            <option value="isolation">{t(UI_TEXT.common.isolation, lang)}</option>
-          </select>
+            <select
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value as ExerciseType | 'all')}
+              className="kx-input min-h-[38px] rounded-xl px-2.5 text-xs"
+            >
+              <option value="all">{t(UI_TEXT.library.filterType, lang)}</option>
+              <option value="compound">{t(UI_TEXT.common.compound, lang)}</option>
+              <option value="isolation">{t(UI_TEXT.common.isolation, lang)}</option>
+            </select>
 
-          <select
-            value={difficultyFilter}
-            onChange={(e) => setDifficultyFilter(e.target.value as DifficultyLevel | 'all')}
-            className="kx-input min-h-[38px] rounded-xl px-2.5 text-xs"
-          >
-            <option value="all">{t(UI_TEXT.library.filterDifficulty, lang)}</option>
-            <option value="beginner">{t(UI_TEXT.common.beginner, lang)}</option>
-            <option value="intermediate">{t(UI_TEXT.common.intermediate, lang)}</option>
-            <option value="advanced">{t(UI_TEXT.common.advanced, lang)}</option>
-          </select>
-
-          <button
-            type="button"
-            onClick={() => setOnlyFavorites((v) => !v)}
-            className={`col-span-2 inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold sm:col-span-1 ${
-              onlyFavorites
-                ? 'border border-[#C8F135]/35 bg-[#C8F135]/15 text-[#C8F135]'
-                : 'kx-btn-tonal text-[#98A0AE]'
-            }`}
-          >
-            <Bookmark className="h-3.5 w-3.5" />
-            <span>{t(UI_TEXT.common.favorites, lang)}</span>
-          </button>
-        </div>
+            <select
+              value={difficultyFilter}
+              onChange={(e) => setDifficultyFilter(e.target.value as DifficultyLevel | 'all')}
+              className="kx-input min-h-[38px] rounded-xl px-2.5 text-xs"
+            >
+              <option value="all">{t(UI_TEXT.library.filterDifficulty, lang)}</option>
+              <option value="beginner">{t(UI_TEXT.common.beginner, lang)}</option>
+              <option value="intermediate">{t(UI_TEXT.common.intermediate, lang)}</option>
+              <option value="advanced">{t(UI_TEXT.common.advanced, lang)}</option>
+            </select>
+          </div>
+        )}
 
         <div className="flex items-center justify-between text-[11px] text-[#616878]">
           <span>
@@ -430,7 +452,7 @@ export const ExerciseLibraryView: React.FC<ExerciseLibraryViewProps> = ({
             if (e.target === e.currentTarget) setAddingExercise(null);
           }}
         >
-          <div className="kx-surface w-full max-w-sm space-y-3 rounded-3xl p-5">
+          <div className="kx-modal-panel w-full max-w-sm space-y-3 rounded-3xl p-5">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h3 className="text-sm font-extrabold text-white">
@@ -443,7 +465,7 @@ export const ExerciseLibraryView: React.FC<ExerciseLibraryViewProps> = ({
               <button
                 type="button"
                 onClick={() => setAddingExercise(null)}
-                className="kx-btn-tonal flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:text-white"
+                className="kx-btn-tonal flex h-8 w-8 items-center justify-center rounded-lg text-[#98A0AE] hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>

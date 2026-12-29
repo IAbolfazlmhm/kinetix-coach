@@ -651,31 +651,31 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = React.memo(
 
         {/* Subtle Solid Corner Badges */}
         <div className="pointer-events-none absolute top-3 start-3 flex items-center gap-1.5">
-          <span className="rounded-lg border border-white/10 bg-[#12151E]/92 px-2.5 py-1 text-[10px] font-bold tracking-wide text-[#C8F135]">
+          <span className="rounded-lg border border-white/[0.08] bg-[#111319]/92 px-2.5 py-1 text-[10px] font-bold tracking-wide text-[#C8F135]">
             {badgeLabel ?? '3D'}
           </span>
           <span
             ref={phaseBadgeRef}
-            className="rounded-lg border border-white/10 bg-[#12151E]/92 px-2.5 py-1 text-[10px] font-semibold text-zinc-200"
+            className="rounded-lg border border-white/[0.08] bg-[#111319]/92 px-2.5 py-1 text-[10px] font-semibold text-[#F4F5F7]"
           >
             {initialPhaseText}
           </span>
         </div>
 
         {!hasInteracted && !contextLost && (
-          <div className="pointer-events-none absolute top-3 end-3 rounded-lg border border-white/10 bg-[#12151E]/92 px-2.5 py-1 text-[10px] font-medium text-zinc-300">
+          <div className="pointer-events-none absolute top-3 end-3 rounded-lg border border-white/[0.08] bg-[#111319]/92 px-2.5 py-1 text-[10px] font-medium text-[#98A0AE]">
             {lang === 'fa' ? '۳۶۰° بچرخانید' : 'Drag 360°'}
           </div>
         )}
 
         {/* Muscle Legend */}
-        <div className="pointer-events-none absolute bottom-2.5 start-3 flex items-center gap-2.5 rounded-lg border border-white/10 bg-[#12151E]/90 px-2.5 py-1 text-[10px] text-zinc-300">
+        <div className="pointer-events-none absolute bottom-2.5 start-3 flex items-center gap-2.5 rounded-lg border border-white/[0.08] bg-[#111319]/90 px-2.5 py-1 text-[10px] text-[#F4F5F7]">
           <span className="inline-flex items-center gap-1">
             <span className="h-2 w-2 rounded-full bg-[#C8F135]" />
             {lang === 'fa' ? 'اصلی' : 'Primary'}
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-amber-400" />
+            <span className="h-2 w-2 rounded-full bg-[#F59E0B]" />
             {lang === 'fa' ? 'کمکی' : 'Secondary'}
           </span>
         </div>
@@ -731,10 +731,8 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = React.memo(
             onClick={() => setShowPath((v) => !v)}
             title={lang === 'fa' ? 'نمایش مسیر حرکت' : 'Toggle Form Path'}
             aria-label={lang === 'fa' ? 'نمایش مسیر حرکت' : 'Toggle Form Path'}
-            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-colors ${
-              showPath
-                ? 'border-[#C8F135]/40 bg-[#C8F135]/15 text-[#C8F135]'
-                : 'border-white/8 bg-white/[0.04] text-zinc-300 hover:text-white'
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors ${
+              showPath ? 'kx-badge-volt' : 'kx-btn-tonal text-[#98A0AE] hover:text-white'
             }`}
           >
             <Route className="h-3.5 w-3.5" />
@@ -743,10 +741,8 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = React.memo(
           <button
             type="button"
             onClick={() => setSpeed((s) => (s === 1 ? 0.5 : 1))}
-            className={`h-9 shrink-0 rounded-xl border px-2.5 text-xs font-extrabold transition-colors ${
-              speed === 0.5
-                ? 'border-[#C8F135]/40 bg-[#C8F135]/15 text-[#C8F135]'
-                : 'border-white/8 bg-white/[0.04] text-zinc-300 hover:bg-white/[0.08]'
+            className={`h-9 shrink-0 rounded-xl px-2.5 text-xs font-extrabold transition-colors ${
+              speed === 0.5 ? 'kx-badge-volt' : 'kx-btn-tonal text-[#98A0AE] hover:text-white'
             }`}
           >
             {speed === 0.5 ? '0.5×' : '1×'}
@@ -756,7 +752,7 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = React.memo(
             type="button"
             onClick={() => handleCameraPreset(configRef.current.defaultCamera)}
             aria-label={lang === 'fa' ? 'بازنشانی زاویه دوربین' : 'Reset camera view'}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/8 bg-white/[0.04] text-zinc-300 transition-transform hover:text-white active:scale-95"
+            className="kx-btn-tonal flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#98A0AE] transition-transform hover:text-white active:scale-95"
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </button>

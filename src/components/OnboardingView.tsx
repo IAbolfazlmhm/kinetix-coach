@@ -49,12 +49,12 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#090B0E] text-[#F3F4F6]">
-      <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10 space-y-8">
+    <div className="min-h-screen bg-[#08090C] text-[#F4F5F7]">
+      <div className="mx-auto max-w-5xl space-y-8 px-4 py-6 sm:px-6 sm:py-10">
         {/* Clean Header Controls */}
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div className="inline-flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-white">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#C8F135] text-[#090B0E]">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#C8F135] text-[#08090C]">
               <Dumbbell className="h-5 w-5" />
             </span>
             <span>{lang === 'fa' ? 'مربی کینتیکس' : 'Kinetix Coach'}</span>
@@ -62,15 +62,14 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
 
           <div className="flex items-center gap-2">
             {/* Weight Unit Toggle */}
-            <div className="inline-flex rounded-xl border border-white/10 bg-[#12161F] p-1 text-xs font-bold">
+            <div className="kx-segmented text-xs font-bold">
               {(['kg', 'lb'] as WeightUnit[]).map((u) => (
                 <button
                   key={u}
                   type="button"
                   onClick={() => onChangeUnit(u)}
-                  className={`rounded-lg px-2.5 py-1 uppercase transition ${
-                    weightUnit === u ? 'bg-[#C8F135] text-[#090B0E]' : 'text-zinc-400 hover:text-white'
-                  }`}
+                  data-active={weightUnit === u}
+                  className="kx-segmented-btn px-2.5 py-1 uppercase"
                 >
                   {u}
                 </button>
@@ -78,22 +77,20 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
             </div>
 
             {/* Language Toggle */}
-            <div className="inline-flex rounded-xl border border-white/10 bg-[#12161F] p-1 text-xs font-bold">
+            <div className="kx-segmented text-xs font-bold">
               <button
                 type="button"
                 onClick={() => onChangeLanguage('en')}
-                className={`rounded-lg px-2.5 py-1 transition ${
-                  lang === 'en' ? 'bg-white/14 text-white' : 'text-zinc-400 hover:text-white'
-                }`}
+                data-active={lang === 'en'}
+                className="kx-segmented-btn px-2.5 py-1"
               >
                 EN
               </button>
               <button
                 type="button"
                 onClick={() => onChangeLanguage('fa')}
-                className={`rounded-lg px-2.5 py-1 transition ${
-                  lang === 'fa' ? 'bg-white/14 text-white' : 'text-zinc-400 hover:text-white'
-                }`}
+                data-active={lang === 'fa'}
+                className="kx-segmented-btn px-2.5 py-1"
               >
                 فا
               </button>
@@ -116,7 +113,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
           </div>
 
           <div className="relative max-w-2xl space-y-4">
-            <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl leading-[1.15]">
+            <h1 className="text-3xl font-extrabold leading-[1.15] tracking-tight text-white sm:text-4xl">
               {lang === 'fa'
                 ? 'برنامه تمرینی خودتان را بسازید. هر حرکت را اصولی اجرا کنید.'
                 : 'Build your own split. Master every rep in 3D.'}
@@ -142,10 +139,8 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
               <button
                 type="button"
                 onClick={() => setWalksToGym((v) => !v)}
-                className={`inline-flex min-h-[48px] items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold transition ${
-                  walksToGym
-                    ? 'border-emerald-400/40 bg-emerald-500/12 text-emerald-300'
-                    : 'border-white/12 bg-white/[0.03] text-zinc-300 hover:bg-white/[0.07]'
+                className={`inline-flex min-h-[48px] items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition ${
+                  walksToGym ? 'kx-badge-teal' : 'kx-btn-tonal text-[#98A0AE]'
                 }`}
               >
                 <Footprints className="h-4 w-4" />
@@ -162,30 +157,27 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-extrabold text-white flex items-center gap-2">
+              <h2 className="flex items-center gap-2 text-lg font-extrabold text-white">
                 <Sparkles className="h-4 w-4 text-[#C8F135]" />
                 <span>
                   {lang === 'fa' ? 'یا با یک برنامه استاندارد شروع کنید' : 'Or start with a proven template'}
                 </span>
               </h2>
-              <p className="text-xs text-zinc-400 mt-0.5">
+              <p className="mt-0.5 text-xs text-[#98A0AE]">
                 {lang === 'fa'
                   ? 'بعداً می‌توانید تمام روزها، حرکات، ست‌ها و تکرارها را کاملاً ویرایش کنید.'
                   : 'Every day, exercise, set, and rep target is 100% editable afterwards.'}
               </p>
             </div>
 
-            <div className="inline-flex rounded-xl border border-white/10 bg-[#12161F] p-1 text-xs font-bold">
+            <div className="kx-segmented text-xs font-bold">
               {(['all', 3, 4, 5] as const).map((val) => (
                 <button
                   key={val}
                   type="button"
                   onClick={() => setDaysFilter(val)}
-                  className={`rounded-lg px-3 py-1.5 transition ${
-                    daysFilter === val
-                      ? 'bg-[#C8F135] text-[#090B0E]'
-                      : 'text-zinc-400 hover:text-white'
-                  }`}
+                  data-active={daysFilter === val}
+                  className="kx-segmented-btn whitespace-nowrap px-3 py-1.5"
                 >
                   {val === 'all'
                     ? lang === 'fa'
@@ -218,13 +210,13 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
               return (
                 <article
                   key={tpl.id}
-                  className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#12161F] p-5 transition hover:border-white/25"
+                  className="kx-surface flex flex-col justify-between rounded-2xl p-5 transition hover:border-white/[0.14]"
                 >
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <h3 className="text-base font-extrabold text-white">{tpl.name[lang]}</h3>
-                        <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
+                        <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[#98A0AE]">
                           <span className="font-num font-bold text-[#C8F135]">
                             {fmtNum(tpl.daysPerWeekGoal, lang)} {lang === 'fa' ? 'روز/هفته' : 'days/wk'}
                           </span>
@@ -237,23 +229,23 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
                         </div>
                       </div>
 
-                      <div className="rounded-lg bg-white/[0.04] border border-white/8 px-2.5 py-1 text-center shrink-0">
+                      <div className="kx-well shrink-0 px-2.5 py-1 text-center">
                         <div className="font-num text-sm font-black text-white">
                           {fmtNum(meta?.score ?? 0, lang)}
                         </div>
-                        <div className="text-[9px] text-zinc-500">
+                        <div className="text-[9px] text-[#616878]">
                           {lang === 'fa' ? 'تعادل' : 'score'}
                         </div>
                       </div>
                     </div>
 
-                    <p className="text-xs leading-relaxed text-zinc-400">{tpl.description[lang]}</p>
+                    <p className="text-xs leading-relaxed text-[#98A0AE]">{tpl.description[lang]}</p>
 
                     <div className="flex flex-wrap gap-1.5">
                       {tpl.days.map((d) => (
                         <span
                           key={d.id}
-                          className="rounded-lg bg-[#0B0E14] border border-white/6 px-2.5 py-1 text-[10px] font-medium text-zinc-300"
+                          className="kx-well px-2.5 py-1 text-[10px] font-medium text-[#F4F5F7]"
                         >
                           {d.name[lang]}
                         </span>
@@ -264,7 +256,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onSelectTemplate(tpl, walksToGym)}
-                    className="mt-5 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#1D2330] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#C8F135] hover:text-[#090B0E]"
+                    className="kx-btn-tonal mt-5 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold hover:bg-[#C8F135] hover:text-[#08090C]"
                   >
                     <span>{lang === 'fa' ? 'انتخاب این برنامه' : 'Start With This Plan'}</span>
                     <ArrowRight className={`h-3.5 w-3.5 ${lang === 'fa' ? 'rotate-180' : ''}`} />
