@@ -374,24 +374,33 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-4 sm:flex-col sm:gap-2">
+          <div className="kx-well flex shrink-0 items-center justify-between gap-4 px-4 py-3 sm:flex-col sm:justify-center sm:gap-2 sm:border-0 sm:bg-transparent sm:p-0">
             <WeeklyProgressRing
               completed={weekly.completedCount}
               goal={weekly.daysPerWeekGoal}
               rate={weekly.weeklyCompletionRate}
               lang={lang}
             />
-            <div className="sm:text-center">
-              <div className="text-[11px] font-bold text-white">
+            <div className="flex flex-1 flex-col items-end gap-1.5 sm:flex-none sm:items-center sm:text-center">
+              <div className="text-xs font-extrabold text-white sm:text-[11px]">
                 {lang === 'fa' ? 'هدف هفتگی' : 'Weekly Ring'}
               </div>
-              <div className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-[#F59E0B]">
+              <div className="inline-flex items-center gap-1 rounded-full border border-[#F59E0B]/25 bg-[#F59E0B]/12 px-2.5 py-0.5 text-[11px] font-bold text-[#F59E0B]">
                 <StreakFlameIcon className="h-3.5 w-3.5" />
                 <span className="font-num">
                   {lang === 'fa'
-                    ? `${fmtNum(weekly.weekStreak, lang)} هفته`
+                    ? `${fmtNum(weekly.weekStreak, lang)} هفته تداوم`
                     : `${weekly.weekStreak}w streak`}
                 </span>
+              </div>
+              <div className="text-[11px] text-[#A1A9B8] sm:hidden">
+                {weekly.completedCount >= weekly.daysPerWeekGoal
+                  ? lang === 'fa'
+                    ? 'هدف این هفته تکمیل شد!'
+                    : 'Weekly goal closed!'
+                  : lang === 'fa'
+                    ? `${fmtNum(weekly.daysPerWeekGoal - weekly.completedCount, lang)} جلسه باقی‌مانده`
+                    : `${weekly.daysPerWeekGoal - weekly.completedCount} session${weekly.daysPerWeekGoal - weekly.completedCount === 1 ? '' : 's'} left this week`}
               </div>
             </div>
           </div>

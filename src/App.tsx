@@ -4,7 +4,7 @@
  */
 
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { MotionConfig, motion } from 'motion/react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import {
   BookOpen,
   Home,
@@ -46,8 +46,15 @@ import {
   loadAppState,
   saveAppState,
 } from './utils/storage';
+import {
+  LocalBuildInfo,
+  RemoteVersionInfo,
+  checkForAppUpdate,
+  getLocalBuildInfo,
+} from './utils/appUpdater';
 import { DashboardView } from './components/DashboardView';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
+import { UpdateModal } from './components/UpdateModal';
 
 // Code-split secondary routes so initial mobile JS parse stays fast & lean
 const OnboardingView = lazy(() =>
@@ -95,6 +102,10 @@ export default function App() {
   const [selectedExerciseId, setSelectedExerciseId] = useState<string | null>(null);
   const [inLiveWorkout, setInLiveWorkout] = useState<boolean>(false);
   const [openedExerciseFromLive, setOpenedExerciseFromLive] = useState<boolean>(false);
+  const [updateInfo, setUpdateInfo] = useState<{
+    local: LocalBuildInfo;
+    remote: RemoteVersionInfo;
+  } | null>(null);
   const latestStateRef = useRef<AppState>(state);
   latestStateRef.current = state;
 
@@ -103,6 +114,23 @@ export default function App() {
     () => getActiveProgram(state.programs, state.activeProgramId) ?? state.programs[0],
     [state.programs, state.activeProgramId]
   );
+
+  // Automatically check for new Android APK releases once on app launch (native Android only)
+  useEffect(() => {
+    const local = getLocalBuildInfo();
+    if (!local.isNativeAndroid) return;
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      const result = await checkForAppUpdate();
+      if (!cancelled && result.status === 'update_available' && result.remote) {
+        setUpdateInfo({ local: result.local, remote: result.remote });
+      }
+    }, 1800);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, []);
 
   // Keep selectedPlanDay valid when user switches or edits programs
   useEffect(() => {
@@ -143,6 +171,8 @@ export default function App() {
       void import('./components/WorkoutPlanView');
       void import('./components/WarmupView');
       void import('./components/ExerciseMotionDemo');
+      void import('./components/ProgressView');
+      void import('./components/ProfileSettingsView');
     };
     const ric = (window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
     const cic = (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback;
@@ -549,9 +579,9 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen text-[#F4F5F7]">
-        {/* Top Navigation Bar — 100% opaque on mobile eliminates alpha-blend overdraw during fast scroll */}
-        <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-[#08090C] pt-[env(safe-area-inset-top)] md:bg-[#08090C]/90 md:backdrop-blur-md">
-          <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-3 sm:px-6">
+        {/* Floating Apple Liquid Glass Header Pill */}
+        <header className="sticky top-0 z-30 px-2.5 pt-[max(8px,env(safe-area-inset-top))] sm:px-5 sm:pt-3">
+          <div className="kx-glass-header mx-auto flex h-13 max-w-7xl items-center justify-between gap-2 rounded-[22px] px-3 sm:h-15 sm:gap-3 sm:px-5">
             {/* Brand Wordmark + Offline Status */}
             <div className="flex min-w-0 items-center gap-2">
               <button
@@ -559,7 +589,7 @@ export default function App() {
                 onClick={() => handleNavClick('dashboard')}
                 className="inline-flex min-w-0 items-center gap-2 whitespace-nowrap text-sm font-extrabold tracking-tight text-white transition-transform active:scale-[0.98] sm:shrink-0 sm:text-base"
               >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#C8F135]/12 text-[#C8F135]">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#C8F135]/30 bg-[#C8F135]/15 text-[#C8F135]">
                   <KinetixBrandMark className="h-4.5 w-4.5" />
                 </span>
                 {lang === 'en' ? (
@@ -576,7 +606,7 @@ export default function App() {
             {/* Desktop Navigation */}
             <nav
               aria-label={lang === 'fa' ? 'منوی اصلی' : 'Primary navigation'}
-              className="hidden items-center gap-5 md:flex"
+              className="hidden items-center gap-1 rounded-full bg-white/[0.04] p-1 md:flex"
             >
               {desktopNavItems.map((item) => {
                 const isActive = !inLiveWorkout && !activeExercise && activeTab === item.id;
@@ -585,30 +615,30 @@ export default function App() {
                     key={item.id}
                     type="button"
                     onClick={() => handleNavClick(item.id)}
-                    className={`relative shrink-0 whitespace-nowrap py-2 text-sm font-medium transition-colors ${
-                      isActive ? 'text-[#C8F135]' : 'text-zinc-400 hover:text-white'
+                    className={`relative shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                      isActive ? 'text-white' : 'text-[#A1A9B8] hover:text-white'
                     }`}
                   >
-                    {t(item.label, lang)}
                     {isActive && (
                       <motion.span
-                        layoutId="desktop-nav-underline"
+                        layoutId="desktop-nav-pill"
                         transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                        className="absolute inset-x-0 -bottom-[17px] h-0.5 bg-[#C8F135]"
+                        className="absolute inset-0 rounded-full border border-white/[0.18] bg-white/[0.13] shadow-[inset_0_1px_0_rgba(255,255,255,0.24)]"
                       />
                     )}
+                    <span className="relative z-10">{t(item.label, lang)}</span>
                   </button>
                 );
               })}
             </nav>
 
             {/* Right Actions */}
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
                 onClick={() => handleChangeLanguage(lang === 'fa' ? 'en' : 'fa')}
                 aria-label={lang === 'fa' ? 'Switch to English' : 'تغییر زبان به فارسی'}
-                className="kx-btn-tonal inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-xl px-2.5 text-[11px] font-bold"
+                className="kx-btn-tonal inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-full px-2.5 text-[11px] font-extrabold"
               >
                 {lang === 'fa' ? 'EN' : 'فا'}
               </button>
@@ -621,7 +651,7 @@ export default function App() {
                 type="button"
                 onClick={() => handleNavClick('warmup')}
                 aria-label={lang === 'fa' ? 'گرم‌کردن سه‌بعدی' : '3D Warm-Up'}
-                className={`inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-xl transition md:hidden ${
+                className={`inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-full transition md:hidden ${
                   isWarmupActive ? 'kx-badge-teal' : 'kx-btn-tonal text-[#2DD4BF]'
                 }`}
               >
@@ -629,39 +659,39 @@ export default function App() {
               </button>
 
               {inLiveWorkout ? (
-                <span className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#C8F135]/40 bg-[#C8F135]/12 px-3 py-1.5 text-xs font-bold text-[#C8F135]">
+                <span className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#C8F135]/40 bg-[#C8F135]/14 px-3 py-1 text-[11px] font-bold text-[#C8F135]">
                   <span className="h-2 w-2 rounded-full bg-[#C8F135]" />
-                  <span>{lang === 'fa' ? 'در حال تمرین' : 'In Session'}</span>
+                  <span>{lang === 'fa' ? 'تمرین' : 'Live'}</span>
                 </span>
               ) : state.activeDraft ? (
                 <button
                   type="button"
                   onClick={handleResumeDraft}
-                  className="kx-btn-volt inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs sm:min-h-[40px] sm:px-4"
+                  className="kx-btn-volt inline-flex min-h-[36px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-[11px] sm:min-h-[38px] sm:px-4 sm:text-xs"
                 >
-                  <Play className="h-3.5 w-3.5 fill-current" />
-                  <span>{t(UI_TEXT.common.resumeWorkout, lang)}</span>
+                  <Play className="h-3 w-3 fill-current" />
+                  <span>{lang === 'fa' ? 'ادامه' : 'Resume'}</span>
                 </button>
               ) : (
                 <button
                   type="button"
                   onClick={() => handleStartWorkout(selectedPlanDay)}
-                  className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs font-bold transition active:scale-[0.97] sm:min-h-[40px] sm:px-4 ${
+                  className={`inline-flex min-h-[36px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-[11px] font-extrabold transition active:scale-[0.97] sm:min-h-[38px] sm:px-4 sm:text-xs ${
                     activeTab === 'dashboard' && !activeExercise && !inLiveWorkout
-                      ? 'kx-btn-tonal text-zinc-200 hover:text-white'
+                      ? 'kx-btn-tonal text-white'
                       : 'kx-btn-volt'
                   }`}
                 >
-                  <Play className="h-3.5 w-3.5 fill-current" />
-                  <span>{t(UI_TEXT.common.startWorkout, lang)}</span>
+                  <Play className="h-3 w-3 fill-current" />
+                  <span>{lang === 'fa' ? 'شروع' : 'Start'}</span>
                 </button>
               )}
             </div>
           </div>
         </header>
 
-        {/* Main Content — instant GPU-composited mount (no blocking 360ms exit/enter wait) */}
-        <main className="mx-auto max-w-7xl px-4 pt-4 pb-[calc(5.75rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-5 md:pb-10">
+        {/* Main Content — generous bottom clearance for floating Liquid Glass dock */}
+        <main className="mx-auto max-w-7xl px-3.5 pt-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-5 md:pb-10">
           <div key={activeViewKey} className="kx-view-enter">
             <Suspense fallback={<ViewLoadingFallback />}>
               {inLiveWorkout && state.activeDraft ? (
@@ -838,18 +868,19 @@ export default function App() {
                     setState((prev) => ({ ...prev, onboardingCompleted: false }))
                   }
                   onResetAllData={handleResetAllData}
+                  onUpdateFound={(info) => setUpdateInfo(info)}
                 />
               )}
             </Suspense>
           </div>
         </main>
 
-        {/* Mobile Bottom Tab Bar — opaque surface avoids scroll blur lag on phones */}
+        {/* Floating Apple Liquid Glass Mobile Dock */}
         <nav
           aria-label={lang === 'fa' ? 'ناوبری موبایل' : 'Mobile navigation'}
-          className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-[#0B0D12] pb-[env(safe-area-inset-bottom)] md:hidden"
+          className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(10px,env(safe-area-inset-bottom))] md:hidden"
         >
-          <div className="grid h-16 grid-cols-5 items-center">
+          <div className="kx-glass-dock pointer-events-auto mx-auto grid h-[64px] max-w-md grid-cols-5 items-center rounded-[28px] p-1.5">
             {mobileNavItems.map((item) => {
               const Icon = item.icon;
               const isActive = !inLiveWorkout && !activeExercise && activeTab === item.id;
@@ -858,19 +889,19 @@ export default function App() {
                   key={item.id}
                   type="button"
                   onClick={() => handleNavClick(item.id)}
-                  className={`relative flex min-h-[48px] flex-col items-center justify-center gap-1 transition-colors ${
-                    isActive ? 'text-[#C8F135]' : 'text-zinc-500 hover:text-zinc-300'
+                  className={`relative flex h-full min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-[22px] transition-colors ${
+                    isActive ? 'text-[#C8F135]' : 'text-[#9BA3B3] hover:text-white'
                   }`}
                 >
                   {isActive && (
                     <motion.span
-                      layoutId="mobile-nav-indicator"
-                      transition={{ type: 'spring', stiffness: 450, damping: 32 }}
-                      className="absolute top-0 h-0.5 w-8 rounded-full bg-[#C8F135]"
+                      layoutId="mobile-nav-pill"
+                      transition={{ type: 'spring', stiffness: 440, damping: 32 }}
+                      className="absolute inset-0 rounded-[22px] border border-white/[0.18] bg-white/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]"
                     />
                   )}
-                  <Icon className="h-5 w-5" />
-                  <span className="whitespace-nowrap text-[10px] font-medium leading-none">
+                  <Icon className="relative z-10 h-[19px] w-[19px]" />
+                  <span className="relative z-10 whitespace-nowrap text-[10px] font-bold leading-none">
                     {t(item.label, lang)}
                   </span>
                 </button>
@@ -878,6 +909,18 @@ export default function App() {
             })}
           </div>
         </nav>
+
+        {/* Automatic In-App Update Modal */}
+        <AnimatePresence>
+          {updateInfo && (
+            <UpdateModal
+              lang={lang}
+              local={updateInfo.local}
+              remote={updateInfo.remote}
+              onClose={() => setUpdateInfo(null)}
+            />
+          )}
+        </AnimatePresence>
       </div>
     </MotionConfig>
   );

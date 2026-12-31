@@ -1,9 +1,51 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import { execSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+
+function resolveBuildMetadata() {
+  let version = '1.0.0';
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'package.json'), 'utf8'));
+    if (pkg.version) version = String(pkg.version);
+  } catch {
+    // Fallback version
+  }
+  const envSha = process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA || '';
+  let commitSha = envSha ? envSha.slice(0, 7) : '';
+  if (!commitSha) {
+    try {
+      commitSha = execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] })
+        .toString()
+        .trim();
+    } catch {
+      commitSha = 'dev';
+    }
+  }
+  let notes = process.env.VERCEL_GIT_COMMIT_MESSAGE || process.env.APP_RELEASE_NOTES || '';
+  if (!notes) {
+    try {
+      notes = execSync('git log -1 --pretty=%s', { stdio: ['ignore', 'pipe', 'ignore'] })
+        .toString()
+        .trim();
+    } catch {
+      notes = '';
+    }
+  }
+  return {
+    version,
+    commitSha,
+    builtAt: new Date().toISOString(),
+    releasePageUrl: 'https://github.com/IAbolfazlmhm/Gym-planner/releases/tag/latest',
+    apkUrl:
+      process.env.VITE_APK_DOWNLOAD_URL ||
+      'https://github.com/IAbolfazlmhm/Gym-planner/releases/latest/download/kinetix-coach.apk',
+    notes: notes.split('\n')[0].slice(0, 140),
+  };
+}
 
 const VIRTUAL_MAIN_ID = '\0kinetix-virtual-main.js';
 
@@ -54,10 +96,31 @@ function listTree(dir: string, maxDepth: number): string[] {
 
 export default defineConfig(() => {
   const projectRoot = process.cwd();
+  const buildMeta = resolveBuildMetadata();
 
   return {
     base: '/',
+    define: {
+      __APP_VERSION__: JSON.stringify(buildMeta.version),
+      __APP_BUILD_SHA__: JSON.stringify(buildMeta.commitSha),
+      __APP_BUILD_TIME__: JSON.stringify(buildMeta.builtAt),
+    },
     plugins: [
+      {
+        name: 'emit-version-json',
+        apply: 'build',
+        closeBundle(error?: Error): void {
+          if (error) return;
+          const distDir = path.resolve(projectRoot, 'dist');
+          if (fs.existsSync(distDir)) {
+            fs.writeFileSync(
+              path.join(distDir, 'version.json'),
+              JSON.stringify(buildMeta, null, 2),
+              'utf8'
+            );
+          }
+        },
+      },
       {
         name: 'resolve-main-entry',
         enforce: 'pre',

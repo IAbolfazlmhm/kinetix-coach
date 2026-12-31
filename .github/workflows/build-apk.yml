@@ -12,6 +12,7 @@ on:
       - 'android/**'
       - 'package.json'
       - 'package-lock.json'
+      - 'vite.config.ts'
       - '.github/workflows/build-apk.yml'
 
 permissions:

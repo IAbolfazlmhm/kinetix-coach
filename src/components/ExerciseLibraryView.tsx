@@ -330,7 +330,7 @@ export const ExerciseLibraryView: React.FC<ExerciseLibraryViewProps> = ({
         </div>
 
         {/* Active Plan Day Filter Chips */}
-        <div className="kx-no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
+        <div className="kx-no-scrollbar kx-fade-chips flex items-center gap-1.5 overflow-x-auto pe-8 pb-0.5">
           <button
             type="button"
             onClick={() => setDayFilter('all')}

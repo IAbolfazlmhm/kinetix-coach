@@ -800,12 +800,12 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
           </h1>
         </div>
 
-        <div className="grid w-full grid-cols-[44px_1fr_1.45fr] gap-2 sm:flex sm:w-auto sm:shrink-0 sm:items-center">
+        <div className="grid w-full grid-cols-[42px_1fr_1.25fr] gap-2 sm:flex sm:w-auto sm:shrink-0 sm:items-center">
           <button
             type="button"
             onClick={() => setShowWarmupChecklist((v) => !v)}
             aria-label={lang === 'fa' ? 'چک‌لیست گرم‌کردن' : 'Warm-Up checklist'}
-            className="kx-btn-tonal inline-flex min-h-[40px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs font-bold text-[#2DD4BF] sm:px-3"
+            className="kx-btn-tonal inline-flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl px-2.5 text-xs font-bold text-[#2DD4BF] sm:px-3"
           >
             <MobilityArcIcon className="h-4 w-4 shrink-0" />
             <span className="hidden sm:inline">{lang === 'fa' ? 'گرم‌کردن' : 'Warm-Up'}</span>
@@ -814,7 +814,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
           <button
             type="button"
             onClick={() => setConfirmDiscard(true)}
-            className="kx-btn-tonal inline-flex min-h-[40px] w-full items-center justify-center whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-bold text-[#98A0AE] hover:text-rose-300 sm:w-auto"
+            className="kx-btn-tonal inline-flex min-h-[42px] w-full items-center justify-center whitespace-nowrap rounded-2xl px-3 text-xs font-bold text-[#A1A9B8] hover:text-rose-300 sm:w-auto sm:px-4"
           >
             {lang === 'fa' ? 'لغو' : 'Cancel'}
           </button>
@@ -822,9 +822,14 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
           <button
             type="button"
             onClick={handleCompleteSession}
-            className="kx-btn-volt inline-flex min-h-[40px] w-full items-center justify-center whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs sm:w-auto"
+            className="kx-btn-volt inline-flex min-h-[42px] w-full items-center justify-center whitespace-nowrap rounded-2xl px-3.5 text-xs sm:w-auto sm:px-4"
           >
-            {t(UI_TEXT.live.finishWorkout, lang)} ({fmtNum(totalWorkingDoneOverall, lang)})
+            <span className="sm:hidden">
+              {lang === 'fa' ? 'اتمام' : 'Finish'} ({fmtNum(totalWorkingDoneOverall, lang)})
+            </span>
+            <span className="hidden sm:inline">
+              {t(UI_TEXT.live.finishWorkout, lang)} ({fmtNum(totalWorkingDoneOverall, lang)})
+            </span>
           </button>
         </div>
       </div>
@@ -1038,8 +1043,10 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
               <h2 className="mt-0.5 text-xl font-bold text-white">
                 {lang === 'fa' ? currentExercise.nameFa : currentExercise.nameEn}
               </h2>
-              <p className="ltr-inline text-xs text-[#616878]">
-                {lang === 'fa' ? currentExercise.nameEn : currentExercise.nameFa}
+              <p className="text-start text-xs text-[#697182]">
+                <span className="ltr-inline">
+                  {lang === 'fa' ? currentExercise.nameEn : currentExercise.nameFa}
+                </span>
               </p>
             </div>
             <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:items-center">

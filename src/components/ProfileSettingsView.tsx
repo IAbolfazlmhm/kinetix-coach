@@ -8,6 +8,7 @@ import {
   Download,
   Footprints,
   Globe,
+  RefreshCw,
   SlidersHorizontal,
   Trash2,
   Upload,
@@ -27,6 +28,12 @@ import { RECOVERY_EDUCATION } from '../data/workoutPlan';
 import { UI_TEXT, t } from '../data/i18n';
 import { getLocalDateISO } from '../utils/coachingEngine';
 import { exportAppStateJSON, importAppStateJSON } from '../utils/storage';
+import {
+  LocalBuildInfo,
+  RemoteVersionInfo,
+  checkForAppUpdate,
+  getLocalBuildInfo,
+} from '../utils/appUpdater';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface ProfileSettingsViewProps {
@@ -40,6 +47,7 @@ interface ProfileSettingsViewProps {
   onImportState: (next: AppState) => void;
   onOpenOnboarding: () => void;
   onResetAllData: () => void;
+  onUpdateFound?: (payload: { local: LocalBuildInfo; remote: RemoteVersionInfo }) => void;
 }
 
 type SettingsTab = 'prefs' | 'athlete' | 'data';
@@ -55,6 +63,7 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
   onImportState,
   onOpenOnboarding,
   onResetAllData,
+  onUpdateFound,
 }) => {
   const { language: lang, profile, restSettings, effortTrackingMode, weightUnit, weekStartDay } = state;
 
@@ -63,8 +72,25 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
   const [formProfile, setFormProfile] = useState<UserProfile>(profile);
   const [savedNotice, setSavedNotice] = useState(false);
   const [importStatus, setImportStatus] = useState<'idle' | 'ok' | 'err'>('idle');
+  const [updateCheckStatus, setUpdateCheckStatus] = useState<
+    'idle' | 'checking' | 'up_to_date' | 'offline' | 'available'
+  >('idle');
   const [confirmReset, setConfirmReset] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const localBuild = getLocalBuildInfo();
+
+  const handleManualUpdateCheck = async () => {
+    setUpdateCheckStatus('checking');
+    const result = await checkForAppUpdate();
+    if (result.status === 'update_available' && result.remote) {
+      setUpdateCheckStatus('available');
+      onUpdateFound?.({ local: result.local, remote: result.remote });
+    } else if (result.status === 'up_to_date') {
+      setUpdateCheckStatus('up_to_date');
+    } else {
+      setUpdateCheckStatus('offline');
+    }
+  };
 
   const handleProfileSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -721,6 +747,62 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
                 ))}
               </div>
             )}
+          </section>
+
+          {/* App Version & Auto-Update Check */}
+          <section className="kx-surface flex flex-col gap-3 rounded-3xl p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-0.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm font-bold text-white">
+                  {lang === 'fa' ? 'نسخه و به‌روزرسانی برنامه' : 'App Version & Updates'}
+                </h2>
+                <span className="font-num rounded-full border border-white/[0.1] bg-white/[0.05] px-2 py-0.5 text-[10px] font-bold text-[#A1A9B8]">
+                  v{localBuild.version} · {localBuild.commitSha}
+                </span>
+              </div>
+              <p className="text-xs text-[#A1A9B8]">
+                {updateCheckStatus === 'up_to_date'
+                  ? lang === 'fa'
+                    ? 'شما آخرین نسخه را دارید!'
+                    : 'You are on the latest version!'
+                  : updateCheckStatus === 'offline'
+                    ? lang === 'fa'
+                      ? 'اتصال به اینترنت برقرار نشد.'
+                      : 'Could not reach update server (offline).'
+                    : updateCheckStatus === 'available'
+                      ? lang === 'fa'
+                        ? 'نسخه جدید پیدا شد!'
+                        : 'Update found!'
+                      : localBuild.isNativeAndroid
+                        ? lang === 'fa'
+                          ? 'نسخه اندروید هنگام باز شدن به‌طور خودکار بررسی می‌شود.'
+                          : 'Android app checks automatically on launch.'
+                        : lang === 'fa'
+                          ? 'نسخه وب به‌طور خودکار از Vercel به‌روزرسانی می‌شود.'
+                          : 'Web app updates automatically via Vercel.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={updateCheckStatus === 'checking'}
+              onClick={handleManualUpdateCheck}
+              className="kx-btn-tonal inline-flex min-h-[42px] w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-2xl px-4 text-xs font-bold disabled:opacity-60 sm:w-auto"
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 shrink-0 text-[#C8F135] ${
+                  updateCheckStatus === 'checking' ? 'animate-spin' : ''
+                }`}
+              />
+              <span>
+                {updateCheckStatus === 'checking'
+                  ? lang === 'fa'
+                    ? 'در حال بررسی...'
+                    : 'Checking...'
+                  : lang === 'fa'
+                    ? 'بررسی آپدیت'
+                    : 'Check for Updates'}
+              </span>
+            </button>
           </section>
 
           {/* Danger Zone */}

@@ -636,7 +636,7 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = React.memo(
   const initialPhaseText = formatPhaseLabel(currentCfg, lastPhaseRef.current, lang);
 
   return (
-    <div className="overflow-hidden rounded-3xl border border-white/[0.075] bg-[#0B0D12]">
+    <div className="kx-surface overflow-hidden rounded-3xl">
       {/* 3D WebGL Interactive Stage */}
       <div
         className={`relative w-full overflow-hidden select-none ${
@@ -649,27 +649,27 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = React.memo(
           aria-label={lang === 'fa' ? 'نمایش سه‌بعدی حرکت' : '3D Exercise Demonstration'}
         />
 
-        {/* Subtle Solid Corner Badges */}
+        {/* Floating Liquid Glass Corner Pills */}
         <div className="pointer-events-none absolute top-3 start-3 flex items-center gap-1.5">
-          <span className="rounded-lg border border-white/[0.08] bg-[#111319]/92 px-2.5 py-1 text-[10px] font-bold tracking-wide text-[#C8F135]">
+          <span className="kx-glass-pill rounded-full px-2.5 py-1 text-[10px] font-extrabold tracking-wide text-[#C8F135]">
             {badgeLabel ?? '3D'}
           </span>
           <span
             ref={phaseBadgeRef}
-            className="rounded-lg border border-white/[0.08] bg-[#111319]/92 px-2.5 py-1 text-[10px] font-semibold text-[#F4F5F7]"
+            className="kx-glass-pill rounded-full px-2.5 py-1 text-[10px] font-semibold text-[#F5F7FA]"
           >
             {initialPhaseText}
           </span>
         </div>
 
         {!hasInteracted && !contextLost && (
-          <div className="pointer-events-none absolute top-3 end-3 rounded-lg border border-white/[0.08] bg-[#111319]/92 px-2.5 py-1 text-[10px] font-medium text-[#98A0AE]">
+          <div className="kx-glass-pill pointer-events-none absolute top-3 end-3 rounded-full px-2.5 py-1 text-[10px] font-medium text-[#A1A9B8]">
             {lang === 'fa' ? '۳۶۰° بچرخانید' : 'Drag 360°'}
           </div>
         )}
 
         {/* Muscle Legend */}
-        <div className="pointer-events-none absolute bottom-2.5 start-3 flex items-center gap-2.5 rounded-lg border border-white/[0.08] bg-[#111319]/90 px-2.5 py-1 text-[10px] text-[#F4F5F7]">
+        <div className="kx-glass-pill pointer-events-none absolute bottom-2.5 start-3 flex items-center gap-2.5 rounded-full px-3 py-1 text-[10px] font-medium text-[#F5F7FA]">
           <span className="inline-flex items-center gap-1">
             <span className="h-2 w-2 rounded-full bg-[#C8F135]" />
             {lang === 'fa' ? 'اصلی' : 'Primary'}
@@ -692,14 +692,14 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = React.memo(
         )}
       </div>
 
-      {/* Compact Mobile-First 3D Control Dock */}
-      <div className="space-y-2.5 border-t border-white/[0.06] bg-[#111319] px-3.5 py-3">
+      {/* Liquid Glass 3D Control Deck */}
+      <div className="space-y-2.5 border-t border-white/[0.08] bg-white/[0.025] px-3.5 py-3">
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setIsPlaying((p) => !p)}
             aria-label={isPlaying ? 'Pause' : 'Play'}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#C8F135] text-[#08090C] transition-transform active:scale-95"
+            className="kx-btn-volt flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
           >
             {isPlaying ? <Pause className="h-4 w-4 fill-current" /> : <Play className="h-4 w-4 fill-current" />}
           </button>
@@ -723,7 +723,7 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = React.memo(
             }}
             onChange={(e) => handleScrub(Number(e.target.value))}
             aria-label={lang === 'fa' ? 'اسلایدر فاز حرکت' : 'Movement phase scrubber'}
-            className="h-1.5 flex-1 cursor-pointer rounded-full bg-white/10 accent-[#C8F135]"
+            className="h-1.5 flex-1 cursor-pointer rounded-full bg-white/15 accent-[#C8F135]"
           />
 
           <button
@@ -731,8 +731,8 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = React.memo(
             onClick={() => setShowPath((v) => !v)}
             title={lang === 'fa' ? 'نمایش مسیر حرکت' : 'Toggle Form Path'}
             aria-label={lang === 'fa' ? 'نمایش مسیر حرکت' : 'Toggle Form Path'}
-            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors ${
-              showPath ? 'kx-badge-volt' : 'kx-btn-tonal text-[#98A0AE] hover:text-white'
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors ${
+              showPath ? 'kx-badge-volt' : 'kx-btn-tonal text-[#A1A9B8] hover:text-white'
             }`}
           >
             <Route className="h-3.5 w-3.5" />
@@ -741,8 +741,8 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = React.memo(
           <button
             type="button"
             onClick={() => setSpeed((s) => (s === 1 ? 0.5 : 1))}
-            className={`h-9 shrink-0 rounded-xl px-2.5 text-xs font-extrabold transition-colors ${
-              speed === 0.5 ? 'kx-badge-volt' : 'kx-btn-tonal text-[#98A0AE] hover:text-white'
+            className={`h-9 min-w-[44px] shrink-0 rounded-full px-2.5 text-xs font-extrabold transition-colors ${
+              speed === 0.5 ? 'kx-badge-volt' : 'kx-btn-tonal text-[#A1A9B8] hover:text-white'
             }`}
           >
             {speed === 0.5 ? '0.5×' : '1×'}
@@ -752,26 +752,23 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = React.memo(
             type="button"
             onClick={() => handleCameraPreset(configRef.current.defaultCamera)}
             aria-label={lang === 'fa' ? 'بازنشانی زاویه دوربین' : 'Reset camera view'}
-            className="kx-btn-tonal flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#98A0AE] transition-transform hover:text-white active:scale-95"
+            className="kx-btn-tonal flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#A1A9B8] hover:text-white"
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </button>
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="grid flex-1 grid-cols-4 gap-1.5">
+          <div className="kx-segmented flex-1">
             {CAMERA_PRESETS.map((preset) => {
               const active = cameraPreset === preset.id;
               return (
                 <button
                   key={preset.id}
                   type="button"
+                  data-active={active}
                   onClick={() => handleCameraPreset(preset.id)}
-                  className={`rounded-xl py-1.5 text-[11px] font-bold transition-colors ${
-                    active
-                      ? 'bg-white/14 text-white'
-                      : 'bg-white/[0.03] text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-200'
-                  }`}
+                  className="kx-segmented-btn py-1.5 text-[11px]"
                 >
                   {lang === 'fa' ? preset.fa : preset.en}
                 </button>
@@ -779,7 +776,7 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = React.memo(
             })}
           </div>
           {(tempoOverride || exercise) && (
-            <span className="font-num hidden shrink-0 items-center rounded-lg bg-white/[0.04] px-2 py-1 text-[10px] font-semibold text-zinc-400 sm:inline-flex">
+            <span className="font-num hidden shrink-0 items-center rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1.5 text-[10px] font-semibold text-[#A1A9B8] sm:inline-flex">
               {tempoOverride ??
                 `${exercise!.tempo.eccentric} · ${exercise!.tempo.pause} · ${exercise!.tempo.concentric}`}
             </span>
