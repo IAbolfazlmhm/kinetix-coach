@@ -1,9 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { motion } from 'motion/react';
 import {
   AlertTriangle,
-  Award,
   CalendarCheck2,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
@@ -18,7 +17,6 @@ import {
   MobilityArcIcon,
   PrMedallionIcon,
   StreakFlameIcon,
-  XpCoreIcon,
 } from './icons/KinetixIcons';
 import {
   ActiveWorkoutDraft,
@@ -48,7 +46,7 @@ import {
   summarizeDaySubtitle,
 } from '../utils/programEngine';
 import { computeMotivationSnapshot } from '../utils/motivationEngine';
-import { PWAInstallButton } from './PWAInstallButton';
+import { getExerciseThumbImage } from '../utils/exerciseMedia';
 
 interface DashboardViewProps {
   lang: Language;
@@ -71,54 +69,6 @@ interface DashboardViewProps {
   onOpenProgress: () => void;
   onQuickLogCompletedDay: (dayId: DayId, dateISO: string, durationMinutes?: number) => void;
 }
-
-const WeeklyProgressRing: React.FC<{
-  completed: number;
-  goal: number;
-  rate: number;
-  lang: Language;
-}> = ({ completed, goal, rate, lang }) => {
-  const size = 86;
-  const stroke = 6.5;
-  const r = (size - stroke) / 2;
-  const circ = 2 * Math.PI * r;
-  const offset = circ * (1 - Math.min(1, rate / 100));
-
-  return (
-    <div className="relative flex h-[86px] w-[86px] shrink-0 items-center justify-center">
-      <svg width={size} height={size} className="-rotate-90">
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          stroke="rgba(255,255,255,0.075)"
-          strokeWidth={stroke}
-        />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          stroke="#C8F135"
-          strokeWidth={stroke}
-          strokeLinecap="round"
-          strokeDasharray={circ}
-          strokeDashoffset={offset}
-          style={{ transition: 'stroke-dashoffset 0.55s cubic-bezier(0.22,1,0.36,1)' }}
-        />
-      </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center gap-0.5">
-        <span className="font-num text-base font-extrabold text-white leading-none" dir="ltr">
-          {fmtNum(completed, lang)}/{fmtNum(goal, lang)}
-        </span>
-        <span className="font-num text-[10px] font-semibold text-[#C8F135]">
-          {fmtPercent(rate, lang)}
-        </span>
-      </div>
-    </div>
-  );
-};
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
   lang,
@@ -144,7 +94,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [quickLogDayId, setQuickLogDayId] = useState<DayId | null>(null);
   const [quickLogDate, setQuickLogDate] = useState<string>(() => getLocalDateISO());
   const [quickLogDuration, setQuickLogDuration] = useState<string>('60');
-  const [showAllInsights, setShowAllInsights] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   const orderedDayIds = useMemo(() => program.days.map((d) => d.id), [program.days]);
   const weekly = useMemo(
@@ -199,7 +149,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     [sessions, calibrations, profile, planAnalysis.insights]
   );
 
-  const visibleInsights = showAllInsights ? insights : insights.slice(0, 1);
+  const todayISO = getLocalDateISO();
+  const warmedUpToday = warmupHistoryDates.includes(todayISO);
+  const trainedToday = sessions.some((s) => s.dateISO === todayISO);
+
   const nextPlan = program.days.find((d) => d.id === weekly.nextPlannedDay) ?? program.days[0];
   const nextPlanIndex = program.days.findIndex((d) => d.id === nextPlan?.id);
   const nextPlanExercises = useMemo(
@@ -208,7 +161,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   );
   const nextPlanEstimatedMinutes = estimateDayDurationMinutes(nextPlanExercises, restSettings);
   const ChevronIcon = lang === 'fa' ? ChevronLeft : ChevronRight;
-
   const quickLogDay = quickLogDayId ? program.days.find((d) => d.id === quickLogDayId) : null;
 
   const openQuickLogModal = (dayId: DayId) => {
@@ -249,7 +201,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       });
     });
 
-    return items.slice(-4).reverse();
+    return items.slice(-3).reverse();
   }, [sessions, program.days]);
 
   const handleConfirmQuickLog = (e: React.FormEvent) => {
@@ -266,14 +218,24 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       (lang === 'fa' ? 'تمرین فعال' : 'Active Session')
     : '';
 
+  const primaryAction = () => {
+    if (activeDraft) {
+      onResumeDraft();
+    } else if (nextPlan && nextPlanExercises.length > 0) {
+      onStartWorkout(nextPlan.id);
+    } else {
+      onOpenBuilder();
+    }
+  };
+
   return (
-    <div className="mx-auto max-w-5xl space-y-5 pb-10">
-      {/* Unfinished Workout Resume Strip */}
+    <div className="mx-auto max-w-4xl space-y-5 pb-8">
+      {/* Calm Unfinished Draft Strip (only shown when mid-workout) */}
       {activeDraft && (
         <section className="flex items-center justify-between gap-3 rounded-2xl border border-[#C8F135]/30 bg-[#C8F135]/10 px-4 py-3">
           <div className="min-w-0">
             <div className="text-[11px] font-bold text-[#C8F135]">
-              {lang === 'fa' ? 'جلسه ناتمام ذخیره شده' : 'Session in Progress'}
+              {lang === 'fa' ? 'جلسه ناتمام' : 'In Progress'}
             </div>
             <p className="truncate text-sm font-bold text-white">{draftDayTitle}</p>
           </div>
@@ -288,468 +250,428 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </section>
       )}
 
-      {/* Primary Hero Cockpit — Obsidian Studio Focal Point */}
-      <section className="kx-surface-hero rounded-3xl p-5 sm:p-7">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0 flex-1 space-y-3">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#98A0AE]">
-              <span className="font-bold text-[#C8F135]">
-                {profile.name
-                  ? lang === 'fa'
-                    ? `سلام ${profile.name}`
-                    : `Welcome back, ${profile.name}`
-                  : program.name[lang]}
-              </span>
-              <span className="text-[#616878]">·</span>
-              <span>
-                {lang === 'fa' ? `هفته ${fmtNum(weekly.currentTrainingWeek, lang)}` : `Week ${weekly.currentTrainingWeek}`}
-              </span>
-              {nextPlan && (
-                <>
-                  <span className="text-[#616878]">·</span>
-                  <span className="text-[#F4F5F7]">
-                    {lang === 'fa' ? (
-                      <span className="font-num" dir="rtl">
-                        حدود {fmtNum(nextPlanEstimatedMinutes, lang)}
-                      </span>
-                    ) : (
-                      <span className="font-num" dir="ltr">
-                        ~{nextPlanEstimatedMinutes}
-                      </span>
-                    )}{' '}
-                    {t(UI_TEXT.common.minutes, lang)}
-                  </span>
-                </>
-              )}
-            </div>
+      {/* 1. EDITORIAL HERO — One Clear Subject, One Dominant Action */}
+      <section className="relative min-h-[228px] overflow-hidden rounded-3xl border border-white/[0.1] sm:min-h-[268px]">
+        <img
+          src="/images/hero-training.webp"
+          alt=""
+          className="kx-hero-photo absolute inset-0 h-full w-full object-cover object-center"
+        />
+        <div className="kx-hero-scrim absolute inset-0" />
 
-            <div>
-              <h1 className="text-2xl font-extrabold leading-[1.12] text-white sm:text-[34px]">
+        <div className="relative z-10 flex min-h-[228px] flex-col justify-between p-5 sm:min-h-[268px] sm:p-8">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs font-bold text-[#C8F135]">
+              {nextPlan
+                ? lang === 'fa'
+                  ? `روز ${fmtNum(nextPlanIndex + 1, lang)} · حدود ${fmtNum(nextPlanEstimatedMinutes, lang)} دقیقه`
+                  : `Day ${nextPlanIndex + 1} · ~${nextPlanEstimatedMinutes} min`
+                : program.name[lang]}
+            </span>
+
+            {weekly.weekStreak > 0 && (
+              <span className="kx-glass-pill inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold text-[#F59E0B]">
+                <StreakFlameIcon className="h-3.5 w-3.5" />
+                <span className="font-num">
+                  {lang === 'fa'
+                    ? `${fmtNum(weekly.weekStreak, lang)} هفته`
+                    : `${weekly.weekStreak}w`}
+                </span>
+              </span>
+            )}
+          </div>
+
+          <div className="mt-6 max-w-lg space-y-4">
+            <div className="space-y-1">
+              <h1 className="text-[26px] font-extrabold leading-[1.12] text-white sm:text-4xl">
                 {nextPlan ? nextPlan.name[lang] : program.name[lang]}
               </h1>
-              <p className="mt-1.5 text-xs font-medium text-[#98A0AE] sm:text-sm">
+              <p className="text-xs font-medium text-[#C5CBD6] sm:text-sm">
                 {nextPlan
                   ? summarizeDaySubtitle(nextPlan, EXERCISES_BY_ID, lang)
                   : lang === 'fa'
-                    ? 'برنامه خود را در سازنده تنظیم کنید'
-                    : 'Configure your split in the Plan Builder'}
+                    ? 'اولین برنامه تمرینی خود را بسازید.'
+                    : 'Create your first workout split to begin.'}
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 pt-1 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
-              {nextPlan && nextPlanExercises.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => onStartWorkout(nextPlan.id)}
-                  className="kx-btn-volt col-span-2 inline-flex min-h-[46px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl px-5 text-sm sm:w-auto sm:min-w-[160px]"
-                >
-                  <Play className="h-4 w-4 fill-current" />
-                  <span>
-                    {lang === 'fa'
-                      ? `شروع روز ${fmtNum(nextPlanIndex + 1, lang)}`
-                      : `Start Day ${nextPlanIndex + 1}`}
-                  </span>
-                </button>
-              )}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={primaryAction}
+                className="kx-btn-volt inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-2xl px-6 text-sm sm:flex-none sm:min-w-[190px]"
+              >
+                <Play className="h-4 w-4 fill-current" />
+                <span>
+                  {activeDraft
+                    ? t(UI_TEXT.common.resumeWorkout, lang)
+                    : nextPlan && nextPlanExercises.length > 0
+                      ? lang === 'fa'
+                        ? 'شروع تمرین امروز'
+                        : 'Start Workout'
+                      : lang === 'fa'
+                        ? 'ساخت برنامه'
+                        : 'Build Plan'}
+                </span>
+              </button>
 
               {nextPlan && (
                 <button
                   type="button"
                   onClick={() => onOpenPlanDay(nextPlan.id)}
-                  className="kx-btn-tonal inline-flex min-h-[44px] w-full items-center justify-center gap-1 whitespace-nowrap rounded-2xl px-4 text-xs font-bold sm:min-h-[46px] sm:w-auto sm:min-w-[112px]"
+                  className="kx-btn-tonal inline-flex min-h-[48px] items-center justify-center gap-1 whitespace-nowrap rounded-2xl px-4 text-xs font-bold text-white"
                 >
-                  <span>{lang === 'fa' ? 'مرور' : 'Preview'}</span>
+                  <span>{lang === 'fa' ? 'مشاهده حرکات' : 'View Moves'}</span>
                   <ChevronIcon className="h-4 w-4 shrink-0" />
                 </button>
               )}
-
-              <button
-                type="button"
-                onClick={onOpenBuilder}
-                className="kx-btn-tonal inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl px-4 text-xs font-bold text-[#98A0AE] hover:text-white sm:min-h-[46px] sm:w-auto sm:min-w-[112px]"
-              >
-                <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
-                <span>{lang === 'fa' ? 'ویرایش' : 'Edit'}</span>
-              </button>
             </div>
           </div>
+        </div>
+      </section>
 
-          <div className="kx-well flex shrink-0 items-center justify-between gap-4 px-4 py-3 sm:flex-col sm:justify-center sm:gap-2 sm:border-0 sm:bg-transparent sm:p-0">
-            <WeeklyProgressRing
-              completed={weekly.completedCount}
-              goal={weekly.daysPerWeekGoal}
-              rate={weekly.weeklyCompletionRate}
-              lang={lang}
-            />
-            <div className="flex flex-1 flex-col items-end gap-1.5 sm:flex-none sm:items-center sm:text-center">
-              <div className="text-xs font-extrabold text-white sm:text-[11px]">
-                {lang === 'fa' ? 'هدف هفتگی' : 'Weekly Ring'}
+      {/* 2. TODAY'S 3-STEP FLOW — Answers "What do I do next?" Instantly */}
+      <section className="space-y-2.5">
+        <div className="px-1 text-[11px] font-bold uppercase tracking-wider text-[#6F7788]">
+          {lang === 'fa' ? 'مراحل امروز' : "Today's Flow"}
+        </div>
+
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          {/* Step 1: Warm-Up */}
+          <button
+            type="button"
+            onClick={() => nextPlan && onOpenWarmup(nextPlan.id)}
+            className="kx-card group flex flex-col justify-between gap-2.5 rounded-2xl p-3 text-start transition-colors hover:border-[#2DD4BF]/40 sm:p-4"
+          >
+            <div className="flex items-center justify-between">
+              <span
+                className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-extrabold ${
+                  warmedUpToday
+                    ? 'bg-[#2DD4BF] text-[#07080B]'
+                    : 'bg-[#2DD4BF]/14 text-[#2DD4BF]'
+                }`}
+              >
+                {warmedUpToday ? <Check className="h-3.5 w-3.5" /> : fmtNum(1, lang)}
+              </span>
+              <MobilityArcIcon className="h-4 w-4 text-[#2DD4BF]" />
+            </div>
+            <div>
+              <div className="text-xs font-extrabold text-white sm:text-sm">
+                {lang === 'fa' ? 'گرم‌کردن' : 'Warm-Up'}
               </div>
-              <div className="inline-flex items-center gap-1 rounded-full border border-[#F59E0B]/25 bg-[#F59E0B]/12 px-2.5 py-0.5 text-[11px] font-bold text-[#F59E0B]">
-                <StreakFlameIcon className="h-3.5 w-3.5" />
-                <span className="font-num">
-                  {lang === 'fa'
-                    ? `${fmtNum(weekly.weekStreak, lang)} هفته تداوم`
-                    : `${weekly.weekStreak}w streak`}
-                </span>
-              </div>
-              <div className="text-[11px] text-[#A1A9B8] sm:hidden">
-                {weekly.completedCount >= weekly.daysPerWeekGoal
+              <div className="mt-0.5 text-[10.5px] text-[#8E97A8]">
+                {warmedUpToday
                   ? lang === 'fa'
-                    ? 'هدف این هفته تکمیل شد!'
-                    : 'Weekly goal closed!'
+                    ? 'انجام شد'
+                    : 'Done'
                   : lang === 'fa'
-                    ? `${fmtNum(weekly.daysPerWeekGoal - weekly.completedCount, lang)} جلسه باقی‌مانده`
-                    : `${weekly.daysPerWeekGoal - weekly.completedCount} session${weekly.daysPerWeekGoal - weekly.completedCount === 1 ? '' : 's'} left this week`}
+                    ? '۵ دقیقه · ۳D'
+                    : '~5 min · 3D'}
               </div>
             </div>
-          </div>
-        </div>
-      </section>
+          </button>
 
-      {/* Compact Rank & 14-Day Momentum Strip */}
-      <section className="kx-surface space-y-3 rounded-3xl p-4 sm:p-5">
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-center">
-          <div className="space-y-2 lg:col-span-5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#F59E0B]/14 text-[#F59E0B]">
-                  <XpCoreIcon className="h-4.5 w-4.5" />
-                </span>
-                <div>
-                  <div className="text-xs font-extrabold text-white">
-                    {lang === 'fa'
-                      ? `سطح ${fmtNum(motivation.rank.level, lang)} · ${motivation.rank.title.fa}`
-                      : `Lv.${motivation.rank.level} · ${motivation.rank.title.en}`}
-                  </div>
-                  <div className="font-num text-[10px] text-[#98A0AE]" dir="ltr">
-                    {fmtNum(motivation.totalXp, lang)} XP
-                    {motivation.nextRank && ` / ${fmtNum(motivation.nextRank.minXp, lang)}`}
-                  </div>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={onOpenProgress}
-                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-[#C8F135] hover:bg-white/[0.04]"
+          {/* Step 2: Train */}
+          <button
+            type="button"
+            onClick={primaryAction}
+            className={`group flex flex-col justify-between gap-2.5 rounded-2xl border p-3 text-start transition-colors sm:p-4 ${
+              trainedToday
+                ? 'border-[#C8F135]/40 bg-[#C8F135]/[0.07]'
+                : 'border-[#C8F135]/30 bg-[#141913] hover:border-[#C8F135]/55'
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <span
+                className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-extrabold ${
+                  trainedToday
+                    ? 'bg-[#C8F135] text-[#07080B]'
+                    : 'bg-[#C8F135]/18 text-[#C8F135]'
+                }`}
               >
-                <Award className="h-3.5 w-3.5" />
-                <span className="font-num" dir="ltr">
-                  {fmtNum(motivation.unlockedCount, lang)}/{fmtNum(motivation.badges.length, lang)}
-                </span>
-              </button>
-            </div>
-
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.07]" dir="ltr">
-              <motion.div
-                className="h-full rounded-full bg-gradient-to-r from-[#F59E0B] to-[#C8F135]"
-                initial={false}
-                animate={{ width: `${Math.max(4, motivation.levelProgressPct)}%` }}
-                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-              />
-            </div>
-
-            <p className="text-[11px] text-[#98A0AE]">
-              {lang === 'fa' ? toFaDigits(motivation.nextNudge.fa) : motivation.nextNudge.en}
-            </p>
-          </div>
-
-          <div className="space-y-2 lg:col-span-7 lg:border-s lg:border-white/[0.06] lg:ps-5">
-            <div className="flex items-center justify-between gap-2 text-[11px]">
-              <span className="kx-eyebrow">
-                {lang === 'fa' ? 'ریتم ۱۴ روز اخیر' : '14-Day Momentum'}
+                {trainedToday ? <Check className="h-3.5 w-3.5" /> : fmtNum(2, lang)}
               </span>
-              <span className="text-[#98A0AE]">
-                <span className="font-num font-bold text-white">{fmtNum(sessions.length, lang)}</span>{' '}
-                {lang === 'fa' ? 'جلسه' : 'sessions'} ·{' '}
-                <span className="font-num font-bold text-[#C8F135]">
-                  {fmtNum(planAnalysis.balanceScore, lang)}
-                </span>
-                /{fmtNum(100, lang)} {lang === 'fa' ? 'تعادل' : 'balance'}
+              <Play className="h-3.5 w-3.5 fill-current text-[#C8F135]" />
+            </div>
+            <div>
+              <div className="text-xs font-extrabold text-white sm:text-sm">
+                {lang === 'fa' ? 'تمرین' : 'Train'}
+              </div>
+              <div className="mt-0.5 truncate text-[10.5px] text-[#B8C4A0]">
+                {trainedToday
+                  ? lang === 'fa'
+                    ? 'ثبت شد'
+                    : 'Logged'
+                  : lang === 'fa'
+                    ? `${fmtNum(nextPlanExercises.length, lang)} حرکت`
+                    : `${nextPlanExercises.length} moves`}
+              </div>
+            </div>
+          </button>
+
+          {/* Step 3: Track Progress */}
+          <button
+            type="button"
+            onClick={onOpenProgress}
+            className="kx-card group flex flex-col justify-between gap-2.5 rounded-2xl p-3 text-start transition-colors hover:border-white/20 sm:p-4"
+          >
+            <div className="flex items-center justify-between">
+              <span className="font-num flex h-6 w-6 items-center justify-center rounded-full bg-white/[0.08] text-[11px] font-extrabold text-white">
+                {fmtNum(3, lang)}
+              </span>
+              <span className="font-num text-[11px] font-extrabold text-[#C8F135]">
+                {fmtPercent(weekly.weeklyCompletionRate, lang)}
               </span>
             </div>
-
-            <div className="grid grid-cols-14 gap-1.5" dir="ltr">
-              {motivation.momentumDays.map((d) => (
-                <div key={d.dateISO} className="flex flex-col items-center gap-1">
-                  <div
-                    title={d.dateISO}
-                    className={`h-6 w-full max-w-[26px] rounded-md ${
-                      d.trained
-                        ? 'bg-[#C8F135]'
-                        : d.warmedUp
-                          ? 'border border-[#2DD4BF]/60 bg-[#2DD4BF]/30'
-                          : d.isToday
-                            ? 'border border-dashed border-white/35 bg-white/[0.05]'
-                            : 'bg-white/[0.04]'
-                    }`}
-                  />
-                  <span
-                    className={`text-[9px] font-bold ${
-                      d.isToday ? 'text-[#C8F135]' : 'text-[#616878]'
-                    }`}
-                  >
-                    {d.dayShort[lang]}
-                  </span>
-                </div>
-              ))}
+            <div>
+              <div className="text-xs font-extrabold text-white sm:text-sm">
+                {lang === 'fa' ? 'پیشرفت' : 'Progress'}
+              </div>
+              <div className="font-num mt-0.5 text-[10.5px] text-[#8E97A8]">
+                {lang === 'fa'
+                  ? `${fmtNum(weekly.completedCount, lang)}/${fmtNum(weekly.daysPerWeekGoal, lang)} جلسه`
+                  : `${weekly.completedCount}/${weekly.daysPerWeekGoal} this wk`}
+              </div>
             </div>
-          </div>
+          </button>
         </div>
       </section>
 
-      {/* Your Weekly Split (Primary Navigation Hub) */}
-      <section className="space-y-3">
+      {/* 3. YOUR WEEKLY SPLIT — Scannable Single-Line Day Rows */}
+      <section className="space-y-2.5">
         <div className="flex items-center justify-between gap-2 px-1">
-          <h2 className="text-base font-extrabold text-white">{program.name[lang]}</h2>
+          <h2 className="text-sm font-extrabold text-white">{program.name[lang]}</h2>
           <button
             type="button"
             onClick={onOpenBuilder}
-            className="text-xs font-semibold text-[#C8F135] hover:underline"
+            className="inline-flex items-center gap-1 text-xs font-bold text-[#C8F135] hover:underline"
           >
-            {lang === 'fa' ? 'ویرایش / تعویض برنامه' : 'Edit Split'}
+            <SlidersHorizontal className="h-3 w-3" />
+            <span>{lang === 'fa' ? 'ویرایش' : 'Edit'}</span>
           </button>
         </div>
 
-        <div
-          className={`grid grid-cols-1 gap-3 ${
-            program.days.length === 1
-              ? 'md:grid-cols-1'
-              : program.days.length === 2
-                ? 'md:grid-cols-2'
-                : program.days.length === 4
-                  ? 'md:grid-cols-2 lg:grid-cols-4'
-                  : 'md:grid-cols-3'
-          }`}
-        >
+        <div className="space-y-2">
           {program.days.map((day, idx) => {
             const doneThisWeek = weekly.completedDaysThisWeek.includes(day.id);
             const isNext = nextPlan?.id === day.id;
+            const firstEx = resolveDayExercises(day, EXERCISES_BY_ID)[0];
+            const thumb = getExerciseThumbImage(firstEx?.primaryMuscles ?? ['chest']);
+
             return (
-              <article
+              <div
                 key={day.id}
-                className={`flex flex-col justify-between rounded-2xl p-4 transition ${
+                className={`flex items-center gap-3 rounded-2xl border p-2.5 transition-colors sm:p-3 ${
                   isNext
-                    ? 'border border-[#C8F135]/35 bg-[#171A22]'
-                    : 'kx-surface hover:bg-[#171A22]'
+                    ? 'border-[#C8F135]/30 bg-[#131715]'
+                    : 'border-white/[0.075] bg-[#11141C]'
                 }`}
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 text-[11px] font-bold">
-                      <span className="font-num text-[#616878]">
+                <button
+                  type="button"
+                  onClick={() => onOpenPlanDay(day.id)}
+                  className="flex min-w-0 flex-1 items-center gap-3 text-start active:opacity-80"
+                >
+                  <img
+                    src={thumb}
+                    alt=""
+                    width={52}
+                    height={52}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-[52px] w-[52px] shrink-0 rounded-xl bg-[#0B0D12] object-cover"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 text-[10.5px] font-bold">
+                      <span className="font-num text-[#7D8698]">
                         {lang === 'fa' ? `روز ${fmtNum(idx + 1, lang)}` : `DAY ${idx + 1}`}
                       </span>
                       {doneThisWeek ? (
-                        <span className="inline-flex items-center gap-1 text-[#2DD4BF]">
+                        <span className="inline-flex items-center gap-0.5 text-[#2DD4BF]">
                           <CheckCircle2 className="h-3 w-3" />
                           {t(UI_TEXT.common.completed, lang)}
                         </span>
                       ) : isNext ? (
                         <span className="text-[#C8F135]">
-                          {lang === 'fa' ? 'نوبت بعدی' : 'Up Next'}
+                          {lang === 'fa' ? 'بعدی' : 'Up Next'}
                         </span>
                       ) : null}
                     </div>
-                    <h3 className="mt-1 truncate text-base font-extrabold text-white">
+                    <h3 className="mt-0.5 truncate text-sm font-extrabold text-white">
                       {day.name[lang]}
                     </h3>
-                    <p className="mt-0.5 text-[11px] text-[#98A0AE]">
+                    <p className="truncate text-[11px] text-[#8E97A8]">
                       {summarizeDaySubtitle(day, EXERCISES_BY_ID, lang)}
                     </p>
                   </div>
+                </button>
 
-                  <button
-                    type="button"
-                    onClick={() => openQuickLogModal(day.id)}
-                    aria-label={t(UI_TEXT.dashboard.markManualLog, lang)}
-                    title={t(UI_TEXT.dashboard.markManualLog, lang)}
-                    className="kx-btn-ghost flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
-                  >
-                    <CalendarCheck2 className="h-4 w-4" />
-                  </button>
-                </div>
-
-                <div className="mt-3.5 grid grid-cols-[1.35fr_1fr] gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onStartWorkout(day.id)}
-                    disabled={day.exercises.length === 0}
-                    className={`inline-flex min-h-[42px] w-full items-center justify-center whitespace-nowrap rounded-xl px-3 text-xs transition disabled:opacity-40 ${
-                      isNext ? 'kx-btn-volt' : 'kx-btn-tonal font-bold'
-                    }`}
-                  >
-                    {t(UI_TEXT.common.startWorkout, lang)}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onOpenPlanDay(day.id)}
-                    className="kx-btn-tonal inline-flex min-h-[42px] w-full items-center justify-center whitespace-nowrap rounded-xl px-3 text-xs font-bold text-[#98A0AE] hover:text-white"
-                  >
-                    {lang === 'fa' ? 'حرکات' : 'Moves'}
-                  </button>
-                </div>
-              </article>
+                <button
+                  type="button"
+                  onClick={() => openQuickLogModal(day.id)}
+                  aria-label={t(UI_TEXT.dashboard.markManualLog, lang)}
+                  title={t(UI_TEXT.dashboard.markManualLog, lang)}
+                  className="kx-btn-ghost flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                >
+                  <CalendarCheck2 className="h-4 w-4" />
+                </button>
+              </div>
             );
           })}
         </div>
       </section>
 
-      {/* Guided 3D Warm-Up Launch Strip (compact tonal invite) */}
-      {nextPlan && (
+      {/* 4. PROGRESSIVE DISCLOSURE — Coach, Momentum & PRs Tucked Cleanly */}
+      <section className="kx-surface overflow-hidden rounded-2xl">
         <button
           type="button"
-          onClick={() => onOpenWarmup(nextPlan.id)}
-          className="kx-surface-warmup group flex w-full items-center gap-3.5 rounded-2xl p-4 text-start transition hover:border-[#2DD4BF]/45 active:scale-[0.995]"
+          onClick={() => setDetailsOpen((v) => !v)}
+          aria-expanded={detailsOpen}
+          className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-start transition-colors hover:bg-white/[0.03]"
         >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#2DD4BF]/14 text-[#2DD4BF]">
-            <MobilityArcIcon className="h-5 w-5" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="truncate text-sm font-extrabold text-white">
-                {lang === 'fa'
-                  ? `گرم‌کردن سه‌بعدی: ${nextPlan.name.fa}`
-                  : `3D Warm-Up: ${nextPlan.name.en}`}
-              </span>
-              <span className="kx-badge-teal rounded-full px-2 py-0.5 text-[10px] font-bold">
-                {lang === 'fa' ? '+۲۵ امتیاز' : '+25 XP'}
-              </span>
-            </div>
-            <p className="text-xs text-[#98A0AE]">
-              {profile.walksToGym
-                ? lang === 'fa'
-                  ? 'نرمش مفصلی سه‌بعدی و ست آماده‌سازی'
-                  : '3D mobility & ramp-up sets'
-                : lang === 'fa'
-                  ? 'تایمر زنده، نرمش ۳D و ست آماده‌سازی'
-                  : 'Timer, 3D mobility & ramp-up sets'}
-            </p>
-          </div>
-          <ChevronIcon className="h-4.5 w-4.5 shrink-0 text-[#2DD4BF] transition group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
-        </button>
-      )}
-
-      {/* Bottom Row: Hairline Smart Coach + Recent PRs */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <section className="kx-surface space-y-3 rounded-3xl p-5 lg:col-span-7">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <CoachTelemetryIcon className="h-4.5 w-4.5 text-[#C8F135]" />
-              <h2 className="text-sm font-extrabold text-white">
-                {t(UI_TEXT.dashboard.smartCoachTitle, lang)}
-              </h2>
-            </div>
-            {insights.length > 1 && (
-              <button
-                type="button"
-                onClick={() => setShowAllInsights((prev) => !prev)}
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#C8F135] hover:underline"
-              >
-                <span>
-                  {showAllInsights
-                    ? lang === 'fa'
-                      ? 'کمتر'
-                      : 'Less'
-                    : lang === 'fa'
-                      ? `همه (${fmtNum(insights.length, lang)})`
-                      : `All (${insights.length})`}
-                </span>
-                {showAllInsights ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-              </button>
-            )}
-          </div>
-
-          <div className="divide-y divide-white/[0.06]">
-            {visibleInsights.map((ins) => (
-              <div key={ins.id} className="flex items-start gap-3 py-2.5 first:pt-1 last:pb-1">
-                {ins.severity === 'caution' ? (
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#F59E0B]" />
-                ) : ins.severity === 'positive' ? (
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#C8F135]" />
-                ) : (
-                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#2DD4BF]" />
-                )}
-                <div className="min-w-0 flex-1 space-y-0.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-xs font-bold text-white">{ins.title[lang]}</h3>
-                    {ins.exerciseId && (
-                      <button
-                        type="button"
-                        onClick={() => onOpenExercise(ins.exerciseId!)}
-                        className="text-[11px] font-semibold text-[#C8F135] hover:underline"
-                      >
-                        {lang === 'fa' ? 'مشاهده' : 'Open'}
-                      </button>
-                    )}
-                  </div>
-                  <p className="text-xs leading-relaxed text-[#98A0AE]">{ins.message[lang]}</p>
-                </div>
+          <div className="flex min-w-0 items-center gap-2.5">
+            <CoachTelemetryIcon className="h-4.5 w-4.5 shrink-0 text-[#C8F135]" />
+            <div className="min-w-0">
+              <div className="text-xs font-extrabold text-white">
+                {lang === 'fa' ? 'مربی هوشمند، ریتم و رکوردها' : 'Coach Notes, Streak & PRs'}
               </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="kx-surface space-y-3 rounded-3xl p-5 lg:col-span-5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <PrMedallionIcon className="h-4.5 w-4.5 text-[#F59E0B]" />
-              <h2 className="text-sm font-extrabold text-white">
-                {t(UI_TEXT.dashboard.recentPrs, lang)}
-              </h2>
+              <div className="truncate text-[11px] text-[#7D8698]">
+                {lang === 'fa'
+                  ? `سطح ${fmtNum(motivation.rank.level, lang)} · ${fmtNum(motivation.totalXp, lang)} XP`
+                  : `Lv.${motivation.rank.level} · ${motivation.totalXp} XP · ${motivation.unlockedCount}/${motivation.badges.length} badges`}
+              </div>
             </div>
-            <button
-              type="button"
-              onClick={onOpenProgress}
-              className="text-[11px] font-semibold text-[#98A0AE] hover:text-white"
-            >
-              {lang === 'fa' ? 'نشان‌ها و آمار' : 'All stats'}
-            </button>
           </div>
-
-          {recentPrs.length === 0 ? (
-            <div className="kx-well p-4 text-xs leading-relaxed text-[#98A0AE]">
-              {t(UI_TEXT.dashboard.noPrsYet, lang)}
-            </div>
+          {detailsOpen ? (
+            <ChevronUp className="h-4 w-4 shrink-0 text-[#8E97A8]" />
           ) : (
-            <div className="divide-y divide-white/[0.06]">
-              {recentPrs.map((pr, idx) => {
-                const ex = EXERCISES_BY_ID[pr.exerciseId];
-                if (!ex) return null;
-                return (
-                  <div key={idx} className="flex items-center justify-between gap-3 py-2.5 first:pt-1 last:pb-1">
-                    <div className="min-w-0">
-                      <button
-                        type="button"
-                        onClick={() => onOpenExercise(ex.id)}
-                        className="truncate text-xs font-bold text-white hover:text-[#C8F135]"
-                      >
-                        {lang === 'fa' ? ex.nameFa : ex.nameEn}
-                      </button>
-                      <div className="font-num text-[10px] text-[#616878]">
-                        {fmtNum(pr.sessionDate, lang)}
+            <ChevronDown className="h-4 w-4 shrink-0 text-[#8E97A8]" />
+          )}
+        </button>
+
+        {detailsOpen && (
+          <div className="space-y-4 border-t border-white/[0.07] p-4">
+            {/* Compact 14-day Rhythm */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="font-bold text-[#98A0AE]">
+                  {lang === 'fa' ? 'ریتم ۱۴ روز اخیر' : '14-Day Rhythm'}
+                </span>
+                <span className="font-num text-[#C8F135]">
+                  {fmtNum(planAnalysis.balanceScore, lang)}/{fmtNum(100, lang)}{' '}
+                  {lang === 'fa' ? 'تعادل' : 'balance'}
+                </span>
+              </div>
+              <div className="grid grid-cols-14 gap-1" dir="ltr">
+                {motivation.momentumDays.map((d) => (
+                  <div key={d.dateISO} className="flex flex-col items-center gap-1">
+                    <div
+                      title={d.dateISO}
+                      className={`h-5 w-full max-w-[24px] rounded ${
+                        d.trained
+                          ? 'bg-[#C8F135]'
+                          : d.warmedUp
+                            ? 'bg-[#2DD4BF]/40'
+                            : d.isToday
+                              ? 'border border-dashed border-white/35 bg-white/[0.05]'
+                              : 'bg-white/[0.05]'
+                      }`}
+                    />
+                    <span className={`text-[8.5px] font-bold ${d.isToday ? 'text-[#C8F135]' : 'text-[#6F7788]'}`}>
+                      {d.dayShort[lang]}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <p className="text-[11px] text-[#8E97A8]">
+                {lang === 'fa' ? toFaDigits(motivation.nextNudge.fa) : motivation.nextNudge.en}
+              </p>
+            </div>
+
+            {/* Smart Coach Insight */}
+            {insights.length > 0 && (
+              <div className="divide-y divide-white/[0.06] border-t border-white/[0.06] pt-2">
+                {insights.slice(0, 2).map((ins) => (
+                  <div key={ins.id} className="flex items-start gap-2.5 py-2">
+                    {ins.severity === 'caution' ? (
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#F59E0B]" />
+                    ) : ins.severity === 'positive' ? (
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#C8F135]" />
+                    ) : (
+                      <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#2DD4BF]" />
+                    )}
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-xs font-bold text-white">{ins.title[lang]}</h3>
+                        {ins.exerciseId && (
+                          <button
+                            type="button"
+                            onClick={() => onOpenExercise(ins.exerciseId!)}
+                            className="text-[11px] font-bold text-[#C8F135] hover:underline"
+                          >
+                            {lang === 'fa' ? 'باز کردن' : 'Open'}
+                          </button>
+                        )}
                       </div>
-                    </div>
-                    <div className="font-num shrink-0 text-sm font-bold text-[#C8F135]">
-                      {pr.type === 'max_weight'
-                        ? formatWeightValue(pr.value, weightUnit, lang)
-                        : `${fmtNum(pr.value, lang)} ${t(UI_TEXT.common.reps, lang)}`}
+                      <p className="text-[11.5px] leading-relaxed text-[#98A0AE]">
+                        {ins.message[lang]}
+                      </p>
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
-      </div>
+                ))}
+              </div>
+            )}
 
-      <PWAInstallButton lang={lang} variant="card" />
+            {/* Recent PRs */}
+            <div className="border-t border-white/[0.06] pt-3">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-white">
+                  <PrMedallionIcon className="h-4 w-4 text-[#F59E0B]" />
+                  {t(UI_TEXT.dashboard.recentPrs, lang)}
+                </span>
+                <button
+                  type="button"
+                  onClick={onOpenProgress}
+                  className="text-[11px] font-bold text-[#C8F135] hover:underline"
+                >
+                  {lang === 'fa' ? 'مشاهده همه' : 'See all'}
+                </button>
+              </div>
+              {recentPrs.length === 0 ? (
+                <p className="text-xs text-[#8E97A8]">{t(UI_TEXT.dashboard.noPrsYet, lang)}</p>
+              ) : (
+                <div className="divide-y divide-white/[0.06]">
+                  {recentPrs.map((pr, idx) => {
+                    const ex = EXERCISES_BY_ID[pr.exerciseId];
+                    if (!ex) return null;
+                    return (
+                      <div key={idx} className="flex items-center justify-between gap-2 py-2">
+                        <button
+                          type="button"
+                          onClick={() => onOpenExercise(ex.id)}
+                          className="truncate text-xs font-bold text-white hover:text-[#C8F135]"
+                        >
+                          {lang === 'fa' ? ex.nameFa : ex.nameEn}
+                        </button>
+                        <span className="font-num shrink-0 text-xs font-extrabold text-[#C8F135]">
+                          {pr.type === 'max_weight'
+                            ? formatWeightValue(pr.value, weightUnit, lang)
+                            : `${fmtNum(pr.value, lang)} ${t(UI_TEXT.common.reps, lang)}`}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </section>
 
       {/* Quick Manual Date & Duration Completion Modal */}
       {quickLogDay && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 sm:backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
           role="dialog"
           aria-modal="true"
         >

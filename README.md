@@ -64,11 +64,13 @@ flowchart LR
 ## Key Features
 
 - **81 Interactive 3D Exercises** — Rotate 360°, switch camera angles (`3/4`, `Side`, `Front`, `Top`), adjust speed, inspect primary/secondary muscle highlights, form cues, tempos, common mistakes, and safety notes.
-- **Guided 3D Warm-Up Studio** — Animated mobility routines with countdown timers, smart ramp-up load suggestions, commute-aware cardio skipping, and `+25 XP` completion tracking.
+- **Guided 3D Warm-Up Studio** — Serene studio-photo hero, animated mobility routines with countdown timers, smart ramp-up load suggestions, commute-aware cardio skipping, and `+25 XP` completion tracking.
+- **Calm 3-Step Home Flow** — Editorial dark gym photography hero with one primary CTA, clear `1. Warm-Up → 2. Train → 3. Progress` flow cards, compact weekly split rows, and collapsible Coach / PR / Momentum insights.
+- **60fps Mobile-First Performance** — Zero `background-attachment: fixed` repaints, touch-device GPU-blur elimination, flat matte obsidian cards, and progressive batching (`16 + 20`) in the Moves Library for instant scrolling even on budget Android phones.
 - **Custom Split & Plan Builder** — Build any weekly split from scratch or start from proven templates (`PPL`, `Upper/Lower`, etc.), reorder days/moves, customize sets/reps/rest, and audit volume with a live muscle-balance radar.
 - **Live Workout Tracker** — Timestamp-based rest timer (survives screen lock), stopwatch with pause/resume, warm-up sets, one-tap exercise swap, optional Simple/RIR effort modes, and victory recap with PR detection.
 - **Smart Progression & Calibration** — Automatic next-weight recommendations, dumbbell-per-hand volume math, assisted counterweight support, and first-time starting-weight calculator.
-- **Obsidian Studio Design (EN & FA RTL)** — Balanced button grids across mobile and desktop, native Persian numerals and RTL mirroring, custom gym equipment SVGs, dark `#08090C` splash screen & adaptive Android icons.
+- **Editorial Dark Studio (EN & FA RTL)** — 10 custom compressed offline WebP studio photos (`181 KB` total), RTL-aware photo scrims & horizontal mirroring, balanced button grids, native Persian numerals, custom gym SVGs, and permanently signed Android APK with direct in-app updates.
 
 ---
 
@@ -106,8 +108,9 @@ cd android && ./gradlew assembleDebug
 │   ├── data/               # 81 exercise guides, templates, i18n (EN / FA)
 │   ├── utils/              # Coaching engine, progression, motivation, search, storage
 │   └── types/              # Shared TypeScript domain types
-├── android/                # Capacitor Android wrapper, icons, and #08090C splash theme
-├── .github/workflows/      # Automated Android APK build & GitHub Release publisher
+├── public/images/          # 10 compressed offline WebP studio photos (181 KB total)
+├── android/                # Capacitor Android wrapper, AppUpdaterPlugin, icons & splash theme
+├── .github/workflows/      # Signed Release APK builder & GitHub Release publisher
 ├── capacitor.config.ts     # Capacitor app ID, webDir, and dark background config
 └── vite.config.ts          # Vite 8 + Tailwind v4 + PWA service worker configuration
 ```

@@ -387,87 +387,87 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
           ] as { id: 'overview' | 'badges' | 'history'; fa: string; en: string }[]
         ).map((tab) => {
           const active = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setActiveTab(tab.id)}
-              className={`relative min-h-[40px] flex-1 rounded-xl px-2 py-2 text-xs font-bold transition-colors ${
-                active ? 'text-white' : 'text-[#98A0AE] hover:text-white'
-              }`}
-            >
-              {active && (
-                <motion.span
-                  layoutId="progress-tab-pill"
-                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 rounded-xl border border-white/[0.08] bg-[#171A22] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
-                />
-              )}
-              <span className="relative z-10 flex items-center justify-center gap-1.5">
-                {active && <span className="h-1.5 w-1.5 rounded-full bg-[#C8F135]" />}
-                <span>{tab[lang]}</span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setActiveTab(tab.id)}
+                className={`min-h-[40px] flex-1 rounded-xl px-2 py-2 text-xs font-bold transition-colors ${
+                  active ? 'bg-white/[0.12] text-white' : 'text-[#98A0AE] hover:text-white'
+                }`}
+              >
+                <span className="flex items-center justify-center gap-1.5">
+                  {active && <span className="h-1.5 w-1.5 rounded-full bg-[#C8F135]" />}
+                  <span>{tab[lang]}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
 
       {/* ================= TAB 1: OVERVIEW ================= */}
       {activeTab === 'overview' && (
         <div className="space-y-4">
-          {/* Athlete Rank & XP Hero + Totals */}
-          <section className="kx-surface-hero space-y-4 rounded-3xl p-5 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-3.5">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#C8F135]/15 text-[#C8F135]">
-                  <Crown className="h-5 w-5" />
-                </div>
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-num rounded-full bg-[#C8F135] px-2.5 py-0.5 text-[10px] font-extrabold text-[#08090C]">
-                      {lang === 'fa'
-                        ? `سطح ${fmtNum(motivation.rank.level, lang)}`
-                        : `LVL ${motivation.rank.level}`}
-                    </span>
-                    <h2 className="text-lg font-extrabold text-white">
-                      {motivation.rank.title[lang]}
-                    </h2>
+          {/* Athlete Rank & XP Editorial Photo Hero */}
+          <section className="relative overflow-hidden rounded-3xl border border-white/[0.1]">
+            <img
+              src="/images/hero-progress.webp"
+              alt=""
+              className="kx-hero-photo absolute inset-0 h-full w-full object-cover object-center"
+            />
+            <div className="kx-hero-scrim absolute inset-0" />
+            <div className="relative z-10 space-y-4 p-5 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-3.5">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#C8F135]/18 text-[#C8F135]">
+                    <Crown className="h-5 w-5" />
                   </div>
-                  <p className="mt-0.5 text-xs text-[#98A0AE]">
-                    {motivation.nextRank
-                      ? lang === 'fa'
-                        ? `${fmtNum(motivation.nextRank.minXp - motivation.totalXp, lang)} امتیاز تا ${motivation.nextRank.title.fa}`
-                        : `${motivation.nextRank.minXp - motivation.totalXp} XP to ${motivation.nextRank.title.en}`
-                      : lang === 'fa'
-                        ? 'بالاترین سطح ورزشکاری فعال است'
-                        : 'Peak athlete tier unlocked'}
-                  </p>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-num rounded-full bg-[#C8F135] px-2.5 py-0.5 text-[10px] font-extrabold text-[#08090C]">
+                        {lang === 'fa'
+                          ? `سطح ${fmtNum(motivation.rank.level, lang)}`
+                          : `LVL ${motivation.rank.level}`}
+                      </span>
+                      <h2 className="text-lg font-extrabold text-white">
+                        {motivation.rank.title[lang]}
+                      </h2>
+                    </div>
+                    <p className="mt-0.5 text-xs text-[#C5CBD6]">
+                      {motivation.nextRank
+                        ? lang === 'fa'
+                          ? `${fmtNum(motivation.nextRank.minXp - motivation.totalXp, lang)} امتیاز تا ${motivation.nextRank.title.fa}`
+                          : `${motivation.nextRank.minXp - motivation.totalXp} XP to ${motivation.nextRank.title.en}`
+                        : lang === 'fa'
+                          ? 'بالاترین سطح ورزشکاری فعال است'
+                          : 'Peak athlete tier unlocked'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="text-end">
+                  <div className="kx-eyebrow">{lang === 'fa' ? 'تجربه کل' : 'Total XP'}</div>
+                  <div className="font-num mt-0.5 text-xl font-black text-[#C8F135]">
+                    {fmtNum(motivation.totalXp, lang)}
+                  </div>
                 </div>
               </div>
 
-              <div className="text-end">
-                <div className="kx-eyebrow">{lang === 'fa' ? 'تجربه کل' : 'Total XP'}</div>
-                <div className="font-num mt-0.5 text-xl font-black text-[#C8F135]">
-                  {fmtNum(motivation.totalXp, lang)}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-[11px] text-[#C5CBD6]">
+                  <span>
+                    {motivation.nextRank ? motivation.nextRank.title[lang] : motivation.rank.title[lang]}
+                  </span>
+                  <span className="font-num font-bold text-[#C8F135]">
+                    {fmtPercent(motivation.levelProgressPct, lang)}
+                  </span>
                 </div>
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] text-[#98A0AE]">
-                <span>
-                  {motivation.nextRank ? motivation.nextRank.title[lang] : motivation.rank.title[lang]}
-                </span>
-                <span className="font-num font-bold text-[#C8F135]">
-                  {fmtPercent(motivation.levelProgressPct, lang)}
-                </span>
-              </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-white/[0.07]" dir="ltr">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#C8F135] to-[#2DD4BF] transition-all duration-500"
-                  style={{ width: `${motivation.levelProgressPct}%` }}
+                <div className="h-2 w-full overflow-hidden rounded-full bg-white/[0.12]" dir="ltr">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#C8F135] to-[#2DD4BF]"
+                    style={{ width: `${motivation.levelProgressPct}%` }}
                 />
               </div>
             </div>
@@ -506,6 +506,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                 </div>
               </div>
             </div>
+            </div>
           </section>
 
           {/* Chart 1: Exercise Progression */}
@@ -524,11 +525,16 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                 onChange={(e) => setSelectedExerciseId(e.target.value)}
                 className="kx-input min-h-[38px] max-w-full rounded-xl px-3 py-1.5 text-xs font-medium"
               >
-                {ALL_EXERCISES.map((ex) => (
-                  <option key={ex.id} value={ex.id}>
-                    {lang === 'fa' ? `${ex.nameFa} (${ex.nameEn})` : `${ex.nameEn} (${ex.nameFa})`}
-                  </option>
-                ))}
+                {ALL_EXERCISES.map((ex) => {
+                  const cleanFa = ex.nameFa.includes(ex.nameEn)
+                    ? ex.nameFa.replace(` (${ex.nameEn})`, '').trim()
+                    : ex.nameFa;
+                  return (
+                    <option key={ex.id} value={ex.id}>
+                      {lang === 'fa' ? `${cleanFa} (${ex.nameEn})` : `${ex.nameEn} (${cleanFa})`}
+                    </option>
+                  );
+                })}
               </select>
             </div>
 

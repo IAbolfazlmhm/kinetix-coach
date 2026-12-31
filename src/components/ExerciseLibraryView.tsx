@@ -1,28 +1,29 @@
-// Searchable and filterable universal exercise library across all 81 coached movements.
-// Optimized for buttery mobile scrolling & typing: compact flat cards (no per-card shadow overdraw),
-// content-visibility with `auto` cached height, precomputed search index, useDeferredValue,
-// O(1) Set lookups, and React.memo cards.
+// Calm, photo-forward, zero-lag exercise library across all 81 coached 3D movements.
+// True progressive batching (16 initial cards, +20 per tap) guarantees instant paint and
+// silky 60fps scrolling on Android WebView — never mounting 81 heavy cards at once.
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
-import { Bookmark, ChevronLeft, ChevronRight, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
+import { Bookmark, ChevronDown, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
 import {
   DifficultyLevel,
   EquipmentCategory,
   Exercise,
   ExerciseType,
   Language,
-  MuscleId,
   WorkoutProgram,
 } from '../types/workout';
 import { ALL_EXERCISES } from '../data/workoutPlan';
 import { UI_TEXT, fmtNum, t } from '../data/i18n';
 import {
-  AVAILABLE_PRIMARY_MUSCLES,
   EQUIPMENT_KEYS,
   EQUIPMENT_LABELS,
   getShortMuscleLabel,
   matchesExerciseQuery,
 } from '../utils/exerciseSearch';
-import { EquipmentIcon } from './icons/KinetixIcons';
+import {
+  MUSCLE_CATEGORY_OPTIONS,
+  MuscleCategoryId,
+  getExerciseThumbImage,
+} from '../utils/exerciseMedia';
 
 interface ExerciseLibraryViewProps {
   lang: Language;
@@ -33,7 +34,10 @@ interface ExerciseLibraryViewProps {
   onAddExerciseToDay: (dayId: string, exercise: Exercise) => void;
 }
 
-interface ExerciseCardProps {
+const INITIAL_BATCH = 16;
+const LOAD_STEP = 20;
+
+interface ExerciseRowCardProps {
   exercise: Exercise;
   lang: Language;
   isFav: boolean;
@@ -43,101 +47,81 @@ interface ExerciseCardProps {
   onRequestAdd: (exercise: Exercise) => void;
 }
 
-const ExerciseCard = React.memo<ExerciseCardProps>(({
-  exercise: ex,
-  lang,
-  isFav,
-  inPlan,
-  onToggleFavorite,
-  onSelectExercise,
-  onRequestAdd,
-}) => {
-  const ChevronIcon = lang === 'fa' ? ChevronLeft : ChevronRight;
-  const isSmith = ex.id.includes('smith');
+const ExerciseRowCard = React.memo<ExerciseRowCardProps>(
+  ({ exercise: ex, lang, isFav, inPlan, onToggleFavorite, onSelectExercise, onRequestAdd }) => {
+    const thumb = getExerciseThumbImage(ex.primaryMuscles);
+    const primaryLabel = ex.primaryMuscles[0] ? getShortMuscleLabel(ex.primaryMuscles[0], lang) : '';
 
-  return (
-    <article className="kx-virtual-card kx-card flex flex-col justify-between rounded-2xl p-3 sm:p-4 md:hover:border-white/20">
-      <div className="space-y-1.5 sm:space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-1.5 overflow-hidden">
-            <span className="shrink-0 rounded-md bg-[#C8F135]/12 px-1.5 py-0.5 text-[10px] font-bold text-[#C8F135]">
-              3D
-            </span>
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-white/[0.05] px-1.5 py-0.5 text-[10px] font-medium text-[#98A0AE]">
-              <EquipmentIcon category={ex.equipmentCategory} isSmith={isSmith} className="h-3 w-3 shrink-0" />
-              <span>{EQUIPMENT_LABELS[ex.equipmentCategory][lang]}</span>
-            </span>
+    return (
+      <article className="kx-virtual-card kx-card flex items-center gap-3 rounded-2xl p-2.5 sm:p-3 md:hover:border-white/18">
+        <button
+          type="button"
+          onClick={() => onSelectExercise(ex.id)}
+          className="group flex min-w-0 flex-1 items-center gap-3 text-start active:opacity-80"
+        >
+          <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-[#0B0D12]">
+            <img
+              src={thumb}
+              alt=""
+              width={56}
+              height={56}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-cover"
+            />
             {inPlan && (
-              <span className="shrink-0 rounded-md bg-[#2DD4BF]/12 px-1.5 py-0.5 text-[10px] font-bold text-[#2DD4BF]">
-                {lang === 'fa' ? 'در برنامه' : 'In Plan'}
-              </span>
+              <span
+                title={lang === 'fa' ? 'در برنامه فعلی' : 'In current plan'}
+                className="absolute top-1 end-1 h-2 w-2 rounded-full bg-[#2DD4BF] ring-2 ring-[#0B0D12]"
+              />
             )}
           </div>
 
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate text-[13.5px] font-bold leading-snug text-white md:group-hover:text-[#C8F135]">
+              {lang === 'fa' ? ex.nameFa : ex.nameEn}
+            </h2>
+            <p
+              dir={lang === 'fa' ? 'ltr' : 'rtl'}
+              className={`mt-0.5 truncate text-[11px] text-[#7D8698] ${
+                lang === 'fa' ? 'text-right' : 'text-left'
+              }`}
+            >
+              {lang === 'fa' ? ex.nameEn : ex.nameFa}
+            </p>
+            <div className="mt-1 flex items-center gap-1.5 text-[10.5px] font-medium text-[#98A0AE]">
+              <span className="truncate">{primaryLabel}</span>
+              <span className="text-white/20">·</span>
+              <span className="truncate">{EQUIPMENT_LABELS[ex.equipmentCategory][lang]}</span>
+            </div>
+          </div>
+        </button>
+
+        <div className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
             onClick={() => onToggleFavorite(ex.id)}
             aria-label={isFav ? 'Remove favorite' : 'Add favorite'}
-            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-              isFav ? 'text-[#C8F135]' : 'text-zinc-500'
+            className={`flex h-9 w-9 items-center justify-center rounded-xl transition-colors ${
+              isFav ? 'bg-[#C8F135]/14 text-[#C8F135]' : 'text-[#6F7788] hover:bg-white/[0.06] hover:text-white'
             }`}
           >
             <Bookmark className={`h-4 w-4 ${isFav ? 'fill-current' : ''}`} />
           </button>
+
+          <button
+            type="button"
+            onClick={() => onRequestAdd(ex)}
+            aria-label={lang === 'fa' ? 'افزودن به برنامه' : 'Add to plan'}
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#C8F135]/12 text-[#C8F135] active:bg-[#C8F135]/24 md:hover:bg-[#C8F135]/20"
+          >
+            <Plus className="h-4 w-4" />
+          </button>
         </div>
-
-        <button
-          type="button"
-          onClick={() => onSelectExercise(ex.id)}
-          className="group block w-full text-start"
-        >
-          <h2 className="truncate text-sm font-extrabold text-white md:group-hover:text-[#C8F135]">
-            {lang === 'fa' ? ex.nameFa : ex.nameEn}
-          </h2>
-          <p className="mt-0.5 truncate text-[11px] text-[#616878]">
-            <span className="ltr-inline">{lang === 'fa' ? ex.nameEn : ex.nameFa}</span>
-          </p>
-        </button>
-
-        <div className="flex items-center gap-1.5 overflow-hidden text-[10px] text-[#98A0AE]">
-          {ex.primaryMuscles.slice(0, 3).map((m) => (
-            <span key={m} className="shrink-0 rounded-md bg-white/[0.04] px-2 py-0.5">
-              {getShortMuscleLabel(m, lang)}
-            </span>
-          ))}
-          {ex.isAmbiguousName && (
-            <span
-              title={lang === 'fa' ? 'دارای چند نوع دستگاه' : 'Multiple machine variants'}
-              className="inline-flex shrink-0 items-center text-[#F59E0B]"
-            >
-              <SlidersHorizontal className="h-3 w-3" />
-            </span>
-          )}
-        </div>
-      </div>
-
-      <div className="mt-2.5 grid grid-cols-2 gap-2 border-t border-white/[0.055] pt-2.5 sm:mt-3.5 sm:pt-3">
-        <button
-          type="button"
-          onClick={() => onSelectExercise(ex.id)}
-          className="kx-btn-tonal inline-flex min-h-[38px] w-full items-center justify-center gap-1 whitespace-nowrap rounded-xl px-2.5 text-xs font-bold"
-        >
-          <span>{lang === 'fa' ? 'آموزش ۳D' : 'Open Guide'}</span>
-          <ChevronIcon className="h-3.5 w-3.5 shrink-0" />
-        </button>
-        <button
-          type="button"
-          onClick={() => onRequestAdd(ex)}
-          title={lang === 'fa' ? 'افزودن به برنامه' : 'Add to active plan'}
-          className="inline-flex min-h-[38px] w-full items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-[#C8F135]/12 px-2.5 text-xs font-bold text-[#C8F135] active:bg-[#C8F135]/20"
-        >
-          <Plus className="h-3.5 w-3.5 shrink-0" />
-          <span>{lang === 'fa' ? 'افزودن' : 'Add'}</span>
-        </button>
-      </div>
-    </article>
-  );
-});
+      </article>
+    );
+  }
+);
 
 export const ExerciseLibraryView: React.FC<ExerciseLibraryViewProps> = ({
   lang,
@@ -149,13 +133,14 @@ export const ExerciseLibraryView: React.FC<ExerciseLibraryViewProps> = ({
 }) => {
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query);
+  const [category, setCategory] = useState<MuscleCategoryId>('all');
   const [dayFilter, setDayFilter] = useState<string>('all');
-  const [muscleFilter, setMuscleFilter] = useState<MuscleId | 'all'>('all');
   const [equipmentFilter, setEquipmentFilter] = useState<EquipmentCategory | 'all'>('all');
   const [typeFilter, setTypeFilter] = useState<ExerciseType | 'all'>('all');
   const [difficultyFilter, setDifficultyFilter] = useState<DifficultyLevel | 'all'>('all');
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(INITIAL_BATCH);
   const [addingExercise, setAddingExercise] = useState<Exercise | null>(null);
   const [addedToast, setAddedToast] = useState<string | null>(null);
 
@@ -175,17 +160,22 @@ export const ExerciseLibraryView: React.FC<ExerciseLibraryViewProps> = ({
     return { dayExerciseSets: map, inPlanSet: all };
   }, [program.days]);
 
+  const activeCategoryMuscles = useMemo(() => {
+    if (category === 'all') return null;
+    const found = MUSCLE_CATEGORY_OPTIONS.find((c) => c.id === category);
+    return found ? new Set(found.muscles) : null;
+  }, [category]);
+
   const filtered = useMemo(() => {
     const q = deferredQuery.trim().toLowerCase();
     const activeDaySet = dayFilter !== 'all' ? dayExerciseSets.get(dayFilter) : null;
     return ALL_EXERCISES.filter((ex) => {
       if (activeDaySet && !activeDaySet.has(ex.id)) return false;
-      if (
-        muscleFilter !== 'all' &&
-        !ex.primaryMuscles.includes(muscleFilter) &&
-        !ex.secondaryMuscles.includes(muscleFilter)
-      ) {
-        return false;
+      if (activeCategoryMuscles) {
+        const hit =
+          ex.primaryMuscles.some((m) => activeCategoryMuscles.has(m)) ||
+          ex.secondaryMuscles.some((m) => activeCategoryMuscles.has(m));
+        if (!hit) return false;
       }
       if (equipmentFilter !== 'all' && ex.equipmentCategory !== equipmentFilter) return false;
       if (typeFilter !== 'all' && ex.exerciseType !== typeFilter) return false;
@@ -198,7 +188,7 @@ export const ExerciseLibraryView: React.FC<ExerciseLibraryViewProps> = ({
     deferredQuery,
     dayFilter,
     dayExerciseSets,
-    muscleFilter,
+    activeCategoryMuscles,
     equipmentFilter,
     typeFilter,
     difficultyFilter,
@@ -206,22 +196,30 @@ export const ExerciseLibraryView: React.FC<ExerciseLibraryViewProps> = ({
     favoriteSet,
   ]);
 
+  // Reset pagination batch cleanly whenever search or filters change
+  useEffect(() => {
+    setVisibleCount(INITIAL_BATCH);
+  }, [deferredQuery, category, dayFilter, equipmentFilter, typeFilter, difficultyFilter, onlyFavorites]);
+
+  const visibleExercises = useMemo(
+    () => filtered.slice(0, visibleCount),
+    [filtered, visibleCount]
+  );
+  const remainingCount = Math.max(0, filtered.length - visibleExercises.length);
+
   const secondaryFilterCount =
-    (muscleFilter !== 'all' ? 1 : 0) +
+    (dayFilter !== 'all' ? 1 : 0) +
     (equipmentFilter !== 'all' ? 1 : 0) +
     (typeFilter !== 'all' ? 1 : 0) +
     (difficultyFilter !== 'all' ? 1 : 0);
 
   const hasActiveFilters =
-    query.trim() !== '' ||
-    dayFilter !== 'all' ||
-    secondaryFilterCount > 0 ||
-    onlyFavorites;
+    query.trim() !== '' || category !== 'all' || secondaryFilterCount > 0 || onlyFavorites;
 
   const handleClearFilters = useCallback(() => {
     setQuery('');
+    setCategory('all');
     setDayFilter('all');
-    setMuscleFilter('all');
     setEquipmentFilter('all');
     setTypeFilter('all');
     setDifficultyFilter('all');
@@ -250,35 +248,45 @@ export const ExerciseLibraryView: React.FC<ExerciseLibraryViewProps> = ({
   };
 
   return (
-    <div className="space-y-4 pb-8 sm:space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1">
-          <p className="kx-eyebrow">
-            {lang === 'fa' ? 'مرجع کامل بیومکانیک' : 'Biomechanics Reference'}
+    <div className="mx-auto max-w-5xl space-y-4 pb-8">
+      {/* Compact Editorial Photo Banner */}
+      <section className="relative h-[132px] overflow-hidden rounded-3xl border border-white/[0.09] sm:h-[156px]">
+        <img
+          src="/images/hero-library.webp"
+          alt=""
+          className="kx-hero-photo absolute inset-0 h-full w-full object-cover object-center"
+        />
+        <div className="kx-hero-scrim absolute inset-0" />
+        <div className="relative z-10 flex h-full flex-col justify-end p-5 sm:p-6">
+          <p className="text-[11px] font-bold text-[#C8F135]">
+            {lang === 'fa' ? 'مرجع سه‌بعدی' : '3D Reference'}
           </p>
-          <h1 className="text-2xl font-extrabold text-white">
-            {lang === 'fa' ? 'بانک آموزشی حرکات (۳D)' : 'Exercise Library (3D)'}
-          </h1>
-          <p className="text-xs text-[#98A0AE] sm:text-sm">
-            {lang === 'fa'
-              ? `${fmtNum(ALL_EXERCISES.length, lang)} حرکت استاندارد با مدل سه‌بعدی تعاملی، راهنمای ۲۰ بخشی و کالیبراسیون وزنه.`
-              : `${ALL_EXERCISES.length} coached movements with interactive 3D demos, form guides, and weight calibration.`}
-          </p>
-        </div>
-
-        {addedToast && (
-          <div className="rounded-xl bg-[#2DD4BF]/15 px-3 py-1.5 text-xs font-bold text-[#2DD4BF]">
-            {addedToast}
+          <div className="mt-0.5 flex items-end justify-between gap-3">
+            <div>
+              <h1 className="text-xl font-extrabold text-white sm:text-2xl">
+                {lang === 'fa' ? 'بانک حرکات' : 'Moves Library'}
+              </h1>
+              <p className="mt-0.5 text-xs text-[#B5BCC9]">
+                {lang === 'fa'
+                  ? `${fmtNum(ALL_EXERCISES.length, lang)} حرکت با آموزش سه‌بعدی تعاملی`
+                  : `${ALL_EXERCISES.length} moves with interactive 3D guides`}
+              </p>
+            </div>
+            {addedToast && (
+              <div className="shrink-0 rounded-xl bg-[#2DD4BF]/20 px-3 py-1.5 text-xs font-bold text-[#2DD4BF]">
+                {addedToast}
+              </div>
+            )}
           </div>
-        )}
-      </header>
+        </div>
+      </section>
 
-      {/* Progressive-Disclosure Search & Filters */}
-      <div className="kx-surface space-y-2.5 rounded-3xl p-3 sm:p-4">
+      {/* Clean Search + Single-Row Category Pills */}
+      <div className="space-y-3">
         <div className="flex items-center gap-2">
           <div className="relative flex-1">
             <Search
-              className={`pointer-events-none absolute top-1/2 h-4 w-4 -translate-y-1/2 text-[#616878] ${
+              className={`pointer-events-none absolute top-1/2 h-4 w-4 -translate-y-1/2 text-[#6F7788] ${
                 lang === 'fa' ? 'right-3.5' : 'left-3.5'
               }`}
             />
@@ -291,7 +299,7 @@ export const ExerciseLibraryView: React.FC<ExerciseLibraryViewProps> = ({
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t(UI_TEXT.library.searchPlaceholder, lang)}
               aria-label={t(UI_TEXT.library.searchPlaceholder, lang)}
-              className={`kx-input min-h-[42px] w-full rounded-xl py-2 text-sm placeholder-[#616878] ${
+              className={`kx-input min-h-[44px] w-full rounded-2xl py-2 text-sm placeholder-[#6F7788] ${
                 lang === 'fa' ? 'pr-10 pl-3.5' : 'pl-10 pr-3.5'
               }`}
             />
@@ -302,7 +310,7 @@ export const ExerciseLibraryView: React.FC<ExerciseLibraryViewProps> = ({
             onClick={() => setOnlyFavorites((v) => !v)}
             aria-label={t(UI_TEXT.common.favorites, lang)}
             aria-pressed={onlyFavorites}
-            className={`flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl transition ${
+            className={`flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-2xl transition-colors ${
               onlyFavorites ? 'kx-badge-volt' : 'kx-btn-tonal text-[#98A0AE] hover:text-white'
             }`}
           >
@@ -313,14 +321,15 @@ export const ExerciseLibraryView: React.FC<ExerciseLibraryViewProps> = ({
             type="button"
             onClick={() => setFiltersOpen((v) => !v)}
             aria-expanded={filtersOpen}
-            className={`inline-flex h-[42px] shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition ${
+            aria-label={lang === 'fa' ? 'فیلترها' : 'Filters'}
+            className={`inline-flex h-[44px] shrink-0 items-center gap-1.5 rounded-2xl px-3.5 text-xs font-bold transition-colors ${
               filtersOpen || secondaryFilterCount > 0
                 ? 'kx-badge-teal'
                 : 'kx-btn-tonal text-[#98A0AE] hover:text-white'
             }`}
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
-            <span>{lang === 'fa' ? 'فیلتر' : 'Filters'}</span>
+            <span className="hidden sm:inline">{lang === 'fa' ? 'فیلتر' : 'Filters'}</span>
             {secondaryFilterCount > 0 && (
               <span className="font-num flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#2DD4BF] px-1 text-[10px] font-extrabold text-[#08090C]">
                 {fmtNum(secondaryFilterCount, lang)}
@@ -329,45 +338,47 @@ export const ExerciseLibraryView: React.FC<ExerciseLibraryViewProps> = ({
           </button>
         </div>
 
-        {/* Active Plan Day Filter Chips */}
-        <div className="kx-no-scrollbar kx-fade-chips flex items-center gap-1.5 overflow-x-auto pe-8 pb-0.5">
-          <button
-            type="button"
-            onClick={() => setDayFilter('all')}
-            className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold ${
-              dayFilter === 'all' ? 'kx-chip-active' : 'kx-chip'
-            }`}
-          >
-            {lang === 'fa'
-              ? `همه (${fmtNum(ALL_EXERCISES.length, lang)})`
-              : `All (${ALL_EXERCISES.length})`}
-          </button>
-          {program.days.map((day, idx) => (
-            <button
-              key={day.id}
-              type="button"
-              onClick={() => setDayFilter(day.id)}
-              className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold ${
-                dayFilter === day.id ? 'kx-chip-active' : 'kx-chip'
-              }`}
-            >
-              {lang === 'fa' ? `روز ${fmtNum(idx + 1, lang)}` : `D${idx + 1}`}: {day.name[lang]}
-            </button>
-          ))}
+        {/* Visual Muscle Group Filter Strip */}
+        <div className="kx-no-scrollbar kx-fade-chips flex items-center gap-2 overflow-x-auto pe-8 pb-0.5">
+          {MUSCLE_CATEGORY_OPTIONS.map((opt) => {
+            const active = category === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setCategory(opt.id)}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full py-1.5 text-xs font-bold ${
+                  opt.image ? 'ps-1.5 pe-3.5' : 'px-3.5'
+                } ${active ? 'kx-chip-active' : 'kx-chip'}`}
+              >
+                {opt.image && (
+                  <img
+                    src={opt.image}
+                    alt=""
+                    width={22}
+                    height={22}
+                    className="h-[22px] w-[22px] shrink-0 rounded-full object-cover"
+                  />
+                )}
+                <span>{opt.label[lang]}</span>
+              </button>
+            );
+          })}
         </div>
 
         {/* Collapsible Secondary Filters */}
         {filtersOpen && (
-          <div className="grid grid-cols-2 gap-2 border-t border-white/[0.06] pt-2.5 sm:grid-cols-4">
+          <div className="kx-surface grid grid-cols-2 gap-2 rounded-2xl p-3 sm:grid-cols-4">
             <select
-              value={muscleFilter}
-              onChange={(e) => setMuscleFilter(e.target.value as MuscleId | 'all')}
-              className="kx-input min-h-[38px] rounded-xl px-2.5 text-xs"
+              value={dayFilter}
+              onChange={(e) => setDayFilter(e.target.value)}
+              className="kx-input min-h-[40px] rounded-xl px-2.5 text-xs"
             >
-              <option value="all">{t(UI_TEXT.library.filterMuscle, lang)}</option>
-              {AVAILABLE_PRIMARY_MUSCLES.map((m) => (
-                <option key={m} value={m}>
-                  {getShortMuscleLabel(m, lang)}
+              <option value="all">{lang === 'fa' ? 'همه روزها' : 'All days'}</option>
+              {program.days.map((day, idx) => (
+                <option key={day.id} value={day.id}>
+                  {lang === 'fa' ? `روز ${fmtNum(idx + 1, lang)}: ` : `Day ${idx + 1}: `}
+                  {day.name[lang]}
                 </option>
               ))}
             </select>
@@ -375,7 +386,7 @@ export const ExerciseLibraryView: React.FC<ExerciseLibraryViewProps> = ({
             <select
               value={equipmentFilter}
               onChange={(e) => setEquipmentFilter(e.target.value as EquipmentCategory | 'all')}
-              className="kx-input min-h-[38px] rounded-xl px-2.5 text-xs"
+              className="kx-input min-h-[40px] rounded-xl px-2.5 text-xs"
             >
               <option value="all">{t(UI_TEXT.library.filterEquipment, lang)}</option>
               {EQUIPMENT_KEYS.map((eq) => (
@@ -388,7 +399,7 @@ export const ExerciseLibraryView: React.FC<ExerciseLibraryViewProps> = ({
             <select
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value as ExerciseType | 'all')}
-              className="kx-input min-h-[38px] rounded-xl px-2.5 text-xs"
+              className="kx-input min-h-[40px] rounded-xl px-2.5 text-xs"
             >
               <option value="all">{t(UI_TEXT.library.filterType, lang)}</option>
               <option value="compound">{t(UI_TEXT.common.compound, lang)}</option>
@@ -398,7 +409,7 @@ export const ExerciseLibraryView: React.FC<ExerciseLibraryViewProps> = ({
             <select
               value={difficultyFilter}
               onChange={(e) => setDifficultyFilter(e.target.value as DifficultyLevel | 'all')}
-              className="kx-input min-h-[38px] rounded-xl px-2.5 text-xs"
+              className="kx-input min-h-[40px] rounded-xl px-2.5 text-xs"
             >
               <option value="all">{t(UI_TEXT.library.filterDifficulty, lang)}</option>
               <option value="beginner">{t(UI_TEXT.common.beginner, lang)}</option>
@@ -408,50 +419,70 @@ export const ExerciseLibraryView: React.FC<ExerciseLibraryViewProps> = ({
           </div>
         )}
 
-        <div className="flex items-center justify-between text-[11px] text-[#616878]">
+        {/* Quiet Count / Reset Line */}
+        <div className="flex items-center justify-between px-1 text-[11px] text-[#7D8698]">
           <span>
             {lang === 'fa'
-              ? `${fmtNum(filtered.length, lang)} حرکت نمایش داده می‌شود`
-              : `Showing ${filtered.length} of ${ALL_EXERCISES.length} moves`}
+              ? `${fmtNum(visibleExercises.length, lang)} از ${fmtNum(filtered.length, lang)} حرکت`
+              : `Showing ${visibleExercises.length} of ${filtered.length} moves`}
           </span>
           {hasActiveFilters && (
             <button
               type="button"
               onClick={handleClearFilters}
-              className="font-semibold text-[#C8F135] hover:underline"
+              className="font-bold text-[#C8F135] hover:underline"
             >
-              {lang === 'fa' ? 'پاک کردن فیلترها' : 'Reset filters'}
+              {lang === 'fa' ? 'پاک کردن' : 'Reset'}
             </button>
           )}
         </div>
       </div>
 
-      {/* Compact Flat Results Grid */}
+      {/* Zero-Lag Scannable Card List */}
       {filtered.length === 0 ? (
         <div className="kx-surface rounded-3xl border-dashed p-10 text-center text-sm text-[#98A0AE]">
           {t(UI_TEXT.library.noResults, lang)}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:grid-cols-3 sm:gap-3">
-          {filtered.map((ex) => (
-            <ExerciseCard
-              key={ex.id}
-              exercise={ex}
-              lang={lang}
-              isFav={favoriteSet.has(ex.id)}
-              inPlan={inPlanSet.has(ex.id)}
-              onToggleFavorite={onToggleFavorite}
-              onSelectExercise={onSelectExercise}
-              onRequestAdd={handleRequestAdd}
-            />
-          ))}
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-3">
+            {visibleExercises.map((ex) => (
+              <ExerciseRowCard
+                key={ex.id}
+                exercise={ex}
+                lang={lang}
+                isFav={favoriteSet.has(ex.id)}
+                inPlan={inPlanSet.has(ex.id)}
+                onToggleFavorite={onToggleFavorite}
+                onSelectExercise={onSelectExercise}
+                onRequestAdd={handleRequestAdd}
+              />
+            ))}
+          </div>
+
+          {remainingCount > 0 && (
+            <div className="flex items-center justify-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((c) => c + LOAD_STEP)}
+                className="kx-btn-tonal inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl px-6 text-xs font-bold"
+              >
+                <span>
+                  {lang === 'fa'
+                    ? `نمایش بیشتر (${fmtNum(remainingCount, lang)} باقی‌مانده)`
+                    : `Show more (${remainingCount} left)`}
+                </span>
+                <ChevronDown className="h-4 w-4" />
+              </button>
+            </div>
+          )}
         </div>
       )}
 
       {/* Quick Add-to-Day Modal */}
       {addingExercise && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 sm:backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
           role="dialog"
           aria-modal="true"
           onClick={(e) => {

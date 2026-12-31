@@ -195,40 +195,45 @@ export const WarmupView: React.FC<WarmupViewProps> = ({
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 pb-10">
-      {/* Header */}
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#2DD4BF]">
-            <MobilityArcIcon className="h-4 w-4" />
-            <span>{lang === 'fa' ? 'استودیوی گرم‌کردن سه‌بعدی' : '3D Warm-Up Studio'}</span>
+      {/* Calm Editorial Photo Banner */}
+      <section className="relative h-[132px] overflow-hidden rounded-3xl border border-[#2DD4BF]/20 sm:h-[156px]">
+        <img
+          src="/images/hero-warmup.webp"
+          alt=""
+          className="kx-hero-photo absolute inset-0 h-full w-full object-cover object-center"
+        />
+        <div className="kx-hero-scrim absolute inset-0" />
+        <div className="relative z-10 flex h-full flex-col justify-end p-5 sm:p-6">
+          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#2DD4BF]">
+            <MobilityArcIcon className="h-3.5 w-3.5" />
+            <span>{lang === 'fa' ? 'گرم‌کردن سه‌بعدی' : '3D Warm-Up'}</span>
           </div>
-          <h1 className="text-2xl font-extrabold text-white sm:text-3xl">
-            {dayPlan ? dayPlan.name[lang] : lang === 'fa' ? 'گرم‌کردن هوشمند' : 'Guided Warm-Up'}
-          </h1>
-          <p className="text-xs text-zinc-400">
-            {lang === 'fa'
-              ? `${fmtNum(totalCount, lang)} مرحله تعاملی · حدود ${fmtNum(totalWarmupMins, lang)} دقیقه · +۲۵ امتیاز تجربه پس از تکمیل`
-              : `${totalCount} guided 3D steps · ~${totalWarmupMins} min · +25 XP on completion`}
-          </p>
+          <div className="mt-0.5 flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h1 className="text-xl font-extrabold text-white sm:text-2xl">
+                {dayPlan ? dayPlan.name[lang] : lang === 'fa' ? 'گرم‌کردن هوشمند' : 'Guided Warm-Up'}
+              </h1>
+              <p className="mt-0.5 text-xs text-[#B5BCC9]">
+                {lang === 'fa'
+                  ? `${fmtNum(totalCount, lang)} مرحله · حدود ${fmtNum(totalWarmupMins, lang)} دقیقه`
+                  : `${totalCount} steps · ~${totalWarmupMins} min`}
+                {walksToGym
+                  ? lang === 'fa'
+                    ? ' · بدون تردمیل'
+                    : ' · Skip treadmill'
+                  : ''}
+              </p>
+            </div>
+            <span className="kx-badge-teal inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10.5px] font-bold">
+              <Footprints className="h-3 w-3 shrink-0" />
+              <span>{lang === 'fa' ? '+۲۵ امتیاز' : '+25 XP'}</span>
+            </span>
+          </div>
         </div>
-
-        {/* Commute compact pill */}
-        <div className="inline-flex items-center gap-2 rounded-full bg-[#2DD4BF]/10 px-3.5 py-2 text-[11px] font-semibold text-[#2DD4BF]">
-          <Footprints className="h-3.5 w-3.5 shrink-0" />
-          <span>
-            {walksToGym
-              ? lang === 'fa'
-                ? 'حالت پیاده‌روی فعال (بدون تردمیل)'
-                : 'Commute walk ON — skip treadmill'
-              : lang === 'fa'
-                ? 'شامل افزایش ضربان سبک'
-                : 'Includes light pulse raiser'}
-          </span>
-        </div>
-      </header>
+      </section>
 
       {/* Sleek Day Selector */}
-      <div className="flex gap-1.5 overflow-x-auto pb-1">
+      <div className="kx-no-scrollbar kx-fade-chips flex gap-1.5 overflow-x-auto pe-8 pb-1">
         {program.days.map((day, idx) => {
           const active = day.id === dayPlan?.id;
           return (

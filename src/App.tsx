@@ -651,7 +651,7 @@ export default function App() {
                 type="button"
                 onClick={() => handleNavClick('warmup')}
                 aria-label={lang === 'fa' ? 'گرم‌کردن سه‌بعدی' : '3D Warm-Up'}
-                className={`inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-full transition md:hidden ${
+                className={`hidden min-h-[36px] min-w-[36px] items-center justify-center rounded-full transition sm:inline-flex md:hidden ${
                   isWarmupActive ? 'kx-badge-teal' : 'kx-btn-tonal text-[#2DD4BF]'
                 }`}
               >
@@ -672,20 +672,16 @@ export default function App() {
                   <Play className="h-3 w-3 fill-current" />
                   <span>{lang === 'fa' ? 'ادامه' : 'Resume'}</span>
                 </button>
-              ) : (
+              ) : activeTab !== 'dashboard' || Boolean(activeExercise) ? (
                 <button
                   type="button"
                   onClick={() => handleStartWorkout(selectedPlanDay)}
-                  className={`inline-flex min-h-[36px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-[11px] font-extrabold transition active:scale-[0.97] sm:min-h-[38px] sm:px-4 sm:text-xs ${
-                    activeTab === 'dashboard' && !activeExercise && !inLiveWorkout
-                      ? 'kx-btn-tonal text-white'
-                      : 'kx-btn-volt'
-                  }`}
+                  className="kx-btn-volt hidden min-h-[36px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-[11px] font-extrabold transition active:scale-[0.97] sm:inline-flex sm:min-h-[38px] sm:px-4 sm:text-xs"
                 >
                   <Play className="h-3 w-3 fill-current" />
                   <span>{lang === 'fa' ? 'شروع' : 'Start'}</span>
                 </button>
-              )}
+              ) : null}
             </div>
           </div>
         </header>
@@ -889,19 +885,14 @@ export default function App() {
                   key={item.id}
                   type="button"
                   onClick={() => handleNavClick(item.id)}
-                  className={`relative flex h-full min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-[22px] transition-colors ${
-                    isActive ? 'text-[#C8F135]' : 'text-[#9BA3B3] hover:text-white'
+                  className={`relative flex h-full min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-[22px] border transition-colors ${
+                    isActive
+                      ? 'border-white/[0.12] bg-white/[0.11] text-[#C8F135]'
+                      : 'border-transparent text-[#9BA3B3] hover:text-white'
                   }`}
                 >
-                  {isActive && (
-                    <motion.span
-                      layoutId="mobile-nav-pill"
-                      transition={{ type: 'spring', stiffness: 440, damping: 32 }}
-                      className="absolute inset-0 rounded-[22px] border border-white/[0.18] bg-white/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]"
-                    />
-                  )}
-                  <Icon className="relative z-10 h-[19px] w-[19px]" />
-                  <span className="relative z-10 whitespace-nowrap text-[10px] font-bold leading-none">
+                  <Icon className="h-[19px] w-[19px]" />
+                  <span className="whitespace-nowrap text-[10px] font-bold leading-none">
                     {t(item.label, lang)}
                   </span>
                 </button>

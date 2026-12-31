@@ -1,5 +1,4 @@
 import React, { useMemo, useState } from 'react';
-import { motion } from 'motion/react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -128,23 +127,18 @@ export const WorkoutPlanView: React.FC<WorkoutPlanViewProps> = ({
               key={day.id}
               type="button"
               onClick={() => onSelectDay(day.id)}
-              className={`relative min-h-[46px] min-w-[96px] flex-1 shrink-0 rounded-xl px-3 py-2 text-center transition-colors ${
-                isSelected ? 'text-[#08090C]' : 'text-[#98A0AE] hover:text-white'
+              className={`min-h-[46px] min-w-[96px] flex-1 shrink-0 rounded-xl px-3 py-2 text-center transition-colors ${
+                isSelected
+                  ? 'bg-[#C8F135] text-[#08090C]'
+                  : 'text-[#98A0AE] hover:bg-white/[0.05] hover:text-white'
               }`}
             >
-              {isSelected && (
-                <motion.span
-                  layoutId="plan-day-pill"
-                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 rounded-xl bg-[#C8F135] shadow-sm"
-                />
-              )}
-              <div className="relative z-10 text-xs font-extrabold">
+              <div className="text-xs font-extrabold">
                 {lang === 'fa' ? `روز ${fmtNum(idx + 1, lang)}` : `Day ${idx + 1}`}
               </div>
               <div
-                className={`relative z-10 mt-0.5 truncate text-[10px] max-w-[130px] mx-auto ${
-                  isSelected ? 'font-semibold text-[#08090C]/75' : 'text-[#616878]'
+                className={`mt-0.5 truncate text-[10px] max-w-[130px] mx-auto ${
+                  isSelected ? 'font-semibold text-[#08090C]/75' : 'text-[#6F7788]'
                 }`}
               >
                 {day.name[lang]}
@@ -154,60 +148,68 @@ export const WorkoutPlanView: React.FC<WorkoutPlanViewProps> = ({
         })}
       </div>
 
-      {/* Clean Day Summary Card */}
-      <section className="kx-surface-hero rounded-3xl p-5 space-y-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="text-lg font-extrabold text-white">{dayPlan.name[lang]}</h2>
-            <p className="mt-0.5 text-xs text-[#98A0AE]">
-              {summarizeDaySubtitle(dayPlan, EXERCISES_BY_ID, lang)}
-              {' · '}
-              {lang === 'fa' ? (
-                <span className="font-num" dir="rtl">
-                  حدود {fmtNum(estimatedMinutes, lang)}
-                </span>
-              ) : (
-                <span className="font-num" dir="ltr">~{estimatedMinutes}</span>
-              )}{' '}
-              {t(UI_TEXT.common.minutes, lang)}
-            </p>
-            {focusMuscles.length > 0 && (
-              <div className="mt-2.5 flex flex-wrap gap-1.5">
-                {focusMuscles.slice(0, 5).map((m) => (
-                  <span
-                    key={m}
-                    className="rounded-lg bg-white/[0.06] px-2 py-0.5 text-[10px] font-semibold text-zinc-300"
-                  >
-                    {MUSCLE_LABELS[m][lang].split(' (')[0]}
+      {/* Editorial Day Summary Card */}
+      <section className="relative overflow-hidden rounded-3xl border border-white/[0.1]">
+        <img
+          src="/images/hero-training.webp"
+          alt=""
+          className="kx-hero-photo absolute inset-0 h-full w-full object-cover object-center"
+        />
+        <div className="kx-hero-scrim absolute inset-0" />
+        <div className="relative z-10 space-y-4 p-5 sm:p-6">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-xl font-extrabold text-white">{dayPlan.name[lang]}</h2>
+              <p className="mt-0.5 text-xs text-[#C5CBD6]">
+                {summarizeDaySubtitle(dayPlan, EXERCISES_BY_ID, lang)}
+                {' · '}
+                {lang === 'fa' ? (
+                  <span className="font-num" dir="rtl">
+                    حدود {fmtNum(estimatedMinutes, lang)}
                   </span>
-                ))}
-              </div>
-            )}
+                ) : (
+                  <span className="font-num" dir="ltr">~{estimatedMinutes}</span>
+                )}{' '}
+                {t(UI_TEXT.common.minutes, lang)}
+              </p>
+              {focusMuscles.length > 0 && (
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {focusMuscles.slice(0, 4).map((m) => (
+                    <span
+                      key={m}
+                      className="rounded-lg bg-white/[0.08] px-2 py-0.5 text-[10px] font-semibold text-zinc-200"
+                    >
+                      {MUSCLE_LABELS[m][lang].split(' (')[0]}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+            <span className="font-num flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#C8F135]/18 text-sm font-black text-[#C8F135]">
+              {fmtNum(`0${dayIndex + 1}`, lang)}
+            </span>
           </div>
-          <span className="font-num flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#C8F135]/15 text-sm font-black text-[#C8F135]">
-            {fmtNum(`0${dayIndex + 1}`, lang)}
-          </span>
-        </div>
 
-        <div className="grid grid-cols-[1.4fr_1fr] gap-2.5">
-          <button
-            type="button"
-            onClick={() => onStartWorkout(dayPlan.id)}
-            disabled={resolvedExercises.length === 0}
-            className="kx-btn-volt inline-flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-2xl px-4 py-2.5 text-xs disabled:opacity-40"
-          >
-            <Play className="h-3.5 w-3.5 fill-current shrink-0" />
-            <span>{t(UI_TEXT.common.startWorkout, lang)}</span>
-          </button>
+          <div className="grid grid-cols-[1.4fr_1fr] gap-2.5">
+            <button
+              type="button"
+              onClick={() => onStartWorkout(dayPlan.id)}
+              disabled={resolvedExercises.length === 0}
+              className="kx-btn-volt inline-flex min-h-[46px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-2xl px-4 text-xs disabled:opacity-40"
+            >
+              <Play className="h-3.5 w-3.5 fill-current shrink-0" />
+              <span>{t(UI_TEXT.common.startWorkout, lang)}</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => onOpenWarmup(dayPlan.id)}
-            className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border border-[#2DD4BF]/25 bg-[#2DD4BF]/10 px-4 py-2.5 text-xs font-bold text-[#2DD4BF] transition hover:bg-[#2DD4BF]/16"
-          >
-            <MobilityArcIcon className="h-4 w-4 shrink-0" />
-            <span>{t(UI_TEXT.nav.warmup, lang)}</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => onOpenWarmup(dayPlan.id)}
+              className="kx-btn-teal inline-flex min-h-[46px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl px-4 text-xs font-bold"
+            >
+              <MobilityArcIcon className="h-4 w-4 shrink-0" />
+              <span>{t(UI_TEXT.nav.warmup, lang)}</span>
+            </button>
+          </div>
         </div>
       </section>
 
