@@ -22,15 +22,15 @@ const baseProps = (className?: string): React.SVGProps<SVGSVGElement> => ({
 /** Geometric Kinetix brand emblem (angular K formed from barbell plate + kinetic chevron). */
 export const KinetixBrandMark: React.FC<IconProps> = ({ className = 'h-5 w-5', ...rest }) => (
   <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className} {...rest}>
-    <rect x="3.5" y="4" width="3.2" height="16" rx="1.6" fill="currentColor" />
+    <rect x="3.9" y="4.25" width="3.2" height="15.5" rx="1.6" fill="currentColor" />
     <path
-      d="M17.8 4.6L9.2 12L17.8 19.4"
+      d="M16.85 5.45L9.75 12L16.85 18.55"
       stroke="currentColor"
-      strokeWidth="2.8"
+      strokeWidth="3.05"
       strokeLinecap="round"
       strokeLinejoin="round"
     />
-    <circle cx="19.2" cy="12" r="1.8" fill="currentColor" />
+    <circle cx="18.25" cy="12" r="1.85" fill="currentColor" />
   </svg>
 );
 

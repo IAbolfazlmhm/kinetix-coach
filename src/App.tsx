@@ -589,8 +589,8 @@ export default function App() {
                 onClick={() => handleNavClick('dashboard')}
                 className="inline-flex min-w-0 items-center gap-2 whitespace-nowrap text-sm font-extrabold tracking-tight text-white transition-transform active:scale-[0.98] sm:shrink-0 sm:text-base"
               >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#C8F135]/30 bg-[#C8F135]/15 text-[#C8F135]">
-                  <KinetixBrandMark className="h-4.5 w-4.5" />
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border border-[#C8F135]/20 bg-[#0B0E14] text-[#C8F135]">
+                  <KinetixBrandMark className="h-[19px] w-[19px]" />
                 </span>
                 {lang === 'en' ? (
                   <span className="truncate">

@@ -70,7 +70,7 @@ flowchart LR
 - **Custom Split & Plan Builder** — Build any weekly split from scratch or start from proven templates (`PPL`, `Upper/Lower`, etc.), reorder days/moves, customize sets/reps/rest, and audit volume with a live muscle-balance radar.
 - **Live Workout Tracker** — Timestamp-based rest timer (survives screen lock), stopwatch with pause/resume, warm-up sets, one-tap exercise swap, optional Simple/RIR effort modes, and victory recap with PR detection.
 - **Smart Progression & Calibration** — Automatic next-weight recommendations, dumbbell-per-hand volume math, assisted counterweight support, and first-time starting-weight calculator.
-- **Editorial Dark Studio (EN & FA RTL)** — 10 custom compressed offline WebP studio photos (`181 KB` total), RTL-aware photo scrims & horizontal mirroring, balanced button grids, native Persian numerals, custom gym SVGs, and permanently signed Android APK with direct in-app updates.
+- **Editorial Dark Studio (EN & FA RTL)** — Unified Kinetix brand emblem across header, favicon, PWA, and Android launcher, 10 custom offline WebP studio photos (`181 KB` total), RTL-aware photo scrims & horizontal mirroring, balanced button grids, native Persian numerals, custom gym SVGs, and permanently signed Android APK with direct in-app updates.
 
 ---
 
