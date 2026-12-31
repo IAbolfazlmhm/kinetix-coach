@@ -45,12 +45,34 @@ jobs:
           npm run build
           npx cap sync android
 
-      - name: Build Debug APK
+      - name: Decode permanent Android signing keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 secret is missing"
+            exit 1
+          fi
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/kinetix-coach-release.jks"
+          chmod 600 "$RUNNER_TEMP/kinetix-coach-release.jks"
+
+      - name: Build Signed Release APK
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/kinetix-coach-release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          APP_VER="$(node -p "require('../package.json').version")"
+          ./gradlew assembleRelease --no-daemon -PversionCode=${{ github.run_number }} -PversionName="$APP_VER"
+
+      - name: Clean up temporary keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/kinetix-coach-release.jks"
 
       - name: Stage friendly APK filename
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk kinetix-coach.apk
+        run: cp android/app/build/outputs/apk/release/app-release.apk kinetix-coach.apk
 
       - name: Upload APK workflow artifact
         uses: actions/upload-artifact@v4
@@ -66,7 +88,8 @@ jobs:
           SHORT_SHA="$(git rev-parse --short HEAD)"
           COMMIT_MSG="$(git log -1 --pretty=%s)"
           BUILD_DATE="$(date -u '+%Y-%m-%d %H:%M UTC')"
-          NOTES=$(printf 'Auto-built from `main` (%s) on %s.\n\n**Latest change:** %s\n\n> Tap **kinetix-coach.apk** below to install directly (no unzipping needed).\n> If Android says *"App not installed"* when updating over an older build: Export JSON in Profile → Data & Guide, uninstall the old APK, install this one, and Import JSON.' "$SHORT_SHA" "$BUILD_DATE" "$COMMIT_MSG")
+          APP_VER="$(node -p "require('./package.json').version")"
+          NOTES=$(printf 'Auto-built signed release v%s (build #%s, `%s`) on %s.\n\n**Latest change:** %s\n\n> Tap **kinetix-coach.apk** below to install or update directly — signed with the permanent Kinetix Coach release key so future updates install right on top without losing your workouts.\n> *(If updating for the first time from an older random debug APK: Export JSON in Profile → Data & Guide, uninstall the old APK once, install this one, and Import JSON.)*' "$APP_VER" "${{ github.run_number }}" "$SHORT_SHA" "$BUILD_DATE" "$COMMIT_MSG")
 
           if gh release view latest >/dev/null 2>&1; then
             gh release upload latest kinetix-coach.apk --clobber

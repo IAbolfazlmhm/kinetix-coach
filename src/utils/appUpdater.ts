@@ -36,7 +36,7 @@ const AppUpdaterNative = registerPlugin<AppUpdaterNativePlugin>('AppUpdater');
 
 export const VERSION_MANIFEST_URL = 'https://gym-planner-seven-lemon.vercel.app/version.json';
 export const DEFAULT_RELEASE_PAGE_URL =
-  'https://github.com/IAbolfazlmhm/Gym-planner/releases/tag/latest';
+  'https://github.com/IAbolfazlmhm/kinetix-coach/releases/tag/latest';
 
 export function getLocalBuildInfo(): LocalBuildInfo {
   const version = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '1.0.0';

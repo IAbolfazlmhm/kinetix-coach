@@ -9,8 +9,8 @@
 Bilingual (**English LTR** & **Persian RTL**) · **81 Coached 3D Moves** · **Offline-First Web PWA & Android APK**
 
 [![Web App — Vercel](https://img.shields.io/badge/Web_App-Live_on_Vercel-C8F135?style=for-the-badge&logo=vercel&logoColor=08090C&labelColor=0B0D12)](https://gym-planner-seven-lemon.vercel.app/)
-[![Android APK — Latest Release](https://img.shields.io/badge/Android_APK-Download_Latest-2DD4BF?style=for-the-badge&logo=android&logoColor=08090C&labelColor=0B0D12)](https://github.com/IAbolfazlmhm/Gym-planner/releases/tag/latest)
-[![Build Android APK](https://github.com/IAbolfazlmhm/Gym-planner/actions/workflows/build-apk.yml/badge.svg)](https://github.com/IAbolfazlmhm/Gym-planner/actions/workflows/build-apk.yml)
+[![Android APK — Latest Release](https://img.shields.io/badge/Android_APK-Download_Latest-2DD4BF?style=for-the-badge&logo=android&logoColor=08090C&labelColor=0B0D12)](https://github.com/IAbolfazlmhm/kinetix-coach/releases/tag/latest)
+[![Build Android APK](https://github.com/IAbolfazlmhm/kinetix-coach/actions/workflows/build-apk.yml/badge.svg)](https://github.com/IAbolfazlmhm/kinetix-coach/actions/workflows/build-apk.yml)
 
 </div>
 
@@ -21,24 +21,24 @@ Bilingual (**English LTR** & **Persian RTL**) · **81 Coached 3D Moves** · **Of
 | Platform | Open / Download | Notes |
 | :--- | :--- | :--- |
 | **Web App (Live)** | **[Open Kinetix Coach on Vercel](https://gym-planner-seven-lemon.vercel.app/)** | Always up to date; works offline as a PWA once opened |
-| **Android App (`.apk`)** | **[Download `kinetix-coach.apk`](https://github.com/IAbolfazlmhm/Gym-planner/releases/latest/download/kinetix-coach.apk)** | Direct `.apk` download (no `.zip` needed); sign into GitHub if this repo is private |
-| **Release Notes & History** | **[View Latest Release](https://github.com/IAbolfazlmhm/Gym-planner/releases/tag/latest)** | Shows exact commit, build date, and changelog |
-| **Cloud Build Status** | **[GitHub Actions — Build Android APK](https://github.com/IAbolfazlmhm/Gym-planner/actions/workflows/build-apk.yml)** | Automatically rebuilds on every push to `main` |
+| **Android App (`.apk`)** | **[Download `kinetix-coach.apk`](https://github.com/IAbolfazlmhm/kinetix-coach/releases/latest/download/kinetix-coach.apk)** | Direct public `.apk` download (signed release, no `.zip` needed) |
+| **Release Notes & History** | **[View Latest Release](https://github.com/IAbolfazlmhm/kinetix-coach/releases/tag/latest)** | Shows exact version, build number, commit, and changelog |
+| **Cloud Build Status** | **[GitHub Actions — Build Android APK](https://github.com/IAbolfazlmhm/kinetix-coach/actions/workflows/build-apk.yml)** | Automatically builds signed APKs on every push to `main` |
 
 ---
 
 ## Install the Android APK
 
-1. Open **[Latest Release](https://github.com/IAbolfazlmhm/Gym-planner/releases/tag/latest)** on your Android phone (sign into GitHub first since this repository is private).
-2. Tap **`kinetix-coach.apk`** to download it directly.
-3. Open the downloaded file from your **Files / Downloads** app and tap **Install**.
+1. Tap **[Download `kinetix-coach.apk`](https://github.com/IAbolfazlmhm/kinetix-coach/releases/latest/download/kinetix-coach.apk)** on your Android phone (no GitHub login needed).
+2. Open the downloaded file from your **Files / Downloads** app and tap **Install**.
    - If Android asks about unknown sources: **Settings → Allow from this source**.
-   - If Google Play Protect shows *"Unrecognized developer"*: **More details → Install anyway** (expected for sideloaded debug builds).
-4. Done — **Kinetix Coach** runs 100% offline in the gym with all 81 3D exercises, coaching guides, warm-ups, and workout logging.
+   - If Google Play Protect shows *"Unrecognized developer"*: **More details → Install anyway** (normal for apps installed outside Google Play).
+3. Done — **Kinetix Coach** runs 100% offline in the gym with all 81 3D exercises, coaching guides, warm-ups, and workout logging.
+4. **Automatic in-app updates:** Whenever a new version ships, opening the Android app automatically checks for updates and lets you download & install the new APK right inside the app without losing your workouts (signed with a permanent release key).
 
 > **Moving data between Web and APK:** Browser storage and Android app storage are separate sandboxes. To transfer your split and history, go to **Profile → Data & Guide → Export JSON** on one, then **Import JSON** on the other.
 >
-> **Updating to a newer APK:** Download the new `kinetix-coach.apk` from the release page above. If Android ever shows *"App not installed"* due to a debug-key mismatch between builds, export your JSON backup, uninstall the old APK, install the new one, and import the JSON back. *(When you are ready for Play Store publishing or silent in-place updates, add a permanent release keystore as a GitHub Secret.)*
+> **One-time note for older debug APKs:** If you previously installed an older random debug build, Android will ask you to uninstall it once before installing the permanently-signed release APK. Export JSON first, uninstall once, install the new APK, and import JSON back — every update after that installs smoothly in place.
 
 ---
 
@@ -81,7 +81,7 @@ npm install
 # Run local dev server
 npm run dev
 
-# Type-check & run all 38 unit + 3D kinematics tests
+# Type-check & run all 39 unit + 3D kinematics tests
 npm run lint
 node --import tsx --test src/utils/*.test.ts src/components/three/kinematics.test.ts
 

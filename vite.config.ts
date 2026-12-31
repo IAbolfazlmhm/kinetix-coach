@@ -39,10 +39,10 @@ function resolveBuildMetadata() {
     version,
     commitSha,
     builtAt: new Date().toISOString(),
-    releasePageUrl: 'https://github.com/IAbolfazlmhm/Gym-planner/releases/tag/latest',
+    releasePageUrl: 'https://github.com/IAbolfazlmhm/kinetix-coach/releases/tag/latest',
     apkUrl:
       process.env.VITE_APK_DOWNLOAD_URL ||
-      'https://github.com/IAbolfazlmhm/Gym-planner/releases/latest/download/kinetix-coach.apk',
+      'https://github.com/IAbolfazlmhm/kinetix-coach/releases/latest/download/kinetix-coach.apk',
     notes: notes.split('\n')[0].slice(0, 140),
   };
 }

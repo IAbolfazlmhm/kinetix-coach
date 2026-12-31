@@ -157,8 +157,8 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ lang, local, remote, o
             <SafetyShieldIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#2DD4BF]" />
             <span>
               {lang === 'fa'
-                ? 'چون مخزن گیت‌هاب خصوصی است، دانلود مستقیم بدون ورود مسدود است. روی «باز کردن صفحه دانلود» بزنید تا فایل APK را مستقیم از گیت‌هاب بگیرید.'
-                : 'Your GitHub repo is private, so in-app direct download needs sign-in. Tap "Open Release" to download kinetix-coach.apk straight from GitHub.'}
+                ? 'دانلود مستقیم داخل برنامه در دسترس نبود. روی «باز کردن صفحه دانلود» بزنید تا فایل APK را مستقیم از گیت‌هاب بگیرید.'
+                : 'Direct in-app download could not reach the file right now. Tap "Open Release" to download kinetix-coach.apk straight from GitHub.'}
             </span>
           </div>
         )}

@@ -13,8 +13,8 @@ const baseRemote: RemoteVersionInfo = {
   version: '1.0.0',
   commitSha: 'abc1234',
   builtAt: '2026-12-31T01:35:00.000Z',
-  releasePageUrl: 'https://github.com/IAbolfazlmhm/Gym-planner/releases/tag/latest',
-  apkUrl: 'https://github.com/IAbolfazlmhm/Gym-planner/releases/latest/download/kinetix-coach.apk',
+  releasePageUrl: 'https://github.com/IAbolfazlmhm/kinetix-coach/releases/tag/latest',
+  apkUrl: 'https://github.com/IAbolfazlmhm/kinetix-coach/releases/latest/download/kinetix-coach.apk',
 };
 
 test('isRemoteVersionNewer detects newer commit SHA built after local build', () => {
