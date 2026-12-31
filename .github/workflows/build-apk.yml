@@ -11,6 +11,11 @@ on:
       - 'capacitor.config.ts'
       - 'android/**'
       - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/build-apk.yml'
+
+permissions:
+  contents: write
 
 jobs:
   build-apk:
@@ -43,9 +48,36 @@ jobs:
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
 
-      - name: Upload APK artifact
+      - name: Stage friendly APK filename
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk kinetix-coach.apk
+
+      - name: Upload APK workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: kinetix-coach-android-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: kinetix-coach.apk
           retention-days: 30
+
+      - name: Publish APK to GitHub Release (latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHORT_SHA="$(git rev-parse --short HEAD)"
+          COMMIT_MSG="$(git log -1 --pretty=%s)"
+          BUILD_DATE="$(date -u '+%Y-%m-%d %H:%M UTC')"
+          NOTES=$(printf 'Auto-built from `main` (%s) on %s.\n\n**Latest change:** %s\n\n> Tap **kinetix-coach.apk** below to install directly (no unzipping needed).\n> If Android says *"App not installed"* when updating over an older build: Export JSON in Profile → Data & Guide, uninstall the old APK, install this one, and Import JSON.' "$SHORT_SHA" "$BUILD_DATE" "$COMMIT_MSG")
+
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest kinetix-coach.apk --clobber
+            gh release edit latest \
+              --title "Kinetix Coach — Latest Android APK" \
+              --notes "$NOTES" \
+              --target main \
+              --latest
+          else
+            gh release create latest kinetix-coach.apk \
+              --title "Kinetix Coach — Latest Android APK" \
+              --notes "$NOTES" \
+              --target main \
+              --latest
+          fi
