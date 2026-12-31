@@ -6,16 +6,14 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
-  Flame,
   Footprints,
   HeartPulse,
   Pause,
   Play,
   RotateCcw,
   SkipForward,
-  Sparkles,
-  Zap,
 } from 'lucide-react';
+import { CoachTelemetryIcon, MobilityArcIcon, XpCoreIcon } from './icons/KinetixIcons';
 import {
   CalibrationRecord,
   DayId,
@@ -201,7 +199,7 @@ export const WarmupView: React.FC<WarmupViewProps> = ({
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
           <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#2DD4BF]">
-            <Flame className="h-3.5 w-3.5" />
+            <MobilityArcIcon className="h-4 w-4" />
             <span>{lang === 'fa' ? 'استودیوی گرم‌کردن سه‌بعدی' : '3D Warm-Up Studio'}</span>
           </div>
           <h1 className="text-2xl font-extrabold text-white sm:text-3xl">
@@ -329,7 +327,7 @@ export const WarmupView: React.FC<WarmupViewProps> = ({
               {rampCalc && (
                 <div className="kx-well p-3.5 space-y-2">
                   <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#C8F135]">
-                    <Sparkles className="h-3.5 w-3.5" />
+                    <CoachTelemetryIcon className="h-4 w-4" />
                     <span>
                       {lang === 'fa' ? 'وزنه پیشنهادی ست‌های آماده‌سازی' : 'Suggested Ramp-Up Loads'}
                     </span>
@@ -364,7 +362,7 @@ export const WarmupView: React.FC<WarmupViewProps> = ({
               )}
 
               {/* Player Transport Controls */}
-              <div className="flex flex-wrap items-center gap-2 pt-1">
+              <div className="grid grid-cols-[44px_1fr_1fr_44px] items-center gap-2 pt-1">
                 <button
                   type="button"
                   onClick={() => setActiveIndex((i) => Math.max(0, i - 1))}
@@ -378,34 +376,34 @@ export const WarmupView: React.FC<WarmupViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setTimerRunning((r) => !r)}
-                  className="kx-btn-tonal inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-xs font-bold"
+                  className="kx-btn-tonal inline-flex h-11 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-xs font-bold"
                 >
-                  {timerRunning ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 fill-current" />}
+                  {timerRunning ? <Pause className="h-4 w-4 shrink-0" /> : <Play className="h-4 w-4 shrink-0 fill-current" />}
                   <span>
                     {timerRunning
                       ? lang === 'fa'
-                        ? 'توقف تایمر'
-                        : 'Pause Timer'
+                        ? 'توقف'
+                        : 'Pause'
                       : lang === 'fa'
                         ? 'شروع تایمر'
-                        : 'Start Timer'}
+                        : 'Start'}
                   </span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handleMarkDoneAndNext}
-                  className="kx-btn-volt inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-xs"
+                  className="kx-btn-volt inline-flex h-11 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-xs"
                 >
                   {safeIndex < warmupItems.length - 1 ? (
                     <>
-                      <SkipForward className="h-4 w-4" />
-                      <span>{lang === 'fa' ? 'تکمیل و بعدی' : 'Done & Next'}</span>
+                      <SkipForward className="h-4 w-4 shrink-0" />
+                      <span>{lang === 'fa' ? 'بعدی' : 'Done & Next'}</span>
                     </>
                   ) : (
                     <>
-                      <Check className="h-4 w-4 stroke-[3]" />
-                      <span>{lang === 'fa' ? 'تکمیل گرم‌کردن' : 'Complete Warm-Up'}</span>
+                      <Check className="h-4 w-4 shrink-0 stroke-[3]" />
+                      <span>{lang === 'fa' ? 'تکمیل' : 'Complete'}</span>
                     </>
                   )}
                 </button>
@@ -519,7 +517,7 @@ export const WarmupView: React.FC<WarmupViewProps> = ({
 
               {allDone && (
                 <div className="flex items-center gap-2 rounded-2xl bg-[#2DD4BF]/12 px-3.5 py-2.5 text-xs font-bold text-[#2DD4BF]">
-                  <Zap className="h-4 w-4 shrink-0" />
+                  <XpCoreIcon className="h-4 w-4 shrink-0" />
                   <span>
                     {lang === 'fa'
                       ? 'عالی! مفاصل آماده‌اند (+۲۵ امتیاز تجربه ثبت شد)'

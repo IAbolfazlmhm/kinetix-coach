@@ -1,9 +1,9 @@
-// Searchable and filterable universal exercise library across all 62 coached movements.
+// Searchable and filterable universal exercise library across all 81 coached movements.
 // Optimized for buttery mobile scrolling & typing: compact flat cards (no per-card shadow overdraw),
 // content-visibility with `auto` cached height, precomputed search index, useDeferredValue,
 // O(1) Set lookups, and React.memo cards.
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
-import { Bookmark, ChevronLeft, ChevronRight, Plus, Search, SlidersHorizontal, Wrench, X } from 'lucide-react';
+import { Bookmark, ChevronLeft, ChevronRight, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
 import {
   DifficultyLevel,
   EquipmentCategory,
@@ -22,6 +22,7 @@ import {
   getShortMuscleLabel,
   matchesExerciseQuery,
 } from '../utils/exerciseSearch';
+import { EquipmentIcon } from './icons/KinetixIcons';
 
 interface ExerciseLibraryViewProps {
   lang: Language;
@@ -52,6 +53,7 @@ const ExerciseCard = React.memo<ExerciseCardProps>(({
   onRequestAdd,
 }) => {
   const ChevronIcon = lang === 'fa' ? ChevronLeft : ChevronRight;
+  const isSmith = ex.id.includes('smith');
 
   return (
     <article className="kx-virtual-card kx-card flex flex-col justify-between rounded-2xl p-3 sm:p-4 md:hover:border-white/20">
@@ -61,8 +63,9 @@ const ExerciseCard = React.memo<ExerciseCardProps>(({
             <span className="shrink-0 rounded-md bg-[#C8F135]/12 px-1.5 py-0.5 text-[10px] font-bold text-[#C8F135]">
               3D
             </span>
-            <span className="shrink-0 rounded-md bg-white/[0.05] px-1.5 py-0.5 text-[10px] font-medium text-[#98A0AE]">
-              {EQUIPMENT_LABELS[ex.equipmentCategory][lang]}
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-white/[0.05] px-1.5 py-0.5 text-[10px] font-medium text-[#98A0AE]">
+              <EquipmentIcon category={ex.equipmentCategory} isSmith={isSmith} className="h-3 w-3 shrink-0" />
+              <span>{EQUIPMENT_LABELS[ex.equipmentCategory][lang]}</span>
             </span>
             {inPlan && (
               <span className="shrink-0 rounded-md bg-[#2DD4BF]/12 px-1.5 py-0.5 text-[10px] font-bold text-[#2DD4BF]">
@@ -75,7 +78,7 @@ const ExerciseCard = React.memo<ExerciseCardProps>(({
             type="button"
             onClick={() => onToggleFavorite(ex.id)}
             aria-label={isFav ? 'Remove favorite' : 'Add favorite'}
-            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
               isFav ? 'text-[#C8F135]' : 'text-zinc-500'
             }`}
           >
@@ -103,30 +106,33 @@ const ExerciseCard = React.memo<ExerciseCardProps>(({
             </span>
           ))}
           {ex.isAmbiguousName && (
-            <span className="inline-flex shrink-0 items-center text-[#F59E0B]">
-              <Wrench className="h-3 w-3" />
+            <span
+              title={lang === 'fa' ? 'دارای چند نوع دستگاه' : 'Multiple machine variants'}
+              className="inline-flex shrink-0 items-center text-[#F59E0B]"
+            >
+              <SlidersHorizontal className="h-3 w-3" />
             </span>
           )}
         </div>
       </div>
 
-      <div className="mt-2.5 flex items-center gap-2 border-t border-white/[0.055] pt-2.5 sm:mt-3.5 sm:pt-3">
+      <div className="mt-2.5 grid grid-cols-2 gap-2 border-t border-white/[0.055] pt-2.5 sm:mt-3.5 sm:pt-3">
         <button
           type="button"
           onClick={() => onSelectExercise(ex.id)}
-          className="kx-btn-tonal inline-flex min-h-[36px] flex-1 items-center justify-center gap-1 rounded-xl px-3 text-xs font-bold"
+          className="kx-btn-tonal inline-flex min-h-[38px] w-full items-center justify-center gap-1 whitespace-nowrap rounded-xl px-2.5 text-xs font-bold"
         >
           <span>{lang === 'fa' ? 'آموزش ۳D' : 'Open Guide'}</span>
-          <ChevronIcon className="h-3.5 w-3.5" />
+          <ChevronIcon className="h-3.5 w-3.5 shrink-0" />
         </button>
         <button
           type="button"
           onClick={() => onRequestAdd(ex)}
           title={lang === 'fa' ? 'افزودن به برنامه' : 'Add to active plan'}
-          className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-[#C8F135]/12 px-3 text-xs font-bold text-[#C8F135] active:bg-[#C8F135]/20"
+          className="inline-flex min-h-[38px] w-full items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-[#C8F135]/12 px-2.5 text-xs font-bold text-[#C8F135] active:bg-[#C8F135]/20"
         >
-          <Plus className="h-3.5 w-3.5" />
-          <span>{lang === 'fa' ? 'برنامه' : 'Plan'}</span>
+          <Plus className="h-3.5 w-3.5 shrink-0" />
+          <span>{lang === 'fa' ? 'افزودن' : 'Add'}</span>
         </button>
       </div>
     </article>

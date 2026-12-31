@@ -6,15 +6,17 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MotionConfig, motion } from 'motion/react';
 import {
-  BarChart3,
   BookOpen,
-  ClipboardList,
-  Dumbbell,
-  Flame,
   Home,
   Play,
   User,
 } from 'lucide-react';
+import {
+  KinetixBrandMark,
+  MobilityArcIcon,
+  SplitPlanIcon,
+  TrendPulseIcon,
+} from './components/icons/KinetixIcons';
 import {
   ActiveWorkoutDraft,
   AppState,
@@ -490,18 +492,18 @@ export default function App() {
 
   const desktopNavItems: { id: NavTab; label: { fa: string; en: string }; icon: React.ElementType }[] = [
     { id: 'dashboard', label: UI_TEXT.nav.dashboard, icon: Home },
-    { id: 'plan', label: UI_TEXT.nav.plan, icon: ClipboardList },
-    { id: 'warmup', label: UI_TEXT.nav.warmup, icon: Flame },
+    { id: 'plan', label: UI_TEXT.nav.plan, icon: SplitPlanIcon },
+    { id: 'warmup', label: UI_TEXT.nav.warmup, icon: MobilityArcIcon },
     { id: 'library', label: UI_TEXT.nav.library, icon: BookOpen },
-    { id: 'progress', label: UI_TEXT.nav.progress, icon: BarChart3 },
+    { id: 'progress', label: UI_TEXT.nav.progress, icon: TrendPulseIcon },
     { id: 'profile', label: UI_TEXT.nav.profile, icon: User },
   ];
 
   const mobileNavItems: { id: NavTab; label: { fa: string; en: string }; icon: React.ElementType }[] = [
     { id: 'dashboard', label: UI_TEXT.nav.dashboard, icon: Home },
-    { id: 'plan', label: UI_TEXT.nav.plan, icon: ClipboardList },
+    { id: 'plan', label: UI_TEXT.nav.plan, icon: SplitPlanIcon },
     { id: 'library', label: UI_TEXT.nav.library, icon: BookOpen },
-    { id: 'progress', label: UI_TEXT.nav.progress, icon: BarChart3 },
+    { id: 'progress', label: UI_TEXT.nav.progress, icon: TrendPulseIcon },
     { id: 'profile', label: UI_TEXT.nav.profile, icon: User },
   ];
 
@@ -548,7 +550,7 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen text-[#F4F5F7]">
         {/* Top Navigation Bar — 100% opaque on mobile eliminates alpha-blend overdraw during fast scroll */}
-        <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-[#08090C] md:bg-[#08090C]/90 md:backdrop-blur-md">
+        <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-[#08090C] pt-[env(safe-area-inset-top)] md:bg-[#08090C]/90 md:backdrop-blur-md">
           <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-3 sm:px-6">
             {/* Brand Wordmark + Offline Status */}
             <div className="flex min-w-0 items-center gap-2">
@@ -558,7 +560,7 @@ export default function App() {
                 className="inline-flex min-w-0 items-center gap-2 whitespace-nowrap text-sm font-extrabold tracking-tight text-white transition-transform active:scale-[0.98] sm:shrink-0 sm:text-base"
               >
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#C8F135]/12 text-[#C8F135]">
-                  <Dumbbell className="h-4.5 w-4.5" />
+                  <KinetixBrandMark className="h-4.5 w-4.5" />
                 </span>
                 {lang === 'en' ? (
                   <span className="truncate">
@@ -606,7 +608,7 @@ export default function App() {
                 type="button"
                 onClick={() => handleChangeLanguage(lang === 'fa' ? 'en' : 'fa')}
                 aria-label={lang === 'fa' ? 'Switch to English' : 'تغییر زبان به فارسی'}
-                className="kx-btn-tonal inline-flex min-h-[36px] items-center justify-center rounded-xl px-2.5 text-[11px] font-bold"
+                className="kx-btn-tonal inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-xl px-2.5 text-[11px] font-bold"
               >
                 {lang === 'fa' ? 'EN' : 'فا'}
               </button>
@@ -619,15 +621,15 @@ export default function App() {
                 type="button"
                 onClick={() => handleNavClick('warmup')}
                 aria-label={lang === 'fa' ? 'گرم‌کردن سه‌بعدی' : '3D Warm-Up'}
-                className={`inline-flex min-h-[36px] items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs font-semibold transition md:hidden ${
+                className={`inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-xl transition md:hidden ${
                   isWarmupActive ? 'kx-badge-teal' : 'kx-btn-tonal text-[#2DD4BF]'
                 }`}
               >
-                <Flame className="h-3.5 w-3.5" />
+                <MobilityArcIcon className="h-4 w-4" />
               </button>
 
               {inLiveWorkout ? (
-                <span className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#C8F135]/40 bg-[#C8F135]/12 px-3 py-1.5 text-xs font-bold text-[#C8F135]">
+                <span className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#C8F135]/40 bg-[#C8F135]/12 px-3 py-1.5 text-xs font-bold text-[#C8F135]">
                   <span className="h-2 w-2 rounded-full bg-[#C8F135]" />
                   <span>{lang === 'fa' ? 'در حال تمرین' : 'In Session'}</span>
                 </span>
@@ -659,7 +661,7 @@ export default function App() {
         </header>
 
         {/* Main Content — instant GPU-composited mount (no blocking 360ms exit/enter wait) */}
-        <main className="mx-auto max-w-7xl px-4 pt-4 pb-24 sm:px-6 sm:pt-5 md:pb-10">
+        <main className="mx-auto max-w-7xl px-4 pt-4 pb-[calc(5.75rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-5 md:pb-10">
           <div key={activeViewKey} className="kx-view-enter">
             <Suspense fallback={<ViewLoadingFallback />}>
               {inLiveWorkout && state.activeDraft ? (
@@ -845,7 +847,7 @@ export default function App() {
         {/* Mobile Bottom Tab Bar — opaque surface avoids scroll blur lag on phones */}
         <nav
           aria-label={lang === 'fa' ? 'ناوبری موبایل' : 'Mobile navigation'}
-          className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-[#0B0D12] md:hidden"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-[#0B0D12] pb-[env(safe-area-inset-bottom)] md:hidden"
         >
           <div className="grid h-16 grid-cols-5 items-center">
             {mobileNavItems.map((item) => {

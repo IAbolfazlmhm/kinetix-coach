@@ -9,14 +9,17 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
-  Flame,
   Info,
   Play,
   SlidersHorizontal,
-  Sparkles,
-  Trophy,
-  Zap,
 } from 'lucide-react';
+import {
+  CoachTelemetryIcon,
+  MobilityArcIcon,
+  PrMedallionIcon,
+  StreakFlameIcon,
+  XpCoreIcon,
+} from './icons/KinetixIcons';
 import {
   ActiveWorkoutDraft,
   CalibrationRecord,
@@ -333,14 +336,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 pt-1">
+            <div className="grid grid-cols-2 gap-2 pt-1 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
               {nextPlan && nextPlanExercises.length > 0 && (
                 <button
                   type="button"
                   onClick={() => onStartWorkout(nextPlan.id)}
-                  className="kx-btn-volt inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl px-4.5 text-xs sm:min-h-[46px] sm:px-6 sm:text-sm"
+                  className="kx-btn-volt col-span-2 inline-flex min-h-[46px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl px-5 text-sm sm:w-auto sm:min-w-[160px]"
                 >
-                  <Play className="h-3.5 w-3.5 fill-current sm:h-4 sm:w-4" />
+                  <Play className="h-4 w-4 fill-current" />
                   <span>
                     {lang === 'fa'
                       ? `شروع روز ${fmtNum(nextPlanIndex + 1, lang)}`
@@ -353,19 +356,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenPlanDay(nextPlan.id)}
-                  className="kx-btn-tonal inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-2xl px-3.5 text-xs font-semibold sm:min-h-[46px] sm:px-4"
+                  className="kx-btn-tonal inline-flex min-h-[44px] w-full items-center justify-center gap-1 whitespace-nowrap rounded-2xl px-4 text-xs font-bold sm:min-h-[46px] sm:w-auto sm:min-w-[112px]"
                 >
                   <span>{lang === 'fa' ? 'مرور' : 'Preview'}</span>
-                  <ChevronIcon className="h-4 w-4" />
+                  <ChevronIcon className="h-4 w-4 shrink-0" />
                 </button>
               )}
 
               <button
                 type="button"
                 onClick={onOpenBuilder}
-                className="kx-btn-ghost inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-2xl px-2.5 text-xs font-semibold sm:min-h-[46px] sm:px-3"
+                className="kx-btn-tonal inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl px-4 text-xs font-bold text-[#98A0AE] hover:text-white sm:min-h-[46px] sm:w-auto sm:min-w-[112px]"
               >
-                <SlidersHorizontal className="h-3.5 w-3.5" />
+                <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
                 <span>{lang === 'fa' ? 'ویرایش' : 'Edit'}</span>
               </button>
             </div>
@@ -383,7 +386,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 {lang === 'fa' ? 'هدف هفتگی' : 'Weekly Ring'}
               </div>
               <div className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-[#F59E0B]">
-                <Flame className="h-3.5 w-3.5" />
+                <StreakFlameIcon className="h-3.5 w-3.5" />
                 <span className="font-num">
                   {lang === 'fa'
                     ? `${fmtNum(weekly.weekStreak, lang)} هفته`
@@ -402,7 +405,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#F59E0B]/14 text-[#F59E0B]">
-                  <Zap className="h-4 w-4" />
+                  <XpCoreIcon className="h-4.5 w-4.5" />
                 </span>
                 <div>
                   <div className="text-xs font-extrabold text-white">
@@ -559,12 +562,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   </button>
                 </div>
 
-                <div className="mt-3.5 flex items-center gap-2">
+                <div className="mt-3.5 grid grid-cols-[1.35fr_1fr] gap-2">
                   <button
                     type="button"
                     onClick={() => onStartWorkout(day.id)}
                     disabled={day.exercises.length === 0}
-                    className={`min-h-[40px] flex-1 rounded-xl px-3 text-xs transition disabled:opacity-40 ${
+                    className={`inline-flex min-h-[42px] w-full items-center justify-center whitespace-nowrap rounded-xl px-3 text-xs transition disabled:opacity-40 ${
                       isNext ? 'kx-btn-volt' : 'kx-btn-tonal font-bold'
                     }`}
                   >
@@ -573,7 +576,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenPlanDay(day.id)}
-                    className="kx-btn-ghost min-h-[40px] rounded-xl px-3 text-xs font-semibold"
+                    className="kx-btn-tonal inline-flex min-h-[42px] w-full items-center justify-center whitespace-nowrap rounded-xl px-3 text-xs font-bold text-[#98A0AE] hover:text-white"
                   >
                     {lang === 'fa' ? 'حرکات' : 'Moves'}
                   </button>
@@ -592,7 +595,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           className="kx-surface-warmup group flex w-full items-center gap-3.5 rounded-2xl p-4 text-start transition hover:border-[#2DD4BF]/45 active:scale-[0.995]"
         >
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#2DD4BF]/14 text-[#2DD4BF]">
-            <Flame className="h-5 w-5" />
+            <MobilityArcIcon className="h-5 w-5" />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -624,7 +627,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <section className="kx-surface space-y-3 rounded-3xl p-5 lg:col-span-7">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-[#C8F135]" />
+              <CoachTelemetryIcon className="h-4.5 w-4.5 text-[#C8F135]" />
               <h2 className="text-sm font-extrabold text-white">
                 {t(UI_TEXT.dashboard.smartCoachTitle, lang)}
               </h2>
@@ -682,7 +685,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <section className="kx-surface space-y-3 rounded-3xl p-5 lg:col-span-5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Trophy className="h-4 w-4 text-[#F59E0B]" />
+              <PrMedallionIcon className="h-4.5 w-4.5 text-[#F59E0B]" />
               <h2 className="text-sm font-extrabold text-white">
                 {t(UI_TEXT.dashboard.recentPrs, lang)}
               </h2>
@@ -780,17 +783,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 />
               </div>
             </div>
-            <div className="flex items-center justify-end gap-2">
+            <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => setQuickLogDayId(null)}
-                className="kx-btn-tonal min-h-[42px] rounded-xl px-4 text-xs font-semibold"
+                className="kx-btn-tonal min-h-[44px] w-full rounded-xl px-4 text-xs font-bold"
               >
                 {t(UI_TEXT.common.cancel, lang)}
               </button>
               <button
                 type="submit"
-                className="kx-btn-volt min-h-[42px] rounded-xl px-5 text-xs"
+                className="kx-btn-volt min-h-[44px] w-full rounded-xl px-4 text-xs"
               >
                 {t(UI_TEXT.common.save, lang)}
               </button>

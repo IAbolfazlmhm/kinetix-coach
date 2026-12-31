@@ -896,15 +896,15 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                   </div>
                 </div>
                 {bwError && <p className="text-xs text-rose-400">{bwError}</p>}
-                <div className="flex justify-end gap-2">
+                <div className="grid grid-cols-2 gap-2.5 sm:flex sm:justify-end">
                   <button
                     type="button"
                     onClick={() => setShowBodyForm(false)}
-                    className="kx-btn-ghost rounded-lg px-3 py-1.5 text-xs"
+                    className="kx-btn-tonal min-h-[40px] w-full rounded-xl px-4 text-xs font-bold sm:w-auto sm:min-w-[100px]"
                   >
                     {t(UI_TEXT.common.cancel, lang)}
                   </button>
-                  <button type="submit" className="kx-btn-volt rounded-lg px-4 py-1.5 text-xs">
+                  <button type="submit" className="kx-btn-volt min-h-[40px] w-full rounded-xl px-4 text-xs sm:w-auto sm:min-w-[100px]">
                     {t(UI_TEXT.common.save, lang)}
                   </button>
                 </div>

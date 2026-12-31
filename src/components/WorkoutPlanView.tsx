@@ -3,12 +3,11 @@ import { motion } from 'motion/react';
 import {
   ChevronLeft,
   ChevronRight,
-  Flame,
   ListChecks,
   Play,
   SlidersHorizontal,
-  Sparkles,
 } from 'lucide-react';
+import { BalanceRadarIcon, MobilityArcIcon } from './icons/KinetixIcons';
 import {
   CalibrationRecord,
   DayId,
@@ -190,23 +189,23 @@ export const WorkoutPlanView: React.FC<WorkoutPlanViewProps> = ({
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-[1.4fr_1fr] gap-2.5">
           <button
             type="button"
             onClick={() => onStartWorkout(dayPlan.id)}
             disabled={resolvedExercises.length === 0}
-            className="kx-btn-volt inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-xs disabled:opacity-40"
+            className="kx-btn-volt inline-flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-2xl px-4 py-2.5 text-xs disabled:opacity-40"
           >
-            <Play className="h-3.5 w-3.5 fill-current" />
+            <Play className="h-3.5 w-3.5 fill-current shrink-0" />
             <span>{t(UI_TEXT.common.startWorkout, lang)}</span>
           </button>
 
           <button
             type="button"
             onClick={() => onOpenWarmup(dayPlan.id)}
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border border-[#2DD4BF]/25 bg-[#2DD4BF]/10 px-4 py-2.5 text-xs font-bold text-[#2DD4BF] transition hover:bg-[#2DD4BF]/16"
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border border-[#2DD4BF]/25 bg-[#2DD4BF]/10 px-4 py-2.5 text-xs font-bold text-[#2DD4BF] transition hover:bg-[#2DD4BF]/16"
           >
-            <Flame className="h-3.5 w-3.5" />
+            <MobilityArcIcon className="h-4 w-4 shrink-0" />
             <span>{t(UI_TEXT.nav.warmup, lang)}</span>
           </button>
         </div>
@@ -217,7 +216,7 @@ export const WorkoutPlanView: React.FC<WorkoutPlanViewProps> = ({
         <button
           type="button"
           onClick={() => setSubTab('exercises')}
-          className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition ${
+          className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition ${
             subTab === 'exercises'
               ? 'bg-white/[0.11] text-white'
               : 'text-[#98A0AE] hover:text-zinc-200'
@@ -229,13 +228,13 @@ export const WorkoutPlanView: React.FC<WorkoutPlanViewProps> = ({
         <button
           type="button"
           onClick={() => setSubTab('review')}
-          className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition ${
+          className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition ${
             subTab === 'review'
               ? 'bg-white/[0.11] text-white'
               : 'text-[#98A0AE] hover:text-zinc-200'
           }`}
         >
-          <Sparkles className="h-3.5 w-3.5 text-[#C8F135]" />
+          <BalanceRadarIcon className="h-3.5 w-3.5 text-[#C8F135]" />
           <span>{lang === 'fa' ? 'تحلیل تعادل برنامه' : 'Balance Audit'}</span>
         </button>
       </div>

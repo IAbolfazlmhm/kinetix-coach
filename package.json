@@ -8,9 +8,13 @@
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "cap:sync": "npm run build && npx cap sync android"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/cli": "^8.7.2",
+    "@capacitor/core": "^9.2.1",
     "@types/three": "^0.187.0",
     "lucide-react": "^0.546.0",
     "motion": "^15.0.2",

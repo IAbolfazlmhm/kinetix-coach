@@ -56,8 +56,8 @@ test('evaluateRepPhase follows concentric -> peak squeeze -> controlled eccentri
   assert.equal(evaluateRepPhase(0.97), 0, 'Reset pause should return to 0');
 });
 
-test('all 62 workout exercises map to a valid 3D animation config with finite evaluated poses', () => {
-  assert.equal(ALL_EXERCISES.length, 62, 'Exercise catalog should contain all 62 movements');
+test('all 81 workout exercises map to a valid 3D animation config with finite evaluated poses', () => {
+  assert.equal(ALL_EXERCISES.length, 81, 'Exercise catalog should contain all 81 movements');
   for (const ex of ALL_EXERCISES) {
     const cfg = EXERCISE_3D_CONFIGS[ex.motionPattern];
     assert.ok(cfg, `Missing 3D animation config for motionPattern: ${ex.motionPattern}`);

@@ -3,13 +3,13 @@ import { motion } from 'motion/react';
 import {
   Calendar,
   Check,
-  Clock,
   Minus,
   Plus,
   Save,
   Trash2,
   X,
 } from 'lucide-react';
+import { StopwatchIcon } from './icons/KinetixIcons';
 import {
   DayId,
   EffortTrackingMode,
@@ -263,7 +263,7 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
                 htmlFor="edit-sess-duration"
                 className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold text-[#98A0AE]"
               >
-                <Clock className="h-3.5 w-3.5 text-[#C8F135]" />
+                <StopwatchIcon className="h-3.5 w-3.5 text-[#C8F135]" />
                 <span>{lang === 'fa' ? 'مدت زمان (دقیقه)' : 'Duration (min)'}</span>
               </label>
               <div className="flex items-center gap-1.5" dir="ltr">
@@ -638,31 +638,31 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
         </div>
 
         {/* Sticky Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-white/[0.065] bg-[#0B0D12] px-4 py-3.5 sm:px-6">
+        <div className="flex flex-col gap-2.5 border-t border-white/[0.065] bg-[#0B0D12] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           {/* Delete Session with Inline Confirmation */}
           {!confirmDelete ? (
             <button
               type="button"
               onClick={() => setConfirmDelete(true)}
-              className="kx-btn-danger inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
+              className="kx-btn-danger inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold sm:w-auto"
             >
-              <Trash2 className="h-4 w-4" />
+              <Trash2 className="h-4 w-4 shrink-0" />
               <span>{lang === 'fa' ? 'حذف این روز' : 'Delete Session'}</span>
             </button>
           ) : (
-            <div className="flex items-center gap-1.5">
+            <div className="grid grid-cols-2 gap-2 sm:flex">
               <button
                 type="button"
                 onClick={() => onDelete(session.id)}
-                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-rose-500 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-rose-600"
+                className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-rose-500 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-rose-600 sm:w-auto"
               >
-                <Trash2 className="h-4 w-4" />
-                <span>{lang === 'fa' ? 'بله، حذف شود' : 'Confirm Delete'}</span>
+                <Trash2 className="h-4 w-4 shrink-0" />
+                <span>{lang === 'fa' ? 'تأیید حذف' : 'Confirm Delete'}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmDelete(false)}
-                className="kx-btn-tonal min-h-[42px] rounded-xl px-3 py-2 text-xs text-[#98A0AE] hover:text-white"
+                className="kx-btn-tonal min-h-[42px] w-full rounded-xl px-3.5 py-2 text-xs font-bold text-[#98A0AE] hover:text-white sm:w-auto"
               >
                 {lang === 'fa' ? 'انصراف' : 'Cancel'}
               </button>
@@ -670,20 +670,20 @@ export const SessionEditModal: React.FC<SessionEditModalProps> = ({
           )}
 
           {/* Cancel & Save Changes */}
-          <div className="flex items-center gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:min-w-[230px]">
             <button
               type="button"
               onClick={onClose}
-              className="kx-btn-tonal min-h-[42px] rounded-xl px-4 py-2 text-xs font-semibold"
+              className="kx-btn-tonal min-h-[42px] w-full rounded-xl px-4 py-2 text-xs font-bold"
             >
               {lang === 'fa' ? 'انصراف' : 'Cancel'}
             </button>
             <button
               type="submit"
-              className="kx-btn-volt inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-5 py-2 text-xs"
+              className="kx-btn-volt inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs"
             >
-              <Save className="h-4 w-4" />
-              <span>{lang === 'fa' ? 'ذخیره تغییرات' : 'Save Changes'}</span>
+              <Save className="h-4 w-4 shrink-0" />
+              <span>{lang === 'fa' ? 'ذخیره' : 'Save'}</span>
             </button>
           </div>
         </div>

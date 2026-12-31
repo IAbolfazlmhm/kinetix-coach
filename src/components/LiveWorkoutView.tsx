@@ -3,13 +3,10 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeftRight,
   BookOpen,
-  Calculator,
   Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Clock,
-  Flame,
   Minus,
   Pause,
   Play,
@@ -17,11 +14,16 @@ import {
   RotateCcw,
   SkipForward,
   SlidersHorizontal,
-  Sparkles,
-  Trophy,
   X,
-  Zap,
 } from 'lucide-react';
+import {
+  CalibrationPlatesIcon,
+  CoachTelemetryIcon,
+  MobilityArcIcon,
+  PrMedallionIcon,
+  StopwatchIcon,
+  XpCoreIcon,
+} from './icons/KinetixIcons';
 import {
   ActiveWorkoutDraft,
   CalibrationRecord,
@@ -584,7 +586,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
           </div>
 
           <div className="relative mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#C8F135] text-[#08090C] shadow-[0_6px_18px_-6px_rgba(200,241,53,0.48)]">
-            <Trophy className="h-7 w-7" />
+            <PrMedallionIcon className="h-7 w-7" />
           </div>
           <p className="kx-eyebrow relative mt-4 text-[#C8F135]">
             {lang === 'fa' ? 'خلاصه پیروزی جلسه' : 'Victory Recap'}
@@ -598,7 +600,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
 
           {/* XP Earned Banner */}
           <div className="relative mt-5 inline-flex flex-wrap items-center justify-center gap-2 rounded-2xl bg-[#C8F135]/12 border border-[#C8F135]/30 px-4 py-2.5">
-            <Zap className="h-4 w-4 text-[#C8F135]" />
+            <XpCoreIcon className="h-4.5 w-4.5 text-[#C8F135]" />
             <span className="font-num text-base font-black text-[#C8F135]">
               +{fmtNum(xpEarned, lang)} XP
             </span>
@@ -660,7 +662,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                   type="button"
                   onClick={() => setEditedDurationMinutes((m) => Math.max(1, m - 5))}
                   aria-label="-5 minutes"
-                  className="kx-btn-tonal flex h-8 w-8 items-center justify-center rounded-lg"
+                  className="kx-btn-tonal flex h-9 w-9 items-center justify-center rounded-lg"
                 >
                   <Minus className="h-3.5 w-3.5" />
                 </button>
@@ -675,7 +677,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                     onChange={(e) =>
                       setEditedDurationMinutes(Math.max(1, Math.min(360, parseInt(e.target.value, 10) || 1)))
                     }
-                    className="kx-input font-num h-8 w-14 rounded-lg text-center text-sm font-bold"
+                    className="kx-input font-num h-9 w-14 rounded-lg text-center text-sm font-bold"
                   />
                   <span className="text-xs font-semibold text-zinc-300">
                     {t(UI_TEXT.common.minutes, lang)}
@@ -685,7 +687,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                   type="button"
                   onClick={() => setEditedDurationMinutes((m) => Math.min(360, m + 5))}
                   aria-label="+5 minutes"
-                  className="kx-btn-tonal flex h-8 w-8 items-center justify-center rounded-lg"
+                  className="kx-btn-tonal flex h-9 w-9 items-center justify-center rounded-lg"
                 >
                   <Plus className="h-3.5 w-3.5" />
                 </button>
@@ -706,7 +708,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
           {newlyUnlocked.length > 0 && (
             <div className="relative mt-5 rounded-2xl border border-[#C8F135]/25 bg-[#C8F135]/[0.06] p-4 text-start space-y-2">
               <div className="flex items-center gap-1.5 text-xs font-bold text-[#C8F135]">
-                <Sparkles className="h-3.5 w-3.5" />
+                <CoachTelemetryIcon className="h-4 w-4" />
                 <span>{lang === 'fa' ? 'نشان‌های جدید باز شده!' : 'New Badges Unlocked!'}</span>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -715,7 +717,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                     key={b.id}
                     className="inline-flex items-center gap-1.5 rounded-full bg-[#08090C]/70 px-3 py-1 text-xs font-semibold text-white border border-white/[0.08]"
                   >
-                    <Trophy className="h-3 w-3 text-[#C8F135]" />
+                    <PrMedallionIcon className="h-3.5 w-3.5 text-[#C8F135]" />
                     <span>{b.title[lang]}</span>
                   </span>
                 ))}
@@ -773,7 +775,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
   return (
     <div className="space-y-4 pb-10">
       {/* Calm Obsidian Live Workout Top Strip (single primary Volt CTA) */}
-      <div className="kx-surface flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
+      <div className="kx-surface flex flex-col gap-3 rounded-2xl px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-xs font-bold">
             <span className={isWorkoutPaused ? 'text-[#F59E0B]' : 'text-[#2DD4BF]'}>
@@ -798,20 +800,21 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
           </h1>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="grid w-full grid-cols-[44px_1fr_1.45fr] gap-2 sm:flex sm:w-auto sm:shrink-0 sm:items-center">
           <button
             type="button"
             onClick={() => setShowWarmupChecklist((v) => !v)}
-            className="kx-btn-tonal inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs font-semibold text-[#2DD4BF]"
+            aria-label={lang === 'fa' ? 'چک‌لیست گرم‌کردن' : 'Warm-Up checklist'}
+            className="kx-btn-tonal inline-flex min-h-[40px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs font-bold text-[#2DD4BF] sm:px-3"
           >
-            <Flame className="h-3.5 w-3.5" />
+            <MobilityArcIcon className="h-4 w-4 shrink-0" />
             <span className="hidden sm:inline">{lang === 'fa' ? 'گرم‌کردن' : 'Warm-Up'}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setConfirmDiscard(true)}
-            className="kx-btn-tonal min-h-[38px] shrink-0 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold text-[#98A0AE] hover:text-rose-300"
+            className="kx-btn-tonal inline-flex min-h-[40px] w-full items-center justify-center whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-bold text-[#98A0AE] hover:text-rose-300 sm:w-auto"
           >
             {lang === 'fa' ? 'لغو' : 'Cancel'}
           </button>
@@ -819,7 +822,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
           <button
             type="button"
             onClick={handleCompleteSession}
-            className="kx-btn-volt min-h-[38px] shrink-0 whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs"
+            className="kx-btn-volt inline-flex min-h-[40px] w-full items-center justify-center whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs sm:w-auto"
           >
             {t(UI_TEXT.live.finishWorkout, lang)} ({fmtNum(totalWorkingDoneOverall, lang)})
           </button>
@@ -922,7 +925,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
             aria-live="polite"
             className="kx-surface-hero rounded-2xl border-[#C8F135]/35 p-4"
           >
-            <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-col gap-3.5 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-3.5">
                 <div className="relative flex h-14 w-14 items-center justify-center">
                   <svg className="h-14 w-14 -rotate-90" viewBox="0 0 48 48">
@@ -946,7 +949,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                       strokeLinecap="round"
                     />
                   </svg>
-                  <Clock className="absolute h-4 w-4 text-[#C8F135]" />
+                  <StopwatchIcon className="absolute h-4.5 w-4.5 text-[#C8F135]" />
                 </div>
 
                 <div>
@@ -964,7 +967,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="grid w-full grid-cols-[1fr_1.15fr_42px_1.2fr] gap-2 sm:flex sm:w-auto sm:items-center">
                 <button
                   type="button"
                   onClick={() => {
@@ -975,7 +978,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                       restEndsAtRef.current = Date.now() + nextRem * 1000;
                     }
                   }}
-                  className="kx-btn-tonal font-num min-h-[40px] rounded-xl px-3 py-1.5 text-xs font-semibold"
+                  className="kx-btn-tonal font-num inline-flex min-h-[42px] w-full items-center justify-center whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs font-bold sm:w-auto sm:px-3"
                 >
                   +15s
                 </button>
@@ -990,16 +993,16 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                       setRestRunning(true);
                     }
                   }}
-                  className="kx-btn-tonal inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold"
+                  className="kx-btn-tonal inline-flex min-h-[42px] w-full items-center justify-center gap-1 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs font-bold sm:w-auto sm:px-3.5"
                 >
-                  {restRunning ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                  {restRunning ? <Pause className="h-3.5 w-3.5 shrink-0" /> : <Play className="h-3.5 w-3.5 shrink-0" />}
                   <span>{restRunning ? t(UI_TEXT.live.pause, lang) : t(UI_TEXT.live.resume, lang)}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => startRestCountdown(restTotal)}
                   aria-label={t(UI_TEXT.live.reset, lang)}
-                  className="kx-btn-tonal flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl text-[#98A0AE] hover:text-white"
+                  className="kx-btn-tonal flex min-h-[42px] w-full items-center justify-center rounded-xl text-[#98A0AE] hover:text-white sm:w-[42px]"
                 >
                   <RotateCcw className="h-4 w-4" />
                 </button>
@@ -1010,9 +1013,9 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                     restEndsAtRef.current = null;
                     setRestVisible(false);
                   }}
-                  className="kx-btn-volt inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs"
+                  className="kx-btn-volt inline-flex min-h-[42px] w-full items-center justify-center gap-1 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs sm:w-auto sm:px-3.5"
                 >
-                  <SkipForward className="h-3.5 w-3.5" />
+                  <SkipForward className="h-3.5 w-3.5 shrink-0" />
                   <span>{t(UI_TEXT.live.skipRest, lang)}</span>
                 </button>
               </div>
@@ -1025,8 +1028,8 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Left/Top: Exercise Coach Panel + 3D Viewer */}
         <section className="kx-surface space-y-4 rounded-3xl p-4 sm:p-5 lg:col-span-5">
-          <div className="flex items-start justify-between gap-2">
-            <div>
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
+            <div className="min-w-0">
               <div className="text-xs font-medium text-[#98A0AE]">
                 {t(UI_TEXT.live.exerciseOf, lang)}{' '}
                 <span className="font-num text-[#C8F135]">{draft.currentExerciseIndex + 1}</span>{' '}
@@ -1039,19 +1042,19 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                 {lang === 'fa' ? currentExercise.nameEn : currentExercise.nameFa}
               </p>
             </div>
-            <div className="flex shrink-0 items-center gap-1.5">
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:items-center">
               <button
                 type="button"
                 onClick={() => setShowSwapModal(true)}
-                className="kx-btn-tonal inline-flex min-h-[32px] shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-semibold hover:text-[#C8F135]"
+                className="kx-btn-tonal inline-flex min-h-[38px] w-full items-center justify-center gap-1 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-bold hover:text-[#C8F135] sm:min-h-[34px] sm:w-auto sm:text-[11px]"
               >
-                <ArrowLeftRight className="h-3 w-3" />
+                <ArrowLeftRight className="h-3.5 w-3.5 shrink-0" />
                 <span>{lang === 'fa' ? 'جایگزین' : 'Swap'}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setShowDemo((v) => !v)}
-                className="kx-btn-tonal inline-flex min-h-[32px] shrink-0 items-center whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-[#98A0AE] hover:text-white"
+                className="kx-btn-tonal inline-flex min-h-[38px] w-full items-center justify-center whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-bold text-[#98A0AE] hover:text-white sm:min-h-[34px] sm:w-auto sm:text-[11px]"
               >
                 {showDemo
                   ? lang === 'fa'
@@ -1192,22 +1195,22 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
             </ul>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className={`grid gap-2.5 ${currentExercise.weightMode !== 'bodyweight_only' ? 'grid-cols-2' : 'grid-cols-1'}`}>
             <button
               type="button"
               onClick={() => onOpenExerciseGuide(currentExercise.id)}
-              className="kx-btn-tonal inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold"
+              className="kx-btn-tonal inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold"
             >
-              <BookOpen className="h-4 w-4 text-[#C8F135]" />
+              <BookOpen className="h-4 w-4 shrink-0 text-[#C8F135]" />
               <span>{t(UI_TEXT.common.viewCoachGuide, lang)}</span>
             </button>
             {currentExercise.weightMode !== 'bodyweight_only' && (
               <button
                 type="button"
                 onClick={() => setShowCalibration(true)}
-                className="kx-btn-tonal inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold"
+                className="kx-btn-tonal inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold"
               >
-                <Calculator className="h-4 w-4 text-[#F59E0B]" />
+                <CalibrationPlatesIcon className="h-4 w-4 shrink-0 text-[#F59E0B]" />
                 <span>{t(UI_TEXT.common.calibrateWeight, lang)}</span>
               </button>
             )}
@@ -1239,7 +1242,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                 type="button"
                 onClick={cycleEffortMode}
                 title={lang === 'fa' ? 'تغییر حالت ثبت سختی ست' : 'Switch set effort tracking mode'}
-                className="kx-btn-tonal inline-flex min-h-[32px] items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-[#98A0AE] hover:text-white"
+                className="kx-btn-tonal inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-[#98A0AE] hover:text-white"
               >
                 <SlidersHorizontal className="h-3 w-3" />
                 <span>{effortModeChipLabel}</span>
@@ -1248,7 +1251,7 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
               <button
                 type="button"
                 onClick={handleAddWarmupSet}
-                className="kx-btn-tonal inline-flex min-h-[32px] items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold"
+                className="kx-btn-tonal inline-flex min-h-[34px] items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold"
               >
                 <Plus className="h-3 w-3 text-[#2DD4BF]" />
                 <span>{lang === 'fa' ? 'ست گرم‌کردن' : 'Warm-Up'}</span>
@@ -1258,9 +1261,9 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                 <button
                   type="button"
                   onClick={() => startRestCountdown(restSettings[currentExercise.restCategory])}
-                  className="kx-btn-tonal inline-flex min-h-[32px] items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold"
+                  className="kx-btn-tonal inline-flex min-h-[34px] items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold"
                 >
-                  <Clock className="h-3 w-3 text-[#C8F135]" />
+                  <StopwatchIcon className="h-3.5 w-3.5 text-[#C8F135]" />
                   <span className="font-num">
                     {formatClock(restSettings[currentExercise.restCategory])}
                   </span>
@@ -1532,14 +1535,14 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
           </div>
 
           {/* Exercise Navigation Footer */}
-          <div className="flex items-center justify-between gap-3 border-t border-white/[0.06] pt-4">
+          <div className="grid grid-cols-2 gap-2.5 border-t border-white/[0.06] pt-4">
             <button
               type="button"
               disabled={draft.currentExerciseIndex === 0}
               onClick={() => handleGoExercise(draft.currentExerciseIndex - 1)}
-              className="kx-btn-tonal inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-35"
+              className="kx-btn-tonal inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-35"
             >
-              <PrevIcon className="h-4 w-4" />
+              <PrevIcon className="h-4 w-4 shrink-0" />
               <span>{t(UI_TEXT.live.prevExercise, lang)}</span>
             </button>
 
@@ -1547,18 +1550,18 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
               <button
                 type="button"
                 onClick={() => handleGoExercise(draft.currentExerciseIndex + 1)}
-                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-white px-5 py-2 text-xs font-bold text-[#08090C] transition hover:bg-zinc-200 active:scale-[0.98]"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-white px-4 py-2 text-xs font-bold text-[#08090C] transition hover:bg-zinc-200 active:scale-[0.98]"
               >
                 <span>{t(UI_TEXT.live.nextExercise, lang)}</span>
-                <NextIcon className="h-4 w-4" />
+                <NextIcon className="h-4 w-4 shrink-0" />
               </button>
             ) : (
               <button
                 type="button"
                 onClick={handleCompleteSession}
-                className="kx-btn-volt inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-5 py-2 text-xs"
+                className="kx-btn-volt inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2 text-xs"
               >
-                <CheckCircle2 className="h-4 w-4" />
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
                 <span>{t(UI_TEXT.live.finishWorkout, lang)}</span>
               </button>
             )}
@@ -1586,20 +1589,20 @@ export const LiveWorkoutView: React.FC<LiveWorkoutViewProps> = ({
                 ? 'ست‌های ثبت‌شده در این جلسه ناتمام ذخیره نخواهند شد.'
                 : 'Sets recorded in this unfinished draft will be discarded.'}
             </p>
-            <div className="flex justify-end gap-2">
+            <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => setConfirmDiscard(false)}
-                className="kx-btn-tonal min-h-[42px] rounded-xl px-4 py-2 text-xs font-semibold"
+                className="kx-btn-tonal min-h-[42px] w-full rounded-xl px-4 py-2 text-xs font-bold"
               >
                 {t(UI_TEXT.common.cancel, lang)}
               </button>
               <button
                 type="button"
                 onClick={onDiscardWorkout}
-                className="min-h-[42px] rounded-xl bg-rose-500 px-4 py-2 text-xs font-bold text-white hover:bg-rose-600"
+                className="min-h-[42px] w-full rounded-xl bg-rose-500 px-4 py-2 text-xs font-bold text-white hover:bg-rose-600"
               >
-                {lang === 'fa' ? 'بله، لغو شود' : 'Discard Draft'}
+                {lang === 'fa' ? 'بله، لغو شود' : 'Discard'}
               </button>
             </div>
           </motion.div>

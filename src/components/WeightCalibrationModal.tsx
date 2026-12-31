@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { Calculator, CheckCircle2, Info, X } from 'lucide-react';
+import { CheckCircle2, Info, X } from 'lucide-react';
+import { CalibrationPlatesIcon } from './icons/KinetixIcons';
 import { CalibrationRecord, Exercise, Language, UserProfile } from '../types/workout';
 import { calculateCalibratedWeight } from '../utils/coachingEngine';
 import { UI_TEXT, t } from '../data/i18n';
@@ -309,7 +310,7 @@ export const WeightCalibrationModal: React.FC<WeightCalibrationModalProps> = ({
               type="submit"
               className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-white/10 px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/15 active:scale-[0.99]"
             >
-              <Calculator className="h-4 w-4 text-[#C8F135]" />
+              <CalibrationPlatesIcon className="h-4 w-4 text-[#C8F135]" />
               <span>{t(UI_TEXT.calibration.calculateBtn, lang)}</span>
             </button>
           </form>

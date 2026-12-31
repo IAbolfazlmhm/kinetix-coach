@@ -1,4 +1,4 @@
-// Precomputed search & short-label index so filtering 62 exercises is O(1) string work per card.
+// Precomputed search & short-label index so filtering 81 exercises is O(1) string work per card.
 import { ALL_EXERCISES, MUSCLE_LABELS } from '../data/workoutPlan';
 import { EquipmentCategory, Language, MuscleId } from '../types/workout';
 
@@ -70,6 +70,25 @@ const PERSIAN_GYM_ALIASES: Record<string, string> = {
   smith_machine_squat: 'اسکوات اسمیت اسکوآت اسمیت',
   hack_squat_machine: 'هاگ پا تمرکزی هاک اسکوات هاگ پا',
   seated_calf_raise: 'ساق پا نشسته ساق نشسته',
+  dumbbell_sumo_squat: 'داخل پا دمبل سومو اسکوات دمبل اسکات پا باز دمبل',
+  standing_calf_raise: 'ساق ایستاده ساق پا ایستاده',
+  machine_behind_neck_press: 'سرشانه دستگاه از پشت پرس سرشانه دستگاه از پشت',
+  incline_rear_delt_raise: 'نشر خم میز شیب دار دست صاف نشر خم روی میز',
+  single_arm_cable_rear_delt: 'نشر خم تک سیم از پایین خلفی تک دست سیم کش',
+  neutral_db_shoulder_press: 'دمبل موازی سرشانه دمبل موازی پرس سرشانه دمبل موازی',
+  hanging_leg_raise: 'زیرشکم بارفیکس زیر شکم بارفیکس',
+  floor_crunch: 'شکم کرانچ کرانچ روی زمین',
+  jump_rope: 'طناب طناب زدن کاردیو',
+  wide_grip_cable_row: 'زیربغل پارویی دست پهن پارویی دست باز',
+  incline_db_row: 'زیربغل جفت دمبل خم میز شیب دار زیربغل سینه تکیه',
+  vbar_lat_pulldown: 'زیربغل لت گیره دوبل لت دست جمع گیره وی',
+  dumbbell_pullover: 'زیربغل پلارودمبل پلاور دمبل پول اور دمبل',
+  lying_barbell_triceps_ext: 'پشت بازو هالتر خوابیده اسکال کراشر پشت بازو خوابیده',
+  neck_flexion: 'گردن تمرین گردن عضلات گردن',
+  incline_dumbbell_fly: 'قفسه بالا دمبل فلای بالا سینه دمبل',
+  decline_barbell_bench: 'زیر سینه هالتر پرس زیرسینه هالتر',
+  close_grip_barbell_curl: 'جلو بازو هالتر دست جمع جلوبازو هالتر جمع',
+  barbell_wrist_curl: 'ساعد هالتر مچ هالتر ساعد نشسته',
 };
 
 const SEARCH_TEXT_BY_ID: Record<string, string> = (() => {

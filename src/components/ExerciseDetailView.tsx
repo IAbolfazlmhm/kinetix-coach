@@ -5,16 +5,18 @@ import {
   ArrowLeft,
   ArrowRight,
   Bookmark,
-  Calculator,
   Check,
   CheckCircle2,
-  Flame,
   Info,
   Play,
   Plus,
-  ShieldAlert,
-  Wrench,
+  SlidersHorizontal,
 } from 'lucide-react';
+import {
+  CalibrationPlatesIcon,
+  MobilityArcIcon,
+  SafetyShieldIcon,
+} from './icons/KinetixIcons';
 import {
   CalibrationRecord,
   EffortTrackingMode,
@@ -131,9 +133,9 @@ export const ExerciseDetailView: React.FC<ExerciseDetailViewProps> = ({
             <button
               type="button"
               onClick={() => setShowCalibration(true)}
-              className="kx-btn-volt inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs whitespace-nowrap"
+              className="kx-btn-volt inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs whitespace-nowrap"
             >
-              <Calculator className="h-4 w-4" />
+              <CalibrationPlatesIcon className="h-4 w-4" />
               <span>{t(UI_TEXT.common.calibrateWeight, lang)}</span>
             </button>
           )}
@@ -188,7 +190,7 @@ export const ExerciseDetailView: React.FC<ExerciseDetailViewProps> = ({
       {exercise.isAmbiguousName && exercise.variationOptions && (
         <section className="kx-surface rounded-2xl border-[#F59E0B]/25 p-3.5">
           <div className="flex items-start gap-2.5">
-            <Wrench className="mt-0.5 h-4 w-4 shrink-0 text-[#F59E0B]" />
+            <SlidersHorizontal className="mt-0.5 h-4 w-4 shrink-0 text-[#F59E0B]" />
             <div className="flex-1 space-y-2.5">
               <div className="text-xs font-bold text-[#F59E0B]">
                 {lang === 'fa' ? 'نوع دستگاه در باشگاه شما' : 'Machine Variation'}
@@ -480,12 +482,12 @@ export const ExerciseDetailView: React.FC<ExerciseDetailViewProps> = ({
               </p>
             )}
 
-            <div className="flex flex-wrap gap-2 pt-1">
+            <div className={`grid gap-2.5 pt-1 ${exercise.weightMode !== 'bodyweight_only' ? 'grid-cols-2' : 'grid-cols-1'}`}>
               {exercise.weightMode !== 'bodyweight_only' && (
                 <button
                   type="button"
                   onClick={() => setShowCalibration(true)}
-                  className="kx-btn-tonal min-h-[42px] flex-1 rounded-xl px-3.5 py-2 text-xs font-bold"
+                  className="kx-btn-tonal inline-flex min-h-[44px] w-full items-center justify-center rounded-xl px-3 py-2 text-xs font-bold whitespace-nowrap"
                 >
                   {calibration
                     ? lang === 'fa'
@@ -505,18 +507,18 @@ export const ExerciseDetailView: React.FC<ExerciseDetailViewProps> = ({
                     window.setTimeout(() => setAddedNotice(false), 2200);
                   }
                 }}
-                className="kx-btn-volt inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs"
+                className="kx-btn-volt inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs"
               >
                 {matchingDay ? (
                   <>
-                    <Play className="h-3.5 w-3.5 fill-current" />
+                    <Play className="h-3.5 w-3.5 fill-current shrink-0" />
                     <span>
                       {lang === 'fa' ? `شروع روز ${fmtNum(matchingDayIndex + 1, lang)}` : `Start Day ${matchingDayIndex + 1}`}
                     </span>
                   </>
                 ) : (
                   <>
-                    <Plus className="h-3.5 w-3.5" />
+                    <Plus className="h-3.5 w-3.5 shrink-0" />
                     <span>
                       {addedNotice
                         ? lang === 'fa'
@@ -535,7 +537,7 @@ export const ExerciseDetailView: React.FC<ExerciseDetailViewProps> = ({
           {/* Specific Exercise Warm-Up */}
           <section className="kx-surface rounded-2xl p-4">
             <div className="flex items-center gap-2 text-xs font-extrabold text-[#F59E0B]">
-              <Flame className="h-4 w-4" />
+              <MobilityArcIcon className="h-4 w-4" />
               <h2>{t(UI_TEXT.exerciseDetail.warmup, lang)}</h2>
             </div>
             <p className="mt-1.5 text-xs leading-relaxed text-[#98A0AE]">
@@ -546,7 +548,7 @@ export const ExerciseDetailView: React.FC<ExerciseDetailViewProps> = ({
           {/* Safety & Spotter */}
           <section className="kx-surface space-y-2.5 rounded-2xl p-4">
             <div className="flex items-center gap-2 text-xs font-extrabold text-rose-400">
-              <ShieldAlert className="h-4 w-4" />
+              <SafetyShieldIcon className="h-4 w-4" />
               <h2>{t(UI_TEXT.exerciseDetail.safety, lang)}</h2>
             </div>
             <p className="text-xs leading-relaxed text-[#98A0AE]">

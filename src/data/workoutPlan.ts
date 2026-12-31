@@ -4,6 +4,7 @@ import { DAY2_EXERCISES } from './exercisesDay2';
 import { DAY3_EXERCISES } from './exercisesDay3';
 import { UNIVERSAL_EXERCISES } from './exercisesUniversal';
 import { PHOTO_PACK_EXERCISES } from './exercisesPhotoPack';
+import { SHEET_PACK_EXERCISES } from './exercisesSheetPack';
 
 export const ALL_EXERCISES: Exercise[] = [
   ...DAY1_EXERCISES,
@@ -11,6 +12,7 @@ export const ALL_EXERCISES: Exercise[] = [
   ...DAY3_EXERCISES,
   ...UNIVERSAL_EXERCISES,
   ...PHOTO_PACK_EXERCISES,
+  ...SHEET_PACK_EXERCISES,
 ];
 
 export const EXERCISES_BY_ID: Record<string, Exercise> = Object.fromEntries(

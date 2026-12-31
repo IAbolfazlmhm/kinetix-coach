@@ -8,14 +8,12 @@ import {
   Download,
   Footprints,
   Globe,
-  ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
-  Timer,
   Trash2,
   Upload,
   UserCheck,
 } from 'lucide-react';
+import { BalanceRadarIcon, SafetyShieldIcon, StopwatchIcon } from './icons/KinetixIcons';
 import {
   AppState,
   EffortTrackingMode,
@@ -515,10 +513,10 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
                 />
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
                 <button
                   type="submit"
-                  className="kx-btn-volt min-h-[42px] rounded-xl px-5 py-2.5 text-xs"
+                  className="kx-btn-volt min-h-[44px] w-full rounded-xl px-5 py-2.5 text-xs sm:w-auto sm:min-w-[190px]"
                 >
                   {lang === 'fa' ? 'ذخیره اطلاعات ورزشکار' : 'Save Athlete Profile'}
                 </button>
@@ -535,7 +533,7 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
           {/* Rest Timer Configuration */}
           <section className="kx-surface space-y-4 rounded-3xl p-5">
             <div className="flex items-center gap-2">
-              <Timer className="h-4.5 w-4.5 text-[#2DD4BF]" />
+              <StopwatchIcon className="h-4.5 w-4.5 text-[#2DD4BF]" />
               <h2 className="text-base font-bold text-white">{t(UI_TEXT.profile.restTitle, lang)}</h2>
             </div>
 
@@ -642,14 +640,14 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
               <button
                 type="button"
                 onClick={handleExportJSON}
-                className="kx-btn-tonal inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold"
+                className="kx-btn-tonal inline-flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold"
               >
-                <Download className="h-4 w-4 text-[#C8F135]" />
-                <span>{lang === 'fa' ? 'دانلود پشتیبان (JSON)' : 'Export JSON'}</span>
+                <Download className="h-4 w-4 shrink-0 text-[#C8F135]" />
+                <span>{lang === 'fa' ? 'دانلود پشتیبان' : 'Export JSON'}</span>
               </button>
 
               <input
@@ -662,18 +660,18 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="kx-btn-tonal inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold"
+                className="kx-btn-tonal inline-flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold"
               >
-                <Upload className="h-4 w-4 text-[#2DD4BF]" />
+                <Upload className="h-4 w-4 shrink-0 text-[#2DD4BF]" />
                 <span>{lang === 'fa' ? 'بازیابی پشتیبان' : 'Import JSON'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={onOpenOnboarding}
-                className="kx-btn-tonal inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold"
+                className="kx-btn-tonal inline-flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold"
               >
-                <Sparkles className="h-4 w-4 text-[#C8F135]" />
+                <BalanceRadarIcon className="h-4 w-4 shrink-0 text-[#C8F135]" />
                 <span>{lang === 'fa' ? 'قالب‌های شروع' : 'Starter Templates'}</span>
               </button>
             </div>
@@ -699,7 +697,7 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
               className="flex w-full items-center justify-between gap-2 text-start"
             >
               <div className="flex items-center gap-2">
-                <ShieldCheck className="h-4.5 w-4.5 text-[#2DD4BF]" />
+                <SafetyShieldIcon className="h-4.5 w-4.5 text-[#2DD4BF]" />
                 <h2 className="text-sm font-bold text-white">
                   {lang === 'fa' ? 'اصول ایمنی، کیفیت تمرین و ریکاوری' : 'Safety & Recovery Guide'}
                 </h2>
@@ -726,7 +724,7 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
           </section>
 
           {/* Danger Zone */}
-          <section className="kx-surface flex flex-wrap items-center justify-between gap-3 rounded-3xl border-rose-500/20 p-5">
+          <section className="kx-surface flex flex-col gap-3 rounded-3xl border-rose-500/20 p-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="text-sm font-bold text-rose-300">
                 {lang === 'fa' ? 'بازنشانی داده‌ها' : 'Danger Zone'}
@@ -739,27 +737,27 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmReset(true)}
-                className="kx-btn-danger inline-flex min-h-[40px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold"
+                className="kx-btn-danger inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold sm:w-auto"
               >
-                <Trash2 className="h-4 w-4" />
+                <Trash2 className="h-4 w-4 shrink-0" />
                 <span>{lang === 'fa' ? 'پاک‌سازی همه' : 'Reset All Data'}</span>
               </button>
             ) : (
-              <div className="flex items-center gap-2">
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:min-w-[220px]">
                 <button
                   type="button"
                   onClick={() => {
                     onResetAllData();
                     setConfirmReset(false);
                   }}
-                  className="min-h-[40px] rounded-xl bg-rose-500 px-4 py-2 text-xs font-bold text-white hover:bg-rose-600"
+                  className="min-h-[42px] w-full rounded-xl bg-rose-500 px-4 py-2 text-xs font-bold text-white hover:bg-rose-600"
                 >
-                  {lang === 'fa' ? 'تأیید حذف' : 'Confirm Reset'}
+                  {lang === 'fa' ? 'تأیید حذف' : 'Confirm'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmReset(false)}
-                  className="kx-btn-tonal min-h-[40px] rounded-xl px-3 py-2 text-xs font-semibold"
+                  className="kx-btn-tonal min-h-[42px] w-full rounded-xl px-4 py-2 text-xs font-bold"
                 >
                   {t(UI_TEXT.common.cancel, lang)}
                 </button>

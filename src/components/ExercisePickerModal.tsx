@@ -104,7 +104,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
         <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] px-5 py-4">
           <div>
             <h3 className="text-base font-extrabold text-white">
-              {title ?? (lang === 'fa' ? 'افزودن حرکت از بانک ۶۲ حرکتی' : 'Add Exercise (62 Moves)')}
+              {title ?? (lang === 'fa' ? `افزودن حرکت از بانک ${fmtNum(ALL_EXERCISES.length, lang)} حرکتی` : `Add Exercise (${ALL_EXERCISES.length} Moves)`)}
             </h3>
             <p className="text-[11px] text-[#98A0AE]">
               {lang === 'fa'

@@ -6,3 +6,15 @@ dist/
 *.log
 .DS_Store
 .vercel/
+
+# Android / Capacitor build artifacts
+*.apk
+*.aab
+*.keystore
+*.jks
+android/local.properties
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/public/
+android/capacitor-cordova-android-plugins/build/

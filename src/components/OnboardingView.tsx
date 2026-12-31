@@ -3,16 +3,15 @@ import { motion } from 'motion/react';
 import {
   ArrowRight,
   Check,
-  Dumbbell,
   Footprints,
   Plus,
-  Sparkles,
 } from 'lucide-react';
 import { Language, WeightUnit, WorkoutProgram } from '../types/workout';
 import { PROGRAM_TEMPLATES } from '../data/programTemplates';
-import { EXERCISES_BY_ID } from '../data/workoutPlan';
+import { ALL_EXERCISES, EXERCISES_BY_ID } from '../data/workoutPlan';
 import { fmtNum } from '../data/i18n';
 import { analyzeProgramBalance } from '../utils/programEngine';
+import { BalanceRadarIcon, KinetixBrandMark } from './icons/KinetixIcons';
 
 interface OnboardingViewProps {
   lang: Language;
@@ -55,7 +54,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div className="inline-flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-white">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#C8F135] text-[#08090C]">
-              <Dumbbell className="h-5 w-5" />
+              <KinetixBrandMark className="h-5 w-5" />
             </span>
             <span>{lang === 'fa' ? 'مربی کینتیکس' : 'Kinetix Coach'}</span>
           </div>
@@ -120,17 +119,17 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
             </h1>
             <p className="text-sm leading-relaxed text-[#98A0AE] sm:text-base">
               {lang === 'fa'
-                ? 'با ۶۲ حرکت استاندارد و مدل سه‌بعدی تعاملی، استودیو گرم‌کردن سه‌بعدی، قالب‌های علمی آماده، تحلیل تعادل عضلات و محاسبه هوشمند وزنه شروع — کاملاً آفلاین و بدون نیاز به ثبت‌نام.'
-                : '62 coached exercises with interactive Three.js biomechanics, a Guided 3D Warm-Up Studio, customizable weekly splits, live muscle-balance heatmaps, and smart weight calibration — offline-ready from day one.'}
+                ? `با ${fmtNum(ALL_EXERCISES.length, lang)} حرکت استاندارد و مدل سه‌بعدی تعاملی، استودیو گرم‌کردن سه‌بعدی، قالب‌های علمی آماده، تحلیل تعادل عضلات و محاسبه هوشمند وزنه شروع — کاملاً آفلاین و بدون نیاز به ثبت‌نام.`
+                : `${ALL_EXERCISES.length} coached exercises with interactive Three.js biomechanics, a Guided 3D Warm-Up Studio, customizable weekly splits, live muscle-balance heatmaps, and smart weight calibration — offline-ready from day one.`}
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div className="grid grid-cols-1 gap-2.5 pt-2 sm:grid-cols-2">
               <button
                 type="button"
                 onClick={() => onBuildCustom(walksToGym)}
-                className="kx-btn-volt inline-flex min-h-[48px] items-center gap-2 rounded-2xl px-5 py-3 text-sm"
+                className="kx-btn-volt inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm"
               >
-                <Plus className="h-4 w-4" />
+                <Plus className="h-4 w-4 shrink-0" />
                 <span>
                   {lang === 'fa' ? 'ساخت برنامه اختصاصی از صفر' : 'Build Custom Plan'}
                 </span>
@@ -139,15 +138,15 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
               <button
                 type="button"
                 onClick={() => setWalksToGym((v) => !v)}
-                className={`inline-flex min-h-[48px] items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition ${
+                className={`inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-bold transition ${
                   walksToGym ? 'kx-badge-teal' : 'kx-btn-tonal text-[#98A0AE]'
                 }`}
               >
-                <Footprints className="h-4 w-4" />
+                <Footprints className="h-4 w-4 shrink-0" />
                 <span>
                   {lang === 'fa' ? 'تا باشگاه پیاده می‌روم' : 'I walk/bike to the gym'}
                 </span>
-                {walksToGym && <Check className="h-3.5 w-3.5" />}
+                {walksToGym && <Check className="h-3.5 w-3.5 shrink-0" />}
               </button>
             </div>
           </div>
@@ -158,7 +157,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="flex items-center gap-2 text-lg font-extrabold text-white">
-                <Sparkles className="h-4 w-4 text-[#C8F135]" />
+                <BalanceRadarIcon className="h-4.5 w-4.5 text-[#C8F135]" />
                 <span>
                   {lang === 'fa' ? 'یا با یک برنامه استاندارد شروع کنید' : 'Or start with a proven template'}
                 </span>

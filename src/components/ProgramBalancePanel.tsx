@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
-import { AlertTriangle, CheckCircle2, Info, Sparkles } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Info } from 'lucide-react';
+import { BalanceRadarIcon } from './icons/KinetixIcons';
 import { Exercise, Language, MuscleId, WorkoutProgram } from '../types/workout';
 import { MUSCLE_LABELS } from '../data/workoutPlan';
 import { fmtNum } from '../data/i18n';
@@ -77,7 +78,7 @@ export const ProgramBalancePanel: React.FC<ProgramBalancePanelProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-[#C8F135]" />
+            <BalanceRadarIcon className="h-4 w-4 text-[#C8F135]" />
             <h3 className="text-sm font-extrabold text-white">
               {lang === 'fa' ? 'تحلیل هوشمند تعادل عضلانی' : 'Live Program Balance Audit'}
             </h3>

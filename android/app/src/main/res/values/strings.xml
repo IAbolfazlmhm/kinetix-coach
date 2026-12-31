@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Kinetix Coach</string>
+    <string name="title_activity_main">Kinetix Coach</string>
+    <string name="package_name">com.kinetixcoach.app</string>
+    <string name="custom_url_scheme">com.kinetixcoach.app</string>
+</resources>

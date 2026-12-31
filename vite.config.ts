@@ -127,7 +127,7 @@ export default defineConfig(() => {
           name: 'Kinetix Coach — Custom Gym Planner & 3D Studio',
           short_name: 'Kinetix',
           description:
-            'Offline-ready universal gym planner with 62 interactive 3D exercise biomechanics demos, Guided 3D Warm-Up Studio, live muscle-balance heatmaps, and motivation tracking.',
+            'Offline-ready universal gym planner with 81 interactive 3D exercise biomechanics demos, Guided 3D Warm-Up Studio, live muscle-balance heatmaps, and motivation tracking.',
           theme_color: '#08090C',
           background_color: '#08090C',
           display: 'standalone',
